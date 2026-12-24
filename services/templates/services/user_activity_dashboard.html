@@ -1,0 +1,429 @@
+{% extends 'services/base.html' %}
+{% load static %}
+
+{% block title %}User Activity Dashboard{% endblock %}
+
+{% block extra_css %}
+<link href="{% static 'services/css/select2.min.css' %}" rel="stylesheet">
+<style>
+    :root {
+        --uad-bg: #f0f9ff;
+        --uad-surface: #ffffff;
+        --uad-border: #e2e8f0;
+        --uad-text: #0f172a;
+        --uad-muted: #64748b;
+        --uad-accent: #2563eb;
+        --uad-accent-soft: #dbeafe;
+        --uad-accent-deep: #1e40af;
+        --uad-radius: 16px;
+        --uad-shadow: 0 4px 24px rgba(15, 23, 42, 0.06);
+    }
+    .uad-page {
+        background: linear-gradient(165deg, #eff6ff 0%, var(--uad-bg) 35%, #f8fafc 100%);
+        min-height: calc(100vh - 56px);
+        padding-bottom: 3rem;
+    }
+    .uad-topbar {
+        background: var(--uad-surface);
+        border-bottom: 1px solid var(--uad-border);
+        padding: 1.25rem 0;
+        margin-bottom: 1.5rem;
+        box-shadow: 0 1px 0 rgba(15, 23, 42, 0.04);
+    }
+    .uad-topbar__title { font-size: 1.5rem; font-weight: 700; margin: 0; color: var(--uad-text); }
+    .uad-topbar__meta { color: var(--uad-muted); font-size: 0.875rem; margin-top: 0.25rem; }
+    .uad-filter-card {
+        background: var(--uad-surface);
+        border: 1px solid var(--uad-border);
+        border-radius: var(--uad-radius);
+        box-shadow: var(--uad-shadow);
+        margin-bottom: 1rem;
+        overflow: hidden;
+    }
+    .uad-filter-card__head {
+        display: flex; align-items: center; gap: 0.5rem;
+        padding: 0.75rem 1rem;
+        background: linear-gradient(90deg, var(--uad-accent-soft), transparent);
+        border-bottom: 1px solid var(--uad-border);
+        font-weight: 600; font-size: 0.8125rem;
+        text-transform: uppercase; letter-spacing: 0.06em;
+        color: var(--uad-accent-deep);
+    }
+    .uad-filter-card__body { padding: 1rem; }
+    .uad-mode-pills { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-bottom: 0.75rem; }
+    .uad-mode-pill {
+        border: 1px solid var(--uad-border); background: #f8fafc; color: var(--uad-muted);
+        border-radius: 999px; padding: 0.3rem 0.75rem; font-size: 0.75rem; font-weight: 500; cursor: pointer;
+    }
+    .uad-mode-pill.is-active {
+        background: var(--uad-accent); border-color: var(--uad-accent); color: #fff;
+        box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35);
+    }
+    .uad-date-controls { display: flex; flex-wrap: wrap; gap: 0.65rem; align-items: flex-end; }
+    .uad-field label {
+        display: block; font-size: 0.7rem; font-weight: 600; text-transform: uppercase;
+        letter-spacing: 0.04em; color: var(--uad-muted); margin-bottom: 0.25rem;
+    }
+    .uad-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
+    .uad-actions .btn-primary { background: var(--uad-accent); border-color: var(--uad-accent); }
+    .uad-trend-panel {
+        background: var(--uad-surface); border: 1px solid var(--uad-border);
+        border-radius: var(--uad-radius); box-shadow: var(--uad-shadow);
+        overflow: hidden; position: relative;
+    }
+    .uad-panel__head {
+        padding: 1rem 1.25rem; border-bottom: 1px solid var(--uad-border);
+        background: linear-gradient(180deg, #fff 0%, #f8fafc 100%);
+    }
+    .uad-panel__title { font-size: 1.05rem; font-weight: 700; margin: 0; color: var(--uad-text); }
+    .uad-panel__desc { font-size: 0.8125rem; color: var(--uad-muted); margin: 0.15rem 0 0; }
+    .uad-trend-toolbar {
+        display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem 1rem;
+        padding: 0 1.25rem 1rem; border-bottom: 1px solid var(--uad-border);
+    }
+    .uad-trend-toolbar .uad-field { flex: 1 1 240px; max-width: 420px; }
+    .uad-breadcrumb {
+        display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.5rem;
+        padding: 0.65rem 1.25rem 0; font-size: 0.8125rem;
+    }
+    .uad-crumb {
+        border: 1px solid var(--uad-border); background: #fff; color: var(--uad-accent);
+        border-radius: 999px; padding: 0.2rem 0.65rem; font-size: 0.75rem; font-weight: 600; cursor: pointer;
+    }
+    .uad-crumb.is-current { background: var(--uad-accent); border-color: var(--uad-accent); color: #fff; cursor: default; }
+    .uad-crumb-sep { color: #cbd5e1; font-size: 0.7rem; }
+    .uad-drill-hint { color: var(--uad-muted); font-size: 0.72rem; margin-inline-start: 0.35rem; }
+    .uad-chart-wrap {
+        position: relative; padding: 0.5rem 0.75rem 1.25rem;
+        background: linear-gradient(180deg, #fff 0%, #f8fafc 42%, rgba(37, 99, 235, 0.06) 100%);
+        box-shadow: inset 0 -12px 24px -8px rgba(37, 99, 235, 0.08);
+    }
+    .uad-chart-wrap.is-drillable { cursor: zoom-in; }
+    #uadTrendChart { width: 100%; min-height: 460px; }
+    .uad-loading {
+        display: none; position: absolute; inset: 0; align-items: center; justify-content: center;
+        background: rgba(255,255,255,0.72); z-index: 4;
+    }
+    .uad-loading.is-active { display: flex; }
+    .select2-container--default .select2-selection--multiple {
+        border-radius: 10px; border-color: var(--uad-border); min-height: 36px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="uad-page">
+    <div class="uad-topbar">
+        <div class="container">
+            <h1 class="uad-topbar__title">User Activity Dashboard</h1>
+            <div class="uad-topbar__meta" id="uadTopbarMeta">
+                Unique Ticket IDs each user entered or worked on in Ticket Analysis — activity date filter
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <section class="uad-filter-card" aria-labelledby="uadDateFilterTitle">
+            <div class="uad-filter-card__head">
+                <i class="fas fa-calendar-alt" aria-hidden="true"></i>
+                <span id="uadDateFilterTitle">Activity Date Filter</span>
+            </div>
+            <div class="uad-filter-card__body">
+                <p class="text-muted small mb-2">
+                    Based on when users saved, created, or updated records in Ticket Analysis (not ticket Create Date).
+                </p>
+                <div class="uad-mode-pills" role="group" id="uadDateModePills">
+                    <button type="button" class="uad-mode-pill is-active" data-mode="year">Year</button>
+                    <button type="button" class="uad-mode-pill" data-mode="season">Season</button>
+                    <button type="button" class="uad-mode-pill" data-mode="month">Month</button>
+                    <button type="button" class="uad-mode-pill" data-mode="week">Week</button>
+                    <button type="button" class="uad-mode-pill" data-mode="range">Range</button>
+                </div>
+                <div class="uad-date-controls" id="uadDateControls">
+                    <div class="uad-field" data-control="year">
+                        <label for="uadYear">Year</label>
+                        <select class="form-select form-select-sm" id="uadYear">
+                            {% for y in filter_options.years %}
+                            <option value="{{ y }}" {% if y|stringformat:"s" == default_year %}selected{% endif %}>{{ y }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="uad-field d-none" data-control="season">
+                        <label for="uadSeason">Season</label>
+                        <select class="form-select form-select-sm" id="uadSeason">
+                            {% for s in filter_options.seasons %}
+                            <option value="{{ s.value }}">{{ s.label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="uad-field d-none" data-control="month">
+                        <label for="uadMonth">Month</label>
+                        <select class="form-select form-select-sm" id="uadMonth">
+                            {% for m in filter_options.months %}
+                            <option value="{{ m.value }}">{{ m.label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="uad-field d-none" data-control="week">
+                        <label for="uadWeek">Week</label>
+                        <select class="form-select form-select-sm" id="uadWeek">
+                            {% for w in filter_options.weeks %}
+                            <option value="{{ w }}">W{{ w }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="uad-field d-none" data-control="range-from">
+                        <label for="uadDateFrom">From</label>
+                        <input type="date" class="form-control form-control-sm" id="uadDateFrom">
+                    </div>
+                    <div class="uad-field d-none" data-control="range-to">
+                        <label for="uadDateTo">To</label>
+                        <input type="date" class="form-control form-control-sm" id="uadDateTo">
+                    </div>
+                </div>
+                <div class="uad-actions">
+                    <button type="button" class="btn btn-primary btn-sm" id="uadApplyFilters">
+                        <i class="fas fa-filter me-1"></i>Apply
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" id="uadResetFilters">Reset</button>
+                </div>
+            </div>
+        </section>
+
+        <section class="uad-trend-panel" aria-labelledby="uadTrendTitle">
+            <div class="uad-panel__head">
+                <h2 class="uad-panel__title" id="uadTrendTitle">
+                    <i class="fas fa-chart-line me-2 text-primary"></i>User Activity Trend
+                </h2>
+                <p class="uad-panel__desc mb-0">
+                    Start at <strong>Year</strong> — double-click a column to drill into Season, then Month, then Week.
+                </p>
+            </div>
+            <div class="uad-trend-toolbar">
+                <div class="uad-field">
+                    <label for="uadTrendUsers">Users to compare</label>
+                    <select class="form-select form-select-sm uad-user-select" id="uadTrendUsers" multiple
+                            data-placeholder="Top active users (default)">
+                        {% for u in ta_activity_users %}
+                        <option value="{{ u.id }}">
+                            {% if u.first_name or u.last_name %}{{ u.first_name }} {{ u.last_name }} ({{ u.username }}){% else %}{{ u.username }}{% endif %}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <span class="text-muted small align-self-center" id="uadTrendSummary"></span>
+            </div>
+            <div class="uad-breadcrumb" id="uadTrendBreadcrumb" aria-label="Trend drill-down path"></div>
+            <div class="uad-chart-wrap" id="uadChartWrap">
+                <div class="uad-loading" id="uadTrendLoading"><div class="spinner-border text-primary"></div></div>
+                <div id="uadTrendChart" role="img" aria-label="User activity trend chart"></div>
+            </div>
+        </section>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'services/js/select2.min.js' %}"></script>
+<script src="{% static 'services/js/echarts.min.js' %}"></script>
+<script>
+$(function() {
+    var dateMode = 'year';
+    var trendUrl = '{% url "ajax_user_activity_trend" %}';
+    var uadChart = null;
+    var uadPayload = null;
+    var uadDrillStack = [];
+    var LEVEL_LABELS = { year: 'Year', season: 'Season', month: 'Month', week: 'Week' };
+    var NEXT_LEVEL = { year: 'Season', season: 'Month', month: 'Week' };
+
+    if (typeof $.fn.select2 !== 'undefined') {
+        $('.uad-user-select').select2({ width: '100%', placeholder: function() { return $(this).data('placeholder'); }, allowClear: true });
+    }
+
+    function setDateMode(mode) {
+        dateMode = mode;
+        $('#uadDateModePills .uad-mode-pill').removeClass('is-active');
+        $('#uadDateModePills .uad-mode-pill[data-mode="' + mode + '"]').addClass('is-active');
+        $('#uadDateControls [data-control]').addClass('d-none');
+        if (mode === 'year') $('[data-control="year"]').removeClass('d-none');
+        else if (mode === 'season') $('[data-control="year"], [data-control="season"]').removeClass('d-none');
+        else if (mode === 'month') $('[data-control="year"], [data-control="month"]').removeClass('d-none');
+        else if (mode === 'week') $('[data-control="year"], [data-control="week"]').removeClass('d-none');
+        else if (mode === 'range') $('[data-control="range-from"], [data-control="range-to"]').removeClass('d-none');
+    }
+    $('#uadDateModePills').on('click', '.uad-mode-pill', function() { setDateMode($(this).data('mode')); });
+
+    function multiVal(id) {
+        var v = $('#' + id).val();
+        return v ? (Array.isArray(v) ? v : [v]) : [];
+    }
+    function buildQueryString() {
+        var qs = new URLSearchParams();
+        qs.set('date_mode', dateMode);
+        if (dateMode !== 'range' && $('#uadYear').val()) qs.set('year', $('#uadYear').val());
+        if (dateMode === 'season') qs.set('season', $('#uadSeason').val());
+        if (dateMode === 'month') qs.set('month', $('#uadMonth').val());
+        if (dateMode === 'week') qs.set('week', $('#uadWeek').val());
+        if (dateMode === 'range') {
+            if ($('#uadDateFrom').val()) qs.set('date_from', $('#uadDateFrom').val());
+            if ($('#uadDateTo').val()) qs.set('date_to', $('#uadDateTo').val());
+        }
+        multiVal('uadTrendUsers').forEach(function(v) { qs.append('trend_user_id', v); });
+        return qs.toString();
+    }
+    function formatNum(n) { return (n || 0).toLocaleString('en-US'); }
+    function escapeHtml(s) {
+        return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+    function setTrendLoading(on) { $('#uadTrendLoading').toggleClass('is-active', !!on); }
+
+    function getViewNodes() {
+        if (!uadPayload || !uadPayload.drill_tree) return [];
+        if (!uadDrillStack.length) return uadPayload.drill_tree;
+        return (uadDrillStack[uadDrillStack.length - 1].children || []);
+    }
+    function getViewLevel() {
+        var nodes = getViewNodes();
+        return nodes.length ? nodes[0].level : 'year';
+    }
+    function updateSummary() {
+        if (!uadPayload) return;
+        $('#uadTrendSummary').text(
+            (uadPayload.date_from || '') + ' → ' + (uadPayload.date_to || '') +
+            ' · View: ' + (LEVEL_LABELS[getViewLevel()] || 'Year') +
+            ' · ' + formatNum(uadPayload.grand_total || 0) + ' ticket touch(es)'
+        );
+    }
+    function updateBreadcrumb() {
+        var viewLevel = getViewLevel();
+        var nodes = getViewNodes();
+        var parts = ['<button type="button" class="uad-crumb' + (uadDrillStack.length ? '' : ' is-current') +
+            '" data-depth="-1">' + LEVEL_LABELS.year + '</button>'];
+        uadDrillStack.forEach(function(node, idx) {
+            parts.push('<span class="uad-crumb-sep">›</span>');
+            parts.push('<button type="button" class="uad-crumb' + (idx === uadDrillStack.length - 1 ? ' is-current' : '') +
+                '" data-depth="' + idx + '">' + escapeHtml(node.label) + '</button>');
+        });
+        parts.push('<span class="uad-drill-hint">' + (NEXT_LEVEL[viewLevel]
+            ? ('Double-click a column to open ' + NEXT_LEVEL[viewLevel])
+            : 'Weekly detail — deepest level') + '</span>');
+        $('#uadTrendBreadcrumb').html(parts.join(''));
+        $('#uadChartWrap').toggleClass('is-drillable', viewLevel !== 'week' && nodes.some(function(n) {
+            return n.children && n.children.length;
+        }));
+    }
+    function trendAreaShadowStyle(hexColor) {
+        var hex = (hexColor || '#2563eb').replace('#', '');
+        if (hex.length === 3) hex = hex.split('').map(function(c) { return c + c; }).join('');
+        var r = parseInt(hex.slice(0, 2), 16), g = parseInt(hex.slice(2, 4), 16), b = parseInt(hex.slice(4, 6), 16);
+        var base = 'rgba(' + r + ',' + g + ',' + b + ',';
+        return { color: { type: 'linear', x: 0, y: 0, x2: 0, y2: 1, colorStops: [
+            { offset: 0, color: base + '0.32)' }, { offset: 0.55, color: base + '0.12)' }, { offset: 1, color: base + '0.02)' }
+        ] } };
+    }
+    function renderChartView() {
+        var el = document.getElementById('uadTrendChart');
+        if (!el || typeof echarts === 'undefined') return;
+        if (typeof echarts === 'undefined') return;
+        if (!uadChart) uadChart = echarts.init(el);
+        var nodes = getViewNodes();
+        var seriesMeta = (uadPayload && uadPayload.series) || [];
+        var viewLevel = getViewLevel();
+        updateBreadcrumb();
+        if (!nodes.length) {
+            uadChart.clear();
+            uadChart.setOption({ title: { text: 'No activity in selected period', left: 'center', top: 'center',
+                textStyle: { color: '#94a3b8', fontSize: 14, fontWeight: 500 } } }, true);
+            return;
+        }
+        var categories = nodes.map(function(n) { return n.label; });
+        var seriesList = seriesMeta.map(function(s, idx) {
+            return {
+                name: s.name, type: 'line', smooth: true, symbol: 'circle', symbolSize: 8,
+                lineStyle: { width: 2.5 }, itemStyle: { color: s.color },
+                areaStyle: trendAreaShadowStyle(s.color),
+                emphasis: { focus: 'series', areaStyle: trendAreaShadowStyle(s.color) },
+                z: idx + 1,
+                data: nodes.map(function(n) { return ((n.counts || {})[String(s.user_id)]) || 0; })
+            };
+        });
+        uadChart.setOption({
+            tooltip: {
+                trigger: 'axis', backgroundColor: 'rgba(15, 23, 42, 0.92)', borderWidth: 0,
+                textStyle: { color: '#f8fafc', fontSize: 12 },
+                formatter: function(params) {
+                    if (!params || !params.length) return '';
+                    var idx = params[0].dataIndex, node = nodes[idx] || {};
+                    var lines = ['<strong>' + escapeHtml(node.label || '') + '</strong>',
+                        '<span style="opacity:0.75;font-size:11px">' + (LEVEL_LABELS[node.level] || '') + '</span>'];
+                    params.forEach(function(p) {
+                        lines.push(p.marker + ' ' + p.seriesName + ': <strong>' + formatNum(p.value) + '</strong>');
+                    });
+                    if (node.children && node.children.length) lines.push('<span style="opacity:0.7;font-size:11px">Double-click to drill down</span>');
+                    return lines.join('<br/>');
+                }
+            },
+            legend: { type: 'scroll', bottom: 0, textStyle: { fontSize: 11 } },
+            grid: { left: 56, right: 24, top: 28, bottom: categories.length > 16 ? 88 : 64 },
+            dataZoom: categories.length > 16 ? [
+                { type: 'inside', start: 0, end: Math.min(100, Math.round(1600 / categories.length)) },
+                { type: 'slider', height: 18, bottom: 36, start: 0, end: Math.min(100, Math.round(1600 / categories.length)) }
+            ] : [],
+            xAxis: {
+                type: 'category', data: categories, name: LEVEL_LABELS[viewLevel] || '',
+                nameLocation: 'middle', nameGap: 28, nameTextStyle: { color: '#64748b', fontSize: 11, fontWeight: 600 },
+                axisLabel: { color: '#64748b', fontSize: 11, interval: 0, rotate: categories.length > 8 ? 35 : 0 }
+            },
+            yAxis: {
+                type: 'value', name: 'Unique Ticket IDs', minInterval: 1,
+                splitLine: { lineStyle: { color: '#eef2f6', type: 'dashed' } }
+            },
+            series: seriesList
+        }, true);
+        uadChart.off('dblclick');
+        uadChart.on('dblclick', function(params) {
+            if (params && params.componentType === 'series' && params.dataIndex != null) {
+                var node = nodes[params.dataIndex];
+                if (node && node.children && node.children.length) {
+                    uadDrillStack.push(node);
+                    renderChartView();
+                    updateSummary();
+                }
+            }
+        });
+    }
+    function loadTrend() {
+        setTrendLoading(true);
+        $.getJSON(trendUrl + '?' + buildQueryString())
+            .done(function(data) {
+                if (!data.success) { $('#uadTrendSummary').text(data.message || 'Load failed.'); return; }
+                uadPayload = data;
+                uadDrillStack = [];
+                renderChartView();
+                updateSummary();
+            })
+            .fail(function() { $('#uadTrendSummary').text('Failed to load trend data.'); })
+            .always(function() { setTrendLoading(false); });
+    }
+
+    $('#uadApplyFilters').on('click', loadTrend);
+    $('#uadTrendUsers').on('change', loadTrend);
+    $('#uadTrendBreadcrumb').on('click', '.uad-crumb:not(.is-current)', function() {
+        var depth = parseInt($(this).data('depth'), 10);
+        uadDrillStack = depth < 0 ? [] : uadDrillStack.slice(0, depth + 1);
+        renderChartView();
+        updateSummary();
+    });
+    $('#uadResetFilters').on('click', function() {
+        setDateMode('year');
+        $('#uadDateFrom, #uadDateTo').val('');
+        $('#uadTrendUsers').val(null).trigger('change');
+        loadTrend();
+    });
+    $(window).on('resize', function() { if (uadChart) uadChart.resize(); });
+
+    setDateMode('year');
+    loadTrend();
+});
+</script>
+{% endblock %}

@@ -1,0 +1,197 @@
+{% load static %}
+{# Ticket Analysis — per-user activity list #}
+<section class="ta-activity" id="taActivityWorkspace" dir="ltr" lang="en" aria-label="My Ticket Analysis Activity">
+    <div class="ta-activity-inner">
+        <header class="ta-activity-head">
+            <div class="ta-activity-head__main">
+                <h2 class="ta-activity-title">
+                    <span class="ta-activity-title-icon-wrap" aria-hidden="true">
+                        <img class="ta-activity-title-flaticon" src="{% static ta_activity_nav_icon %}" alt="" width="22" height="22">
+                    </span>
+                    My Activity
+                </h2>
+                <p class="ta-activity-subtitle">
+                    Tickets you entered or saved — view all engagement on each ticket (by user) and log your own.
+                </p>
+            </div>
+            <div class="ta-activity-head__badge" id="taActivityPeriodBadge">Last month</div>
+        </header>
+
+        <div class="ta-activity-toolbar card border-0 shadow-sm">
+            <div class="card-body">
+                <div class="ta-activity-filters ta-activity-filters--primary">
+                    <div class="row g-3 align-items-end">
+                        <div class="col-lg-3 col-md-4">
+                            <label class="form-label" for="taActivityUser">
+                                <i class="fas fa-user me-1 text-muted"></i>User
+                            </label>
+                            <select class="form-select form-select-sm" id="taActivityUser">
+                                {% if ta_activity_allow_all_users %}
+                                <option value="all">ALL — all users</option>
+                                {% endif %}
+                                {% for u in ta_activity_users %}
+                                <option value="{{ u.id }}" {% if u.id == user.id %}selected{% endif %}>
+                                    {% if u.first_name or u.last_name %}{{ u.first_name }} {{ u.last_name }} ({{ u.username }}){% else %}{{ u.username }}{% endif %}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-lg-9 col-md-8">
+                            <span class="form-label d-block">
+                                <i class="fas fa-calendar-alt me-1 text-muted"></i>Date range
+                            </span>
+                            <div class="ta-activity-preset-group" role="group" aria-label="Date filter" id="taActivityPresets">
+                                <button type="button" class="ta-activity-preset" data-preset="today">Today</button>
+                                <button type="button" class="ta-activity-preset" data-preset="last_week">Last week</button>
+                                <button type="button" class="ta-activity-preset is-active" data-preset="last_month">Last month</button>
+                                <button type="button" class="ta-activity-preset" data-preset="custom">Custom range</button>
+                            </div>
+                        </div>
+                        <div class="col-12 ta-activity-custom-dates d-none" id="taActivityCustomDates">
+                            <div class="row g-2 align-items-end">
+                                <div class="col-md-3 col-sm-6">
+                                    <label class="form-label mb-1" for="taActivityDateFrom">From</label>
+                                    <input type="date" class="form-control form-control-sm" id="taActivityDateFrom">
+                                </div>
+                                <div class="col-md-3 col-sm-6">
+                                    <label class="form-label mb-1" for="taActivityDateTo">To</label>
+                                    <input type="date" class="form-control form-control-sm" id="taActivityDateTo">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="ta-activity-filters ta-activity-filters--tags">
+                    <div class="ta-activity-filters__heading">
+                        <i class="fas fa-tags" aria-hidden="true"></i>
+                        <span>Tag filter</span>
+                    </div>
+                    <p class="small text-muted mb-2">Select major, minor, and/or comment, then click <strong>Add tag</strong>. You can add multiple filters; tickets must match <strong>all</strong> active tags (AND).</p>
+                    <div class="row g-2 align-items-end">
+                        <div class="col-lg-3 col-md-4 col-sm-6">
+                            <label class="form-label" for="taActivityTagMajor">Major tag</label>
+                            <select class="form-select form-select-sm" id="taActivityTagMajor">
+                                <option value="">All major tags</option>
+                            </select>
+                        </div>
+                        <div class="col-lg-3 col-md-4 col-sm-6">
+                            <label class="form-label" for="taActivityTagMinor">Minor tag</label>
+                            <select class="form-select form-select-sm" id="taActivityTagMinor" disabled>
+                                <option value="">All minor tags</option>
+                            </select>
+                        </div>
+                        <div class="col-lg-3 col-md-4 col-sm-6">
+                            <label class="form-label" for="taActivityTagComment">Tag comment</label>
+                            <select class="form-select form-select-sm ta-activity-tag-comment-select" id="taActivityTagComment"
+                                    data-placeholder="Search comments…">
+                                <option value="">All comments</option>
+                            </select>
+                        </div>
+                        <div class="col-lg-2 col-md-2 col-sm-4">
+                            <button type="button" class="btn btn-success btn-sm w-100" id="taActivityTagAdd"
+                                    title="Add selected tag to filter">
+                                <i class="fas fa-plus me-1"></i>Add tag
+                            </button>
+                        </div>
+                        <div class="col-lg-1 col-md-1 col-sm-4">
+                            <button type="button" class="btn btn-outline-secondary btn-sm w-100 ta-activity-tag-clear-btn"
+                                    id="taActivityTagClear" title="Clear all tag filters" disabled>
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="ta-activity-tag-active d-none" id="taActivityTagActiveWrap" aria-live="polite">
+                        <span class="text-muted small me-1">Active filters:</span>
+                        <div class="d-flex flex-wrap gap-1" id="taActivityTagActiveChips"></div>
+                    </div>
+                </div>
+
+                <div class="ta-activity-toolbar__actions">
+                    <div class="ta-activity-search-wrap">
+                        <i class="fas fa-search ta-activity-search-icon" aria-hidden="true"></i>
+                        <input type="search" class="form-control form-control-sm" id="taActivitySearch"
+                               placeholder="Search Ticket ID, title, project name, domain…" autocomplete="off">
+                    </div>
+                    <button type="button" class="btn btn-success btn-sm px-3" id="taActivityApplyFilter">
+                        <i class="fas fa-sync-alt me-1"></i>Apply filter
+                    </button>
+                    <span class="ta-activity-filter-summary text-muted small" id="taActivityFilterSummary"></span>
+                </div>
+            </div>
+        </div>
+
+        <div class="ta-activity-kpi-row">
+            <div class="ta-activity-kpi ta-activity-kpi--green">
+                <span class="ta-activity-kpi__icon"><i class="fas fa-ticket-alt"></i></span>
+                <div>
+                    <span class="ta-activity-kpi__label">Tickets touched</span>
+                    <span class="ta-activity-kpi__value" id="taActivityKpiTickets">—</span>
+                </div>
+            </div>
+            <div class="ta-activity-kpi ta-activity-kpi--blue"
+                 title="Total ISM actions logged on these tickets by the selected user">
+                <span class="ta-activity-kpi__icon"><i class="fas fa-bolt"></i></span>
+                <div>
+                    <span class="ta-activity-kpi__label">Actions logged</span>
+                    <span class="ta-activity-kpi__value" id="taActivityKpiActions">—</span>
+                </div>
+            </div>
+            <div class="ta-activity-kpi ta-activity-kpi--amber">
+                <span class="ta-activity-kpi__icon"><i class="fas fa-hand-pointer"></i></span>
+                <div>
+                    <span class="ta-activity-kpi__label">Engagement actions</span>
+                    <span class="ta-activity-kpi__value" id="taActivityKpiInteractions">—</span>
+                </div>
+            </div>
+            <div class="ta-activity-kpi ta-activity-kpi--slate">
+                <span class="ta-activity-kpi__icon"><i class="fas fa-user-check"></i></span>
+                <div>
+                    <span class="ta-activity-kpi__label">User</span>
+                    <span class="ta-activity-kpi__value ta-activity-kpi__value--text" id="taActivityKpiUser">—</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="ta-activity-table-wrap card border-0 shadow-sm position-relative">
+            <div class="ta-activity-loading d-none" id="taActivityLoading" aria-hidden="true">
+                <div class="spinner-border spinner-border-sm text-success" role="status"></div>
+                <span>Loading…</span>
+            </div>
+            <div class="ta-activity-table-scroll">
+                <table class="table table-hover ta-activity-table mb-0" id="taActivityTable">
+                    <thead>
+                        <tr>
+                            <th>Ticket ID</th>
+                            <th>Title</th>
+                            <th class="d-none d-lg-table-cell">Project Name</th>
+                            <th class="d-none d-md-table-cell">Domain</th>
+                            <th class="d-none d-xl-table-cell">Type</th>
+                            <th>Aging</th>
+                            <th>Risk</th>
+                            <th class="text-center">Engagement</th>
+                            <th class="text-center">Progress</th>
+                            <th class="d-none d-lg-table-cell">Last layer</th>
+                            <th class="d-none d-md-table-cell">Last activity</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody id="taActivityTableBody">
+                        <tr class="ta-activity-empty">
+                            <td colspan="12">
+                                <div class="ta-activity-empty-state">
+                                    <i class="fas fa-inbox" aria-hidden="true"></i>
+                                    <p>Apply a filter to load your ticket activity.</p>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <p class="ta-flaticon-credit ta-activity-flaticon-credit mb-0">
+            Icons bundled locally (offline).
+        </p>
+    </div>
+</section>

@@ -1,0 +1,63 @@
+{% extends 'services/base.html' %}
+{% load static %}
+
+{% block title %}Debug جستجو{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2>Debug جستجوی سرویس</h2>
+    
+    <div class="card mb-4">
+        <div class="card-header bg-warning">
+            <h5 class="mb-0">تست جستجو با final_code</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-8">
+                    <input type="text" class="form-control" id="searchInput" placeholder="final_code را وارد کنید (مثال: 111108301)">
+                </div>
+                <div class="col-md-4">
+                    <button class="btn btn-primary w-100" id="searchBtn">جستجو</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="card">
+        <div class="card-header bg-info text-white">
+            <h5 class="mb-0">نتایج Debug</h5>
+        </div>
+        <div class="card-body">
+            <pre id="results" style="direction: ltr; text-align: left; background: #f8f9fa; padding: 15px; border-radius: 5px; max-height: 600px; overflow: auto;">نتایج اینجا نمایش داده می‌شود...</pre>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    $('#searchBtn').click(function() {
+        const query = $('#searchInput').val().trim();
+        if (!query) {
+            alert('لطفاً یک کد وارد کنید');
+            return;
+        }
+        
+        $('#results').text('در حال جستجو...');
+        
+        $.get('{% url "debug_search_ajax" %}', {search: query}, function(response) {
+            $('#results').text(JSON.stringify(response, null, 2));
+        }).fail(function(xhr) {
+            $('#results').text('خطا: ' + xhr.responseText);
+        });
+    });
+    
+    $('#searchInput').keypress(function(e) {
+        if (e.which === 13) {
+            $('#searchBtn').click();
+        }
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,109 @@
+{# Tagging System — compose form + tag register #}
+{% load static %}
+<div class="ta-tagging-workspace" id="taTaggingWorkspace">
+    <div class="ta-tagging-compose card border-0 shadow-sm">
+        <div class="card-body">
+            <div class="ta-tagging-compose__head">
+                <div>
+                    <h4 class="ta-tagging-compose__title">
+                        <i class="fas fa-tag me-2" aria-hidden="true"></i>New tag
+                    </h4>
+                    <p class="ta-tagging-compose__desc mb-0">
+                        Tag ID and Tag Identify are generated automatically when you submit.
+                        Add multiple tags per ticket — single-select majors lock after one use; multiple-select majors stay available.
+                    </p>
+                </div>
+                {% if ta_is_ticket_analysis_admin %}
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="taBtnManageTagOptions"
+                        title="Manage major and minor tag lists">
+                    <i class="fas fa-cog me-1"></i>Manage tags
+                </button>
+                {% endif %}
+            </div>
+            <div class="row g-3 ta-tagging-form-grid">
+                <div class="col-md-6 col-lg-3">
+                    <label class="form-label" for="taTagDisplayId">Tag ID</label>
+                    <input type="text" class="form-control form-control-sm ta-tag-readonly" id="taTagDisplayId"
+                           readonly placeholder="Auto on submit" dir="ltr">
+                </div>
+                <div class="col-md-6 col-lg-3">
+                    <label class="form-label" for="taTagDisplayIdentify">Tag Identify</label>
+                    <input type="text" class="form-control form-control-sm ta-tag-readonly" id="taTagDisplayIdentify"
+                           readonly placeholder="e.g. TG-001" dir="ltr">
+                </div>
+                <div class="col-md-12 col-lg-6">
+                    <label class="form-label" for="taTagTicketId">
+                        Ticket ID
+                        <button type="button" class="btn btn-link btn-sm p-0 ms-1 align-baseline" id="taTagSyncTicketId"
+                                title="Copy from Context tab">Sync from Context</button>
+                    </label>
+                    <input type="text" class="form-control form-control-sm" id="taTagTicketId"
+                           placeholder="Ticket ID from Operational / Context" dir="ltr" autocomplete="off">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="taTagMajor">Major Tag</label>
+                    <select class="form-select form-select-sm" id="taTagMajor" aria-label="Major tag">
+                        <option value="">Select major tag…</option>
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="taTagMinor">Minor Tag</label>
+                    <select class="form-select form-select-sm" id="taTagMinor" aria-label="Minor tag" disabled>
+                        <option value="">Select major tag first…</option>
+                    </select>
+                </div>
+                <div class="col-12">
+                    <label class="form-label" for="taTagComment">Comment</label>
+                    <textarea class="form-control form-control-sm" id="taTagComment" rows="3"
+                              placeholder="Notes for this tag assignment…"></textarea>
+                </div>
+            </div>
+            <div class="ta-tagging-compose__actions">
+                <button type="button" class="btn btn-success btn-sm px-4" id="taBtnSubmitTag">
+                    <i class="fas fa-paper-plane me-1"></i>Submit tag
+                </button>
+                <span class="text-muted small" id="taTagSubmitHint">Modal stays open — submit again to add more tags.</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="ta-tagging-table-wrap card border-0 shadow-sm">
+        <div class="card-body p-0">
+            <div class="ta-tagging-table__head">
+                <div>
+                    <h4 class="mb-0"><i class="fas fa-list me-2 text-secondary"></i>Tags for this ticket</h4>
+                    <p class="text-muted small mb-0">All tag assignments for the current ticket</p>
+                </div>
+                <span class="badge bg-secondary" id="taTagTableCount">0</span>
+            </div>
+            <div class="table-responsive ta-tagging-table-scroll">
+                <table class="table table-hover ta-tagging-table mb-0">
+                    <thead>
+                        <tr>
+                            <th>Tag ID</th>
+                            <th>Tag Identify</th>
+                            <th>Ticket ID</th>
+                            <th>Major Tag</th>
+                            <th>Minor Tag</th>
+                            <th class="text-end">Score</th>
+                            <th>Comment</th>
+                            <th class="d-none d-md-table-cell">Created</th>
+                            <th class="d-none d-lg-table-cell">By</th>
+                            {% if ta_is_ticket_analysis_admin %}
+                            <th class="text-end">Actions</th>
+                            {% endif %}
+                        </tr>
+                    </thead>
+                    <tbody id="taTagTableBody">
+                        <tr class="ta-tag-empty-row">
+                            <td colspan="{% if ta_is_ticket_analysis_admin %}10{% else %}9{% endif %}" class="text-center text-muted py-4">
+                                <i class="fas fa-tags d-block mb-2 opacity-50"></i>
+                                No tags yet — submit a tag above or open a ticket with existing tags.
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

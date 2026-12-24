@@ -1,0 +1,391 @@
+<!-- services/templates/services/additional_fields.html -->
+{% extends 'services/base.html' %}
+{% load static %}
+{% load dict_filters %}
+
+{% block title %}تکمیل اطلاعات سرویس{% endblock %}
+
+{% block extra_css %}
+<style>
+/* استایل‌های UX برای تغییر رنگ فونت هنگام تایپ */
+.form-control {
+    transition: color 0.3s ease, border-color 0.3s ease, background-color 0.3s ease;
+}
+
+/* حالت عادی - رنگ فونت پیش‌فرض */
+.form-control {
+    color: #212529;
+}
+
+/* حالت focus - تغییر رنگ فونت به #313647 */
+.form-control:focus {
+    color: #313647 !important;
+    border-color: #313647 !important;
+    background-color: #f5f5f5 !important;
+    box-shadow: 0 0 0 0.2rem rgba(49, 54, 71, 0.15) !important;
+}
+
+/* حالت typing - وقتی فیلد دارای مقدار است */
+.form-control:not(:placeholder-shown),
+.form-control[value]:not([value=""]),
+.form-control:not([value=""]) {
+    color: #313647;
+    font-weight: 500;
+}
+
+/* ترکیب focus و typing - بهترین تجربه کاربری */
+.form-control:focus:not(:placeholder-shown),
+.form-control:focus[value]:not([value=""]),
+.form-control:focus:not([value=""]) {
+    color: #313647 !important;
+    font-weight: 600;
+}
+
+/* کلاس has-value برای فیلدهایی که مقدار دارند */
+.form-control.has-value {
+    color: #313647;
+    font-weight: 500;
+}
+
+.form-control:focus.has-value {
+    color: #313647 !important;
+    font-weight: 600;
+}
+
+/* انیمیشن smooth برای تغییر رنگ */
+@keyframes textColorChange {
+    from {
+        color: #212529;
+    }
+    to {
+        color: #313647;
+    }
+}
+
+/* استایل placeholder کم‌رنگ */
+.form-control::placeholder {
+    color: #adb5bd !important;
+    opacity: 0.6 !important;
+}
+
+.form-control::-webkit-input-placeholder {
+    color: #adb5bd !important;
+    opacity: 0.6 !important;
+}
+
+.form-control::-moz-placeholder {
+    color: #adb5bd !important;
+    opacity: 0.6 !important;
+}
+
+.form-control:-ms-input-placeholder {
+    color: #adb5bd !important;
+    opacity: 0.6 !important;
+}
+
+.form-control:-moz-placeholder {
+    color: #adb5bd !important;
+    opacity: 0.6 !important;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <!-- نمایش Primary Service Code ثبت شده -->
+        <div class="alert alert-success">
+            <div class="row">
+                <div class="col-md-8">
+                    <h5><i class="fas fa-check-circle me-2"></i>Primary Service با موفقیت ثبت شد!</h5>
+                    <p class="mb-0">
+                        <strong>Primary Service Code:</strong> <span class="badge bg-dark fs-6">{{ code_proj.final_code }}</span>{% if code_proj|get_service_name %} - <strong>نام سرویس:</strong> <span class="badge bg-info">{{ code_proj|get_service_name }}</span>{% endif %}<br>
+                        <strong>Primary Service:</strong> {{ code_proj.service.service_name }} → <strong>Sub Service:</strong> {{ code_proj.subservice.subservice_name }} → 
+                        <strong>Micro Service:</strong> {% if code_proj.microservice %}{{ code_proj.microservice.microservice_name }}{% else %}پیش‌فرض{% endif %}
+                    </p>
+                </div>
+                <div class="col-md-4 text-end">
+                    <i class="fas fa-server fa-3x text-success"></i>
+                </div>
+            </div>
+        </div><hr>
+        
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">
+                    <i class="fas fa-edit me-2"></i>
+                    ارتباط جداول - کد: {{ code_proj.final_code }}
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle me-2"></i>
+                    تکمیل فیلدهای زیر اختیاری است. می‌توانید در صورت نیاز آنها را پر کنید.
+                </div>
+                
+                <form method="post" action="{% url 'update_additional' %}" id="additionalForm">
+                    {% csrf_token %}
+                    <input type="hidden" name="final_code" value="{{ code_proj.final_code }}">
+                    
+                    <div class="row">
+                        <!-- فیلد اول -->
+                        <div class="col-md-6 mb-3">
+                            <label for="irm_phm_id" class="form-label">
+                                <i class="fas fa-hashtag me-1"></i>IRM_PHM_ID:
+                            </label>
+                            <input type="text" class="form-control" id="irm_phm_id" name="irm_phm_id" 
+                                   value="{{ code_proj.irm_phm_id|default:'' }}" placeholder="مثال: 1234, 1455, 2366">
+                            <small class="form-text text-muted">می‌توانید چند ID را با کاما جدا کنید</small>
+                        </div>
+                        
+                        <!-- فیلد دوم -->
+                        <div class="col-md-6 mb-3">
+                            <label for="irm_vm_id" class="form-label">
+                                <i class="fas fa-hashtag me-1"></i>IRM_VM_ID:
+                            </label>
+                            <input type="text" class="form-control" id="irm_vm_id" name="irm_vm_id" 
+                                   value="{{ code_proj.irm_vm_id|default:'' }}" placeholder="مثال: 1234, 1455, 2366">
+                            <small class="form-text text-muted">می‌توانید چند ID را با کاما جدا کنید</small>
+                        </div></div>
+                    
+                    <div class="row">
+                        <!-- فیلد سوم -->
+                        <div class="col-md-6 mb-3">
+                            <label for="rack_dataset_id" class="form-label">
+                                <i class="fas fa-server me-1"></i>Rack_DataSet_ID:
+                            </label>
+                            <input type="text" class="form-control" id="rack_dataset_id" name="rack_dataset_id" 
+                                   value="{{ code_proj.rack_dataset_id|default:'' }}" placeholder="مثال: 1234, 1455, 2366">
+                            <small class="form-text text-muted">می‌توانید چند ID را با کاما جدا کنید</small>
+                        </div>
+                        
+                        <!-- فیلد چهارم -->
+                        <div class="col-md-6 mb-3">
+                            <label for="rackunit_id" class="form-label">
+                                <i class="fas fa-tag me-1"></i>RackUnit_ID:
+                            </label>
+                            <input type="text" class="form-control" id="rackunit_id" name="rackunit_id" 
+                                   value="{{ code_proj.rackunit_id|default:'' }}" placeholder="123, 486, 789">
+                            <small class="form-text text-muted">می‌توانید چند ID را با کاما جدا کنید</small>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <!-- فیلد پنجم -->
+                        <div class="col-md-6 mb-3">
+                            <label for="vdi_id" class="form-label">
+                                <i class="fas fa-desktop me-1"></i>VDI_ID:
+                            </label>
+                            <input type="text" class="form-control" id="vdi_id" name="vdi_id" 
+                                   value="{{ code_proj.vdi_id|default:'' }}" placeholder="مثال: 1234, 1455, 2366">
+                            <small class="form-text text-muted">می‌توانید چند ID را با کاما جدا کنید</small>
+                        </div>
+                        
+                        <!-- فیلد ششم -->
+                        <div class="col-md-6 mb-3">
+                            <label for="nr_id" class="form-label">
+                                <i class="fas fa-hashtag me-1"></i>NR_ID:
+                            </label>
+                            <input type="text" class="form-control" id="nr_id" name="nr_id" 
+                                   value="{{ code_proj.nr_id|default:'' }}" placeholder="مثال: 1234, 1455, 2366">
+                            <small class="form-text text-muted">می‌توانید چند ID را با کاما جدا کنید</small>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <!-- فیلد هفتم -->
+                        <div class="col-md-6 mb-3">
+                            <label for="network_id" class="form-label">
+                                <i class="fas fa-network-wired me-1"></i>Network_ID:
+                            </label>
+                            <input type="text" class="form-control" id="network_id" name="network_id" 
+                                   value="{{ code_proj.network_id|default:'' }}" placeholder="مثال: 1234, 1455, 2366">
+                            <small class="form-text text-muted">می‌توانید چند ID را با کاما جدا کنید</small>
+                        </div>
+                        
+                        <!-- فیلد هشتم -->
+                        <div class="col-md-6 mb-3">
+                            <label for="dcim" class="form-label">
+                                <i class="fas fa-database me-1"></i>DCIM:
+                            </label>
+                            <input type="text" class="form-control" id="dcim" name="dcim" 
+                                   value="{{ code_proj.dcim|default:'' }}" placeholder="مثال: 1234, 1455, 2366">
+                            <small class="form-text text-muted">می‌توانید چند ID را با کاما جدا کنید</small>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <!-- فیلد نهم -->
+                        <div class="col-md-6 mb-3">
+                            <label for="sdm_key" class="form-label">
+                                <i class="fas fa-key me-1"></i>SDM_Key:
+                            </label>
+                            <input type="text" class="form-control" id="sdm_key" name="sdm_key" 
+                                   value="{{ code_proj.sdm_key|default:'' }}" placeholder="123, 486, 789">
+                            <small class="form-text text-muted">می‌توانید چند Key را با کاما جدا کنید</small>
+                        </div>
+                        
+                        <!-- فیلد دهم -->
+                        <div class="col-md-6 mb-3">
+                            <label for="service_description_id" class="form-label">
+                                <i class="fas fa-file-alt me-1"></i>ServiceDescription_ID:
+                            </label>
+                            <input type="text" class="form-control" id="service_description_id" name="service_description_id" 
+                                   value="{{ code_proj.service_description_id|default:'' }}" placeholder="123, 486, 789">
+                            <small class="form-text text-muted">می‌توانید چند ID را با کاما جدا کنید</small>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <!-- فیلد یازدهم -->
+                        <div class="col-md-6 mb-3">
+                            <label for="ipbb_ipam" class="form-label">
+                                <i class="fas fa-network-wired me-1"></i>IPBB_iPAM:
+                            </label>
+                            <input type="text" class="form-control" id="ipbb_ipam" name="ipbb_ipam" 
+                                   value="{{ code_proj.ipbb_ipam|default:'' }}" placeholder="مثال: 1234, 1455, 2366">
+                            <small class="form-text text-muted">می‌توانید چند ID را با کاما جدا کنید</small>
+                        </div>
+                    </div>
+                    
+                    <hr>
+                
+                    <!--🚨 اصلاح شده: دکمه‌ها داخل فرم -->
+                    <div class="row mt-4">
+                        <div class="col-md-3 mb-2">
+                            <button type="submit" name="action" value="continue_catalog" class="btn btn-success btn-lg w-100">
+                                <i class="fas fa-arrow-right me-2"></i>ذخیره وادامه به کاتالوگ
+                            </button>
+                        </div>
+                            <div class="col-md-3 mb-2">
+                            <button type="submit" name="action" value="continue_owner" class="btn btn-info btn-lg w-100">
+                                <i class="fas fa-user-tie me-2"></i>
+                                ذخیره و مالک سرویس
+                            </button>
+                        </div>
+                        <div class="col-md-3 mb-2">
+                            <button type="submit" name="save_and_new" value="true" class="btn btn-primary btn-lg w-100">
+                                <i class="fas fa-plus me-2"></i>
+                                ذخیره و پروژه جدید
+                            </button>
+                        </div>
+                        <div class="col-md-3 mb-2">
+                            <a href="{% url 'service_form' %}" class="btn btn-secondary btn-lg w-100">
+                                <i class="fas fa-times me-2"></i>
+                                بازگشت
+                            </a>
+                        </div>
+                    </div>
+                       
+                </form> 
+            </div>
+        </div>
+        
+        <!-- خلاصه اطلاعات -->
+        <div class="card mt-4">
+            <div class="card-header bg-info text-white">
+                <h6 class="mb-0"><i class="fas fa-info-circle me-2"></i>خلاصه پروژه</h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3 text-center">
+                        <h4 class="text-primary">{{ code_proj.final_code|slice:":3" }}</h4>
+                        <small>Primary Service Code</small>
+                    </div>
+                    <div class="col-md-3 text-center">
+                        <h4 class="text-success">{{ code_proj.final_code|slice:"3:7" }}</h4>
+                        <small>Sub Service Code</small>
+                    </div>
+                    <div class="col-md-3 text-center">
+                        <h4 class="text-info">{{ code_proj.final_code|slice:"7:9" }}</h4>
+                        <small>Micro Service Code</small>
+                    </div>
+                    <div class="col-md-3 text-center">
+                        <h4 class="text-dark">{{ code_proj.final_code }}</h4>
+                        <small>Final Service Code</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    // Fixed version loaded
+    
+    // =================== UX: تغییر رنگ فونت هنگام تایپ ===================
+    
+    // تابع برای بررسی و اعمال رنگ فونت بر اساس مقدار فیلد
+    function updateFieldTextColor(field) {
+        if (!field) return;
+        
+        const $field = $(field);
+        const hasValue = field.value && field.value.trim() !== '';
+        
+        if (hasValue) {
+            $field.addClass('has-value');
+        } else {
+            $field.removeClass('has-value');
+        }
+    }
+    
+    // اعمال برای تمام فیلدهای فرم
+    $('#additionalForm input[type="text"]').each(function() {
+        // بررسی اولیه
+        updateFieldTextColor(this);
+        
+        // اضافه کردن event listener برای تغییرات
+        $(this).on('input change', function() {
+            updateFieldTextColor(this);
+        });
+    });
+    
+    // پاک کردن event listeners قبلی
+    $('#additionalForm').off();
+    $('button[type="submit"]').off();
+    
+    // کلیک دکمه‌ها
+    $('#catalogBtn').on('click', function(e) {
+        // Catalog button clicked
+        // اطمینان از وجود attributes
+        $(this).attr('name', 'action');
+        $(this).attr('value', 'continue_catalog');
+        
+        // نمایش loading بعد از کلیک
+        setTimeout(() => {
+            $(this).prop('disabled', true)
+                   .html('<i class="fas fa-spinner fa-spin me-2"></i>در حال انتقال...');
+        }, 100);
+    });
+    
+    $('#newProjectBtn').on('click', function(e) {
+        // New project button clicked
+        
+        // اطمینان از attributes
+        $(this).attr('name', 'save_and_new');
+        $(this).attr('value', 'true');
+        
+        setTimeout(() => {
+            $(this).prop('disabled', true)
+                   .html('<i class="fas fa-spinner fa-spin me-2"></i>در حال ذخیره...');
+        }, 100);
+    });
+    
+    // submit فرم
+    $('#additionalForm').on('submit', function(e) {
+        // Form submit detected
+        
+        // اجازه submit
+        return true;
+    });
+    
+    // حذف شده - دیگر نیازی به محدود کردن به اعداد نیست
+});
+</script>
+{% endblock %}
+
+

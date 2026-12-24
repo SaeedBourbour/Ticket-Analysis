@@ -1,0 +1,456 @@
+{% extends 'services/base.html' %}
+{% load dict_filters %}
+
+{% block title %}Confirm New Service{% endblock %}
+
+{% block extra_css %}
+<style>
+.confirm-service-page {
+    --cf-primary: #263367;
+    --cf-accent: #f97316;
+    --cf-slate: #475569;
+    --cf-line: #e2e8f0;
+    --cf-muted: #64748b;
+    --cf-bg: #f8fafc;
+    max-width: 920px;
+    margin: 0.5rem auto 1rem;
+    background: #fff;
+    border: 1px solid var(--cf-line);
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 8px 28px rgba(38, 51, 103, 0.08);
+    animation: cfFadeUp 0.35s ease-out both;
+}
+@keyframes cfFadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+.confirm-service-page .cf-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    padding: 0.85rem 1.15rem;
+    background: linear-gradient(135deg, #263367 0%, #364685 100%);
+    color: #fff;
+    border-bottom: 3px solid var(--cf-accent);
+}
+.confirm-service-page .cf-header h1 {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    color: #fff !important;
+    font-family: 'Segoe UI', Tahoma, Arial, sans-serif !important;
+}
+.confirm-service-page .cf-header h1 i { color: var(--cf-accent); }
+.confirm-service-page .cf-header-sub {
+    margin: 0.2rem 0 0;
+    font-size: 0.8rem;
+    opacity: 0.85;
+    font-weight: 400;
+}
+.confirm-service-page .cf-code-pill {
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 1.05rem;
+    letter-spacing: 0.1em;
+    font-weight: 700;
+    background: rgba(255,255,255,0.14);
+    border: 1px solid rgba(255,255,255,0.28);
+    padding: 0.4rem 0.75rem;
+    border-radius: 8px;
+    direction: ltr;
+    unicode-bidi: isolate;
+}
+.confirm-service-page .cf-body {
+    padding: 1rem 1.15rem 1.15rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    background:
+        radial-gradient(ellipse 80% 50% at 100% 0%, rgba(38, 51, 103, 0.05), transparent 55%),
+        radial-gradient(ellipse 60% 40% at 0% 100%, rgba(249, 115, 22, 0.06), transparent 50%),
+        var(--cf-bg);
+}
+.confirm-service-page .cf-code-strip {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.55rem;
+}
+.confirm-service-page .cf-code-chip {
+    background: #fff;
+    border: 1px solid var(--cf-line);
+    border-radius: 8px;
+    padding: 0.55rem 0.65rem;
+    text-align: center;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    animation: cfFadeUp 0.4s ease-out both;
+}
+.confirm-service-page .cf-code-chip:nth-child(1) { animation-delay: 0.05s; border-top: 3px solid var(--cf-primary); }
+.confirm-service-page .cf-code-chip:nth-child(2) { animation-delay: 0.1s; border-top: 3px solid var(--cf-accent); }
+.confirm-service-page .cf-code-chip:nth-child(3) { animation-delay: 0.15s; border-top: 3px solid var(--cf-slate); }
+.confirm-service-page .cf-code-chip:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(38, 51, 103, 0.1);
+}
+.confirm-service-page .cf-code-chip .digits {
+    font-size: 1.35rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    font-family: ui-monospace, Consolas, monospace;
+    line-height: 1.2;
+    direction: ltr;
+}
+.confirm-service-page .cf-code-chip:nth-child(1) .digits { color: var(--cf-primary); }
+.confirm-service-page .cf-code-chip:nth-child(2) .digits { color: var(--cf-accent); }
+.confirm-service-page .cf-code-chip:nth-child(3) .digits { color: var(--cf-slate); }
+.confirm-service-page .cf-code-chip .chip-lbl {
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--cf-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-top: 0.15rem;
+}
+.confirm-service-page .cf-grid {
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 0.75rem;
+    align-items: start;
+}
+.confirm-service-page .cf-panel {
+    background: #fff;
+    border: 1px solid var(--cf-line);
+    border-radius: 8px;
+    overflow: hidden;
+}
+.confirm-service-page .cf-panel-title {
+    margin: 0;
+    padding: 0.55rem 0.85rem;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--cf-primary);
+    background: #eef1f8;
+    border-bottom: 1px solid var(--cf-line);
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+.confirm-service-page .cf-fields {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+}
+.confirm-service-page .cf-field {
+    padding: 0.55rem 0.85rem;
+    border-bottom: 1px solid var(--cf-line);
+    border-right: 1px solid var(--cf-line);
+    min-height: 0;
+}
+.confirm-service-page .cf-field:nth-child(2n) { border-right: none; }
+.confirm-service-page .cf-field:nth-last-child(-n+2) { border-bottom: none; }
+.confirm-service-page .cf-field.full {
+    grid-column: 1 / -1;
+    border-right: none;
+}
+.confirm-service-page .cf-field .lbl {
+    font-size: 0.68rem;
+    font-weight: 600;
+    color: var(--cf-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    margin-bottom: 0.15rem;
+}
+.confirm-service-page .cf-field .val {
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: #0f172a;
+    line-height: 1.35;
+    word-break: break-word;
+}
+.confirm-service-page .cf-field .val.muted { color: var(--cf-muted); font-weight: 500; }
+.confirm-service-page .cf-note {
+    padding: 0.7rem 0.85rem;
+    font-size: 0.8rem;
+    line-height: 1.45;
+    color: var(--cf-slate);
+}
+.confirm-service-page .cf-note code {
+    font-size: 0.78rem;
+    background: #eef1f8;
+    color: var(--cf-primary);
+    padding: 0.1rem 0.35rem;
+    border-radius: 4px;
+}
+.confirm-service-page .cf-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+    padding-top: 0.15rem;
+}
+.confirm-service-page .btn-aura-primary {
+    background: #364685;
+    color: #e6f6fd;
+    border: 0;
+    border-radius: 8px;
+    font-weight: 600;
+    min-width: 200px;
+}
+.confirm-service-page .btn-aura-primary:hover { color: #fff; filter: brightness(1.06); }
+.confirm-service-page .btn-aura-cancel {
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    color: #334155;
+    border-radius: 8px;
+    font-weight: 600;
+}
+.confirm-service-page .btn-aura-cancel:hover { background: #f1f5f9; }
+
+#registerConfirmModal .modal-content,
+#cancelConfirmModal .modal-content {
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 12px 40px rgba(38, 51, 103, 0.18);
+}
+#registerConfirmModal .modal-header,
+#cancelConfirmModal .modal-header {
+    background: var(--aura-primary-color, #263367);
+    color: #fff;
+    border-bottom: 3px solid var(--aura-secondary-color, #f97316);
+    padding: 0.75rem 1rem;
+}
+#registerConfirmModal .modal-body,
+#cancelConfirmModal .modal-body {
+    background: #f8fafc;
+    padding: 1rem;
+}
+#registerConfirmModal .confirm-warn {
+    background: #fff7ed;
+    border: 1px solid #fed7aa;
+    color: #9a3412;
+    border-radius: 6px;
+}
+#registerConfirmModal .btn-aura-save {
+    background: #263367;
+    color: #fff;
+    border: 0;
+}
+#registerConfirmModal .btn-aura-save:disabled { opacity: 0.5; cursor: not-allowed; }
+
+@media (max-width: 768px) {
+    .confirm-service-page { margin: 0.35rem; }
+    .confirm-service-page .cf-grid { grid-template-columns: 1fr; }
+    .confirm-service-page .cf-fields { grid-template-columns: 1fr; }
+    .confirm-service-page .cf-field { border-right: none; }
+    .confirm-service-page .cf-field:nth-last-child(-n+2) { border-bottom: 1px solid var(--cf-line); }
+    .confirm-service-page .cf-field:last-child { border-bottom: none; }
+    .confirm-service-page .btn-aura-primary { flex: 1; min-width: 0; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="confirm-service-page">
+    <header class="cf-header">
+        <div>
+            <h1><i class="fas fa-clipboard-check"></i><span>Confirm New Service</span></h1>
+            <p class="cf-header-sub">Review once — the 9-digit code is assigned and never reused.</p>
+        </div>
+        <span class="cf-code-pill" lang="en" title="Final service code">{{ final_code }}</span>
+    </header>
+
+    <div class="cf-body">
+        <div class="cf-code-strip" aria-label="Code structure">
+            <div class="cf-code-chip">
+                <div class="digits" lang="en">{{ final_code|slice:":3" }}</div>
+                <div class="chip-lbl">Primary · 3</div>
+            </div>
+            <div class="cf-code-chip">
+                <div class="digits" lang="en">{{ final_code|slice:"3:7" }}</div>
+                <div class="chip-lbl">Sub · 4</div>
+            </div>
+            <div class="cf-code-chip">
+                <div class="digits" lang="en">{{ final_code|slice:"7:9" }}</div>
+                <div class="chip-lbl">Micro · 2</div>
+            </div>
+        </div>
+
+        <div class="cf-grid">
+            <section class="cf-panel">
+                <h2 class="cf-panel-title"><i class="fas fa-sitemap"></i>Service path</h2>
+                <div class="cf-fields">
+                    <div class="cf-field">
+                        <div class="lbl">Primary Service</div>
+                        <div class="val">{{ service.service_name }}</div>
+                    </div>
+                    <div class="cf-field">
+                        <div class="lbl">Sub Service</div>
+                        <div class="val">{{ subservice.subservice_name }}</div>
+                    </div>
+                    <div class="cf-field">
+                        <div class="lbl">Micro Service</div>
+                        <div class="val {% if not microservice %}muted{% endif %}">{% if microservice %}{{ microservice.microservice_name }}{% else %}Null{% endif %}</div>
+                    </div>
+                    <div class="cf-field">
+                        <div class="lbl">ServiceName</div>
+                        <div class="val {% if not service_name %}muted{% endif %}">{% if service_name %}{{ service_name }}{% else %}—{% endif %}</div>
+                    </div>
+                    <div class="cf-field">
+                        <div class="lbl">SDM ServiceName</div>
+                        <div class="val {% if not sdm_service_name %}muted{% endif %}">{% if sdm_service_name %}{{ sdm_service_name }}{% else %}—{% endif %}</div>
+                    </div>
+                    <div class="cf-field">
+                        <div class="lbl">Resource ServiceName</div>
+                        <div class="val {% if not irm_service_name %}muted{% endif %}">{% if irm_service_name %}{{ irm_service_name }}{% else %}—{% endif %}</div>
+                    </div>
+                </div>
+            </section>
+
+            <aside class="cf-panel">
+                <h2 class="cf-panel-title"><i class="fas fa-info-circle"></i>Code structure</h2>
+                <div class="cf-note">
+                    After confirmation, <code>{{ final_code }}</code>{% if service_name %} ({{ service_name }}){% endif %}
+                    is registered under this Primary and Sub.
+                    Extra services under the same Sub take the next free Micro sequence
+                    (<code>01</code>, <code>02</code>, …). Retired codes are never reused.
+                </div>
+            </aside>
+                </div>
+                
+                <form id="confirmForm" method="post" action="{% url 'save_service' %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="confirm" id="confirmValue" value="">
+                    <input type="hidden" name="service_id" value="{{ service.service_id }}">
+                    <input type="hidden" name="subservice_id" value="{{ subservice.subservice_id }}">
+                    {% if microservice %}
+                    <input type="hidden" name="microservice_id" value="{{ microservice.microservice_id }}">
+                    {% endif %}
+                    {% if service_name %}
+                    <input type="hidden" name="service_name" value="{{ service_name }}">
+                    {% endif %}
+                    <input type="hidden" name="sdm_service_name" value="{{ sdm_service_name|default:'' }}">
+                    <input type="hidden" name="irm_service_name" value="{{ irm_service_name|default:'' }}">
+                    
+            <div class="cf-actions">
+                <button type="button" id="confirmNo" class="btn btn-aura-cancel py-2 px-3">
+                    <i class="fas fa-arrow-left me-1"></i>Back to form
+                            </button>
+                <button type="button" id="confirmYes" class="btn btn-aura-primary py-2 px-4 flex-grow-1">
+                    <i class="fas fa-check me-1"></i>Confirm and register
+                            </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+<div class="modal fade" id="registerConfirmModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-check-circle me-2" style="color:#f97316;"></i>Confirm registration</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-3">Are you sure you want to register this new service?</p>
+                <div class="p-3 mb-3" style="background:#fff;border:1px solid #e2e8f0;border-left:4px solid #f97316;border-radius:6px;">
+                    <div class="small text-muted">Service code</div>
+                    <div class="fw-bold font-monospace fs-5" lang="en">{{ final_code }}</div>
+                    {% if service_name %}
+                    <div class="small text-muted mt-2">ServiceName</div>
+                    <div class="fw-semibold">{{ service_name }}</div>
+                    {% endif %}
+                    <div class="small text-muted mt-2">Path</div>
+                    <div>{{ service.service_name }} → {{ subservice.subservice_name }}</div>
+                        </div>
+                <div class="confirm-warn p-3 mb-3">
+                    This 9-digit code will be reserved. Extra services under the same Sub use the next free sequence.
+                    </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="registerAck">
+                    <label class="form-check-label" for="registerAck">I have reviewed the details and confirm this registration.</label>
+                        </div>
+                    </div>
+            <div class="modal-footer border-0 pt-0">
+                <button type="button" class="btn btn-aura-cancel" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-aura-save" id="registerAckSubmit" disabled>Register service</button>
+                        </div>
+                    </div>
+                </div>
+</div>
+
+<div class="modal fade" id="cancelConfirmModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-arrow-left me-2" style="color:#f97316;"></i>Return without saving</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-0">Go back to the New Service form without registering this code?</p>
+            </div>
+            <div class="modal-footer border-0 pt-0">
+                <button type="button" class="btn btn-aura-cancel" data-bs-dismiss="modal">Stay here</button>
+                <button type="button" class="btn btn-aura-save" id="cancelAckSubmit" style="background:#263367;color:#fff;border:0;">Return to form</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    var $form = $('#confirmForm');
+    var $confirmValue = $('#confirmValue');
+    var registerModalEl = document.getElementById('registerConfirmModal');
+    var cancelModalEl = document.getElementById('cancelConfirmModal');
+    var registerModal = registerModalEl ? new bootstrap.Modal(registerModalEl) : null;
+    var cancelModal = cancelModalEl ? new bootstrap.Modal(cancelModalEl) : null;
+
+    function syncRegisterBtn() {
+        $('#registerAckSubmit').prop('disabled', !$('#registerAck').is(':checked'));
+    }
+
+    $('#confirmYes').on('click', function(e) {
+        e.preventDefault();
+        $('#registerAck').prop('checked', false);
+        syncRegisterBtn();
+        if (registerModal) registerModal.show();
+    });
+
+    $('#registerAck').on('change', syncRegisterBtn);
+
+    $('#registerAckSubmit').on('click', function() {
+        if (!$('#registerAck').is(':checked')) return;
+        $confirmValue.val('yes');
+        if (registerModal) registerModal.hide();
+        $form.trigger('submit');
+    });
+
+    $('#confirmNo').on('click', function(e) {
+        e.preventDefault();
+        if (cancelModal) cancelModal.show();
+    });
+        
+    $('#cancelAckSubmit').on('click', function() {
+            $confirmValue.val('no');
+        if (cancelModal) cancelModal.hide();
+        $form.trigger('submit');
+    });
+
+    $form.on('submit', function(e) {
+        if (!$confirmValue.val()) {
+            e.preventDefault();
+            return false;
+        }
+        return true;
+    });
+});
+</script>
+{% endblock %}

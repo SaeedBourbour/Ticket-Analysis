@@ -1,0 +1,9 @@
+Service Map device icons:
+
+1. Hardware icons are the CC0 isometric network icons from
+   https://github.com/prologue-foundry/isometric-network-icons
+   License: Creative Commons CC0 1.0 Universal. No attribution required.
+
+2. Logical service icons (DNS, load balancer, database cylinder, API, queue,
+   monitoring, and similar) were drawn for this project as matching isometric
+   device images and are used locally with the map.

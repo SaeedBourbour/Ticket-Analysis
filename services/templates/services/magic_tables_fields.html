@@ -1,0 +1,94 @@
+{% extends 'services/base.html' %}
+{% load static %}
+
+{% block title %}فیلدهای جدول {{ table.table_name }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <nav aria-label="breadcrumb" class="mb-3">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{% url 'magicdata_tables' %}">جداول MagicData</a></li>
+                <li class="breadcrumb-item active">{{ table.table_name }} ({{ table.db_label|default:table.db_alias }})</li>
+            </ol>
+        </nav>
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2><i class="fas fa-list me-2"></i>انتخاب فیلدهای جدول <code>{{ table.table_name }}</code>
+            <span class="badge bg-secondary fs-6">{{ table.db_label|default:table.db_alias }}</span></h2>
+            <a href="{% url 'magicdata_tables' %}" class="btn btn-outline-secondary"><i class="fas fa-arrow-right me-1"></i>بازگشت به لیست</a>
+        </div>
+        <p class="text-muted">فیلدهایی که می‌خواهید در نرم‌افزار و گزارش‌ها استفاده شوند را انتخاب کنید. عنوان نمایشی اختیاری است.</p>
+
+        {% if messages %}
+        {% for message in messages %}
+        <div class="alert alert-{{ message.tags }} alert-dismissible fade show">{{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+        {% endfor %}
+        {% endif %}
+
+        <form method="post" action="">
+            {% csrf_token %}
+            <div class="card mb-3">
+                <div class="card-header">تنظیمات تحویل سرویس</div>
+                <div class="card-body row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label">نوع آیتم تحویل (Mediator)</label>
+                        <select class="form-select" name="delivery_type_key">
+                            <option value="">— تشخیص خودکار از نام جدول —</option>
+                            {% for val, label in delivery_item_types %}
+                            <option value="{{ val }}" {% if table.delivery_type_key == val %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">ستون کلید منبع (sync)</label>
+                        <input type="text" class="form-control" name="source_key_column" value="{{ table.source_key_column }}" placeholder="ID_Main — خالی = تشخیص خودکار">
+                    </div>
+                    {% if table.source_db_alias %}
+                    <div class="col-12"><span class="badge bg-info">منبع sync: {{ table.source_db_alias }}</span> <span class="badge bg-secondary">خواندن تحویل از: {{ table.db_alias }}</span></div>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span>ستون‌های جدول در دیتابیس {{ table.db_label|default:table.db_alias }} (schema: {{ table.schema_name|default:"dbo" }})</span>
+                    <button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i>ذخیره فیلدهای انتخاب‌شده</button>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th style="width: 50px;">انتخاب</th>
+                                    <th>نام فیلد</th>
+                                    <th>نوع داده</th>
+                                    <th>عنوان نمایشی (اختیاری)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for col in columns %}
+                                <tr>
+                                    <td>
+                                        <input type="checkbox" name="field_names" value="{{ col.name }}" id="chk_{{ col.name }}" {% if col.saved %}checked{% endif %} class="form-check-input">
+                                    </td>
+                                    <td><label for="chk_{{ col.name }}" class="form-label mb-0"><code>{{ col.name }}</code></label></td>
+                                    <td><span class="badge bg-secondary">{{ col.type }}</span></td>
+                                    <td>
+                                        <input type="text" class="form-control form-control-sm" name="field_display_{{ col.name }}" value="{{ col.display_name }}" placeholder="عنوان نمایشی">
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="4" class="text-center text-muted py-4">
+                                        {% if table.table_name %}اتصال به MagicData برقرار نشد یا جدول «{{ table.table_name }}» ستونی ندارد.{% else %}ستونی یافت نشد.{% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

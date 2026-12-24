@@ -1,0 +1,395 @@
+{% extends 'services/base.html' %}
+{% load static %}
+
+{% block title %}Daily Work Log{% endblock %}
+
+{% block extra_css %}
+<style>
+  .dl-wrap {
+    --dl-accent: #0f766e;
+    background: linear-gradient(160deg, #f0fdfa, #f8fafc 48%, #eef2ff);
+    margin: -0.5rem -0.75rem 0;
+    padding: 1.25rem 1.5rem 2rem;
+    min-height: calc(100vh - 140px);
+    font-family: "Segoe UI", "Trebuchet MS", sans-serif;
+  }
+  .dl-hero {
+    border-radius: 18px; color: #fff; padding: 1.2rem 1.4rem; margin-bottom: 1rem;
+    background: linear-gradient(120deg, #134e4a, #0f766e 55%, #0369a1);
+    box-shadow: 0 14px 34px rgba(15,118,110,.18);
+  }
+  .dl-hero h2 { margin: 0 0 .3rem; font-size: 1.4rem; font-weight: 700; }
+  .dl-hero p { margin: 0; opacity: .92; font-size: .9rem; }
+  .dl-grid { display: grid; grid-template-columns: 380px 1fr; gap: 1rem; }
+  .dl-card {
+    background: #fff; border: 1px solid #dbe4ee; border-radius: 16px; padding: 1rem 1.1rem;
+  }
+  .dl-card h3 { margin: 0 0 .75rem; font-size: 1rem; color: #134e4a; font-weight: 700; }
+  .dl-stat {
+    display: flex; gap: .75rem; margin-bottom: 1rem;
+  }
+  .dl-stat .box {
+    flex: 1; background: #fff; border: 1px solid #dbe4ee; border-radius: 14px; padding: .8rem 1rem;
+  }
+  .dl-stat .lbl { font-size: .72rem; color: #94a3b8; text-transform: uppercase; }
+  .dl-stat .val { font-size: 1.25rem; font-weight: 700; color: #0f172a; }
+  .dl-item {
+    border: 1px solid #e2e8f0; border-radius: 12px; padding: .75rem .85rem; margin-bottom: .55rem; background: #fbfdff;
+  }
+  .dl-item .t { font-weight: 650; color: #0f172a; }
+  .dl-item .m { font-size: .78rem; color: #64748b; margin-top: .2rem; }
+  .dl-btn {
+    background: linear-gradient(135deg, #0f766e, #0369a1); color: #fff; border: 0; border-radius: 12px;
+    padding: .5rem 1rem; font-weight: 600; cursor: pointer;
+  }
+  .dl-btn:hover { color: #fff; filter: brightness(1.05); }
+  .dl-btn:disabled { opacity: .65; cursor: wait; }
+  .dl-ghost {
+    background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: .45rem .85rem;
+    color: #475569; text-decoration: none; display: inline-block;
+  }
+  .dl-apr {
+    border-left: 3px solid #0f766e; padding: .45rem .6rem; margin-bottom: .4rem; background: #f8fafc; border-radius: 0 10px 10px 0;
+  }
+  .dl-apr.reject { border-left-color: #dc2626; }
+  @media (max-width: 992px) {
+    .dl-grid { grid-template-columns: 1fr; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dl-wrap" dir="ltr" lang="en">
+  <div class="dl-hero d-flex justify-content-between align-items-start flex-wrap gap-2">
+    <div>
+      <h2>Daily Work Log</h2>
+      <p>{% if is_todo_admin %}Todo Admin view: all team daily logs across work groups.{% else %}Your personal activity log. Only you see entries you register here.{% endif %}</p>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{% url 'todo_list' %}" class="btn btn-light btn-sm">← ICS_PMO</a>
+      {% if can_view_reports %}
+      <a href="{% url 'todo_dashboard' %}" class="btn btn-outline-light btn-sm">Admin Reports</a>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if messages %}
+  <div class="mb-3">
+    {% for message in messages %}
+    <div class="alert alert-{% if message.tags == 'error' %}danger{% elif message.tags == 'success' %}success{% else %}info{% endif %} py-2 mb-2">{{ message }}</div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="dl-stat">
+    <div class="box"><div class="lbl">Assigned tasks</div><div class="val">{{ my_assigned_count }}</div></div>
+    <div class="box"><div class="lbl">Logged entries</div><div class="val" id="logCount">{{ log_count }}</div></div>
+    <div class="box"><div class="lbl">Total minutes</div><div class="val" id="logMinutes">{{ total_minutes }}</div></div>
+  </div>
+
+  <div class="dl-grid">
+    <div class="dl-card">
+      <h3>Add activity</h3>
+      <form id="dailyLogForm" method="post" action="{% url 'todo_daily_log' %}" class="d-flex flex-column gap-2">
+        {% csrf_token %}
+        <input type="hidden" name="ajax" id="dailyAjaxFlag" value="0">
+        <div>
+          <label class="form-label">Activity title *</label>
+          <input class="form-control" name="title" id="dailyTitle" required maxlength="255" placeholder="What did you work on?">
+        </div>
+        {% if is_todo_admin %}
+        <div>
+          <label class="form-label">Person (admin)</label>
+          <select class="form-select" name="user_id" id="dailyUser">
+            <option value="{{ current_user_id }}">Me ({{ request.user.get_full_name|default:request.user.username }})</option>
+            {% for m in team_members %}
+            {% if m.id != current_user_id %}
+            <option value="{{ m.id }}">{{ m.label }}</option>
+            {% endif %}
+            {% endfor %}
+          </select>
+          <div class="form-text">Log daily activity for a team member.</div>
+        </div>
+        {% endif %}
+        <div class="row g-2">
+          <div class="col-5">
+            <label class="form-label">Time *</label>
+            <input type="number" min="0.1" step="0.1" class="form-control" name="duration_value" id="dailyValue" required value="1">
+          </div>
+          <div class="col-7">
+            <label class="form-label">Unit</label>
+            <select class="form-select" name="duration_unit" id="dailyUnit">
+              <option value="minute">Minutes</option>
+              <option value="hour" selected>Hours</option>
+              <option value="day">Days</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="form-label">Work date</label>
+          <input type="date" class="form-control" name="work_date" id="dailyDate">
+        </div>
+        <div>
+          <label class="form-label">Related task (optional)</label>
+          <select class="form-select" name="todo_id" id="dailyTodo">
+            <option value="">— No task / free log —</option>
+          </select>
+        </div>
+        <div>
+          <label class="form-label">Note</label>
+          <textarea class="form-control" name="note" id="dailyNote" rows="3" placeholder="Optional details"></textarea>
+        </div>
+        <button type="submit" class="dl-btn" id="dailySubmitBtn">Add daily log</button>
+        <div class="text-danger small d-none" id="dailyLogError"></div>
+      </form>
+    </div>
+
+    <div class="d-flex flex-column gap-3">
+      <div class="dl-card">
+        <h3>{% if is_todo_admin %}Team logs{% else %}My logs{% endif %}</h3>
+        <div id="dailyLogList">
+          {% for l in logs %}
+          <div class="dl-item" data-log-id="{{ l.id }}">
+            <div class="d-flex justify-content-between gap-2">
+              <div class="t">{{ l.title }}</div>
+              <button type="button" class="btn btn-sm btn-outline-danger" data-del="{{ l.id }}">Delete</button>
+            </div>
+            <div class="m">
+              {% if is_todo_admin %}{{ l.user.get_full_name|default:l.user.username }} · {% endif %}
+              {{ l.work_date|date:"Y-m-d" }} · {{ l.duration_value }} {{ l.get_duration_unit_display }} ({{ l.minutes_total }}m)
+              {% if l.todo_id %} · Task: {{ l.todo.title }}{% else %} · Free log (no assigned task){% endif %}
+            </div>
+            {% if l.note %}<div class="m mt-1">{{ l.note }}</div>{% endif %}
+          </div>
+          {% empty %}
+          <div class="text-muted" id="dailyLogEmpty">No daily logs yet. Add your first activity on the left.</div>
+          {% endfor %}
+        </div>
+      </div>
+      {% if is_pmo %}
+      <div class="dl-card">
+        <h3>Review activity</h3>
+        <p class="small text-muted">Approve / reject history for PMO &amp; Todo admins.</p>
+        <div id="approvalLogList">
+          {% for a in approval_logs %}
+          <div class="dl-apr {% if a.action == 'reject' %}reject{% endif %}">
+            <div class="small fw-bold {% if a.action == 'reject' %}text-danger{% else %}text-success{% endif %}">{{ a.get_action_display }}</div>
+            <div class="small fw-semibold">{{ a.todo.title }}</div>
+            <div class="small text-muted">{{ a.from_status }} → {{ a.to_status }}</div>
+            {% if a.comment %}<div class="small">{{ a.comment }}</div>{% endif %}
+          </div>
+          {% empty %}
+          <div class="small text-muted">No review activity yet.</div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{{ logs_data|json_script:"daily-logs-data" }}
+{{ my_todos_data|json_script:"daily-todos-data" }}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function() {
+  function readJsonScript(id, fallback) {
+    try {
+      var el = document.getElementById(id);
+      if (!el) return fallback;
+      var parsed = JSON.parse(el.textContent || 'null');
+      return parsed == null ? fallback : parsed;
+    } catch (e) {
+      console.error('Daily log JSON parse failed for', id, e);
+      return fallback;
+    }
+  }
+
+  function getCookie(name) {
+    var cookies = document.cookie ? document.cookie.split(';') : [];
+    for (var i = 0; i < cookies.length; i++) {
+      var c = cookies[i].trim();
+      if (c.indexOf(name + '=') === 0) return decodeURIComponent(c.substring(name.length + 1));
+    }
+    return '';
+  }
+
+  var CSRF = getCookie('csrftoken') || (document.querySelector('#dailyLogForm [name=csrfmiddlewaretoken]') || {}).value || '';
+  var isTodoAdmin = {{ is_todo_admin|default:False|yesno:"true,false" }};
+  var logs = readJsonScript('daily-logs-data', []);
+  if (!Array.isArray(logs)) logs = [];
+  var myTodos = readJsonScript('daily-todos-data', []);
+  if (!Array.isArray(myTodos)) myTodos = [];
+  var CREATE_URL = "{% url 'todo_daily_log' %}";
+  var DELETE_URL_TMPL = "{% url 'todo_daily_log_delete_ajax' log_id=0 %}".replace('/0/', '/__ID__/');
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) {
+      return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]);
+    });
+  }
+
+  var todoSel = document.getElementById('dailyTodo');
+  var userSel = document.getElementById('dailyUser');
+
+  function fillTodoOptions(forUserId) {
+    if (!todoSel) return;
+    var keep = todoSel.value;
+    while (todoSel.options.length > 1) todoSel.remove(1);
+    myTodos.forEach(function(t) {
+      if (forUserId) {
+        var ids = t.assignee_ids || [];
+        if (ids.length && ids.indexOf(Number(forUserId)) < 0 && ids.indexOf(String(forUserId)) < 0) {
+          return;
+        }
+      }
+      var o = document.createElement('option');
+      o.value = t.id;
+      o.textContent = '#' + t.id + ' ' + t.title + (t.project ? ' (' + t.project + ')' : '');
+      todoSel.appendChild(o);
+    });
+    if (keep && Array.from(todoSel.options).some(function(o) { return String(o.value) === String(keep); })) {
+      todoSel.value = keep;
+    }
+  }
+  fillTodoOptions(userSel ? userSel.value : null);
+  if (userSel) {
+    userSel.addEventListener('change', function() {
+      fillTodoOptions(userSel.value);
+    });
+  }
+
+  function renderLogs() {
+    var countEl = document.getElementById('logCount');
+    var minsEl = document.getElementById('logMinutes');
+    var el = document.getElementById('dailyLogList');
+    if (!el) return;
+    if (countEl) countEl.textContent = String(logs.length);
+    if (minsEl) minsEl.textContent = String(logs.reduce(function(s, l) { return s + (l.minutes_total || 0); }, 0));
+    if (!logs.length) {
+      el.innerHTML = '<div class="text-muted">No daily logs yet. Add your first activity on the left.</div>';
+      return;
+    }
+    el.innerHTML = logs.map(function(l) {
+      return (
+        '<div class="dl-item" data-log-id="' + esc(l.id) + '">' +
+          '<div class="d-flex justify-content-between gap-2">' +
+            '<div class="t">' + esc(l.title) + '</div>' +
+            '<button type="button" class="btn btn-sm btn-outline-danger" data-del="' + esc(l.id) + '">Delete</button>' +
+          '</div>' +
+          '<div class="m">' +
+            (isTodoAdmin && l.user ? esc(l.user) + ' · ' : '') +
+            esc(l.work_date) + ' · ' + esc(l.duration_value) + ' ' + esc(l.duration_unit_label) +
+            ' (' + esc(l.minutes_total) + 'm)' +
+            (l.todo_title ? ' · Task: ' + esc(l.todo_title) : ' · Free log (no assigned task)') +
+          '</div>' +
+          (l.note ? '<div class="m mt-1">' + esc(l.note) + '</div>' : '') +
+        '</div>'
+      );
+    }).join('');
+    bindDeleteButtons();
+  }
+
+  function bindDeleteButtons() {
+    var el = document.getElementById('dailyLogList');
+    if (!el) return;
+    el.querySelectorAll('[data-del]').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        if (!confirm('Delete this log entry?')) return;
+        var id = btn.getAttribute('data-del');
+        fetch(DELETE_URL_TMPL.replace('__ID__', id), {
+          method: 'POST',
+          headers: { 'X-CSRFToken': CSRF, 'X-Requested-With': 'XMLHttpRequest' },
+          credentials: 'same-origin'
+        }).then(function(res) { return res.json(); }).then(function(data) {
+          if (data && data.success) {
+            logs = logs.filter(function(l) { return String(l.id) !== String(id); });
+            renderLogs();
+          }
+        }).catch(function() {});
+      });
+    });
+  }
+
+  var form = document.getElementById('dailyLogForm');
+  if (form) {
+    form.addEventListener('submit', function(e) {
+      e.preventDefault();
+      var err = document.getElementById('dailyLogError');
+      if (err) { err.classList.add('d-none'); err.textContent = ''; }
+      var btn = document.getElementById('dailySubmitBtn');
+      if (btn) btn.disabled = true;
+      var ajaxFlag = document.getElementById('dailyAjaxFlag');
+      if (ajaxFlag) ajaxFlag.value = '1';
+      var fd = new FormData(form);
+      if (!fd.get('csrfmiddlewaretoken') && CSRF) fd.set('csrfmiddlewaretoken', CSRF);
+
+      fetch(CREATE_URL, {
+        method: 'POST',
+        headers: {
+          'X-CSRFToken': CSRF,
+          'X-Requested-With': 'XMLHttpRequest',
+          'Accept': 'application/json'
+        },
+        credentials: 'same-origin',
+        body: fd
+      }).then(function(res) {
+        return res.text().then(function(text) {
+          var data = null;
+          try { data = text ? JSON.parse(text) : null; } catch (parseErr) { data = null; }
+          return { ok: res.ok, status: res.status, data: data, text: text };
+        });
+      }).then(function(result) {
+        if (!result.data || !result.data.success) {
+          var msg = (result.data && result.data.message) || ('Failed to save daily log (HTTP ' + result.status + ')');
+          if (err) { err.textContent = msg; err.classList.remove('d-none'); }
+          // Fall back to classic POST so the log still saves if AJAX is blocked.
+          if (ajaxFlag) ajaxFlag.value = '0';
+          if (!result.data) {
+            form.submit();
+          }
+          return;
+        }
+        logs = [result.data.log].concat(logs).slice(0, 100);
+        form.reset();
+        var unitEl = document.getElementById('dailyUnit');
+        var valEl = document.getElementById('dailyValue');
+        if (unitEl) unitEl.value = 'hour';
+        if (valEl) valEl.value = '1';
+        setToday();
+        renderLogs();
+      }).catch(function() {
+        if (err) {
+          err.textContent = 'Network error — submitting normally…';
+          err.classList.remove('d-none');
+        }
+        if (ajaxFlag) ajaxFlag.value = '0';
+        form.submit();
+      }).finally(function() {
+        if (btn) btn.disabled = false;
+        if (ajaxFlag) ajaxFlag.value = '0';
+      });
+    });
+  }
+
+  function setToday() {
+    var dateEl = document.getElementById('dailyDate');
+    if (!dateEl) return;
+    var parts = (typeof getAppServerDateParts === 'function') ? getAppServerDateParts() : null;
+    if (parts) {
+      dateEl.value = parts.y + '-' + parts.m + '-' + parts.d;
+      return;
+    }
+    var today = new Date();
+    dateEl.value = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
+  }
+
+  setToday();
+  // Re-render from JSON so counts stay in sync; server HTML is already visible as fallback.
+  if (logs.length) renderLogs();
+  else bindDeleteButtons();
+})();
+</script>
+{% endblock %}

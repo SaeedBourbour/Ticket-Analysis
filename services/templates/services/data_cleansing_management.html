@@ -1,0 +1,279 @@
+{% extends 'services/base.html' %}
+{% load static %}
+
+{% block title %}DataCleansing{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'services/css/admin_mgmt.css' %}?v=20261008">
+<style>
+.dc-tab-pane { padding-top: 1rem; }
+.dc-table-wrap { max-height: 420px; overflow: auto; }
+.dc-mono { font-family: ui-monospace, monospace; font-size: 0.85rem; }
+#dcSqlEditor { font-family: ui-monospace, monospace; min-height: 180px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="mgmt-page container-fluid py-3">
+    <header class="mgmt-page__header mb-3">
+        <div>
+            <h1 class="mgmt-page__title"><i class="fas fa-broom me-2 text-primary"></i>DataCleansing</h1>
+            <p class="mgmt-page__subtitle mb-0">
+                پیش‌پردازش CSV/Excel و کوئری DuckDB — داده در
+                <code class="dc-mono">{{ cleansing_root }}</code>
+                — inbox: <code class="dc-mono">{{ cleansing_inbox }}</code>
+            </p>
+            {% if browse_hint %}
+            <div class="alert alert-warning small py-2 mt-2 mb-0">{{ browse_hint }}</div>
+            {% endif %}
+            {% if scan_locations %}
+            <ul class="small text-muted mb-0 mt-1">
+                {% for loc in scan_locations %}
+                <li><strong>{{ loc.label }}</strong>: {{ loc.path }} — {% if loc.exists %}{{ loc.file_count }} file(s){% else %}missing{% endif %}</li>
+                {% endfor %}
+            </ul>
+            {% endif %}
+        </div>
+    </header>
+
+    <ul class="nav nav-tabs" id="dcTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="browse-tab" data-bs-toggle="tab" data-bs-target="#dcBrowse" type="button">Browse</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="preprocess-tab" data-bs-toggle="tab" data-bs-target="#dcPreprocess" type="button">Preprocess</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="query-tab" data-bs-toggle="tab" data-bs-target="#dcQuery" type="button">Query</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="sqlviews-tab" data-bs-toggle="tab" data-bs-target="#dcSqlViews" type="button">SQL Views</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="dbpipeline-tab" data-bs-toggle="tab" data-bs-target="#dcDbPipeline" type="button">DB &amp; Pages</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="tanviews-tab" data-bs-toggle="tab" data-bs-target="#dcTanViews" type="button">Ticket Analysis New</button>
+        </li>
+    </ul>
+
+    <div class="tab-content dc-tab-pane" id="dcTabContent">
+        <div class="tab-pane fade show active" id="dcBrowse" role="tabpanel">
+            <div class="card mgmt-page__card">
+                <div class="card-body">
+                    <div class="border rounded p-3 mb-3 bg-light">
+                        <h6 class="mb-2">آپلود CSV</h6>
+                        <p class="small text-muted mb-2">
+                            فایل در پوشه <code>Uploads/</code> ذخیره می‌شود و با «بارگذاری در SQL» به جدول
+                            <code class="dc-mono">tan_sftp_&lt;نام فایل&gt;</code> در WF منتقل می‌شود.
+                        </p>
+                        <div class="row g-2 align-items-end">
+                            <div class="col-md-5">
+                                <input type="file" class="form-control form-control-sm" id="dcUploadInput" accept=".csv,text/csv" multiple>
+                            </div>
+                            <div class="col-md-3">
+                                <select class="form-select form-select-sm" id="dcUploadTarget">
+                                    <option value="uploads" selected>Uploads/</option>
+                                    <option value="processed">Processed/</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-check form-check-inline small">
+                                    <input class="form-check-input" type="checkbox" id="dcUploadLoadDb" checked>
+                                    <label class="form-check-label" for="dcUploadLoadDb">بارگذاری در SQL بعد از آپلود</label>
+                                </div>
+                            </div>
+                        </div>
+                        <button type="button" class="btn btn-success btn-sm mt-2" id="dcUploadBtn">آپلود</button>
+                        <span class="small ms-2 text-muted" id="dcUploadStatus"></span>
+                    </div>
+                    <button type="button" class="btn btn-outline-primary btn-sm mb-3" id="dcRefreshFiles">بروزرسانی فهرست</button>
+                    <div class="table-responsive dc-table-wrap">
+                        <table class="table table-sm table-hover" id="dcFileTable">
+                            <thead><tr><th>پوشه</th><th>فایل</th><th>جدول SQL</th><th>MB</th><th></th></tr></thead>
+                            <tbody id="dcFileTableBody">
+                            {% for f in browse_files %}
+                            <tr>
+                                <td>{{ f.folder }}</td>
+                                <td>{{ f.name }}</td>
+                                <td class="dc-mono">{{ f.table }}</td>
+                                <td>{{ f.size_mb }}</td>
+                                <td><button type="button" class="btn btn-link btn-sm p-0 dc-open-prep" data-key="{{ f.file_key }}">Preprocess</button></td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="5" class="text-muted small">(no files — refresh after SFTP sync + Publish inbox)</td></tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    <hr>
+                    <h6>پیش‌نمایش</h6>
+                    <select class="form-select form-select-sm mb-2" id="dcBrowseFile" style="max-width: 640px;">
+                        {% for f in browse_files %}
+                        <option value="{{ f.file_key }}">{{ f.folder }} / {{ f.name }}</option>
+                        {% endfor %}
+                    </select>
+                    <button type="button" class="btn btn-primary btn-sm" id="dcBrowsePreview">نمایش ۵۰ ردیف</button>
+                    <div class="table-responsive dc-table-wrap mt-2" id="dcBrowsePreviewWrap"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tab-pane fade" id="dcPreprocess" role="tabpanel">
+            <div class="card mgmt-page__card">
+                <div class="card-body">
+                    <select class="form-select mb-2" id="dcPrepFile" style="max-width: 640px;"></select>
+                    <div id="dcPrepMeta" class="alert alert-secondary py-2 small"></div>
+
+                    <h6 class="mt-3">حذف با الگو</h6>
+                    <div class="row g-2 align-items-end mb-2">
+                        <div class="col-md-4"><input type="text" class="form-control" id="dcPattern" value="S_T__" placeholder="S_T__"></div>
+                        <div class="col-md-3">
+                            <select class="form-select" id="dcPatternMode">
+                                <option value="prefix">شروع با</option>
+                                <option value="wildcard">Wildcard</option>
+                                <option value="contains">شامل</option>
+                                <option value="suffix">پایان با</option>
+                                <option value="regex">Regex</option>
+                            </select>
+                        </div>
+                        <div class="col-md-5">
+                            <button type="button" class="btn btn-outline-danger btn-sm" id="dcPatternDrop">حذف از انتخاب</button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm" id="dcPatternKeepExcept">نگه‌داشتن همه جز الگو</button>
+                        </div>
+                    </div>
+
+                    <h6 class="mt-3">فیلدهای خالی (Null/Blank)</h6>
+                    <button type="button" class="btn btn-primary btn-sm" id="dcComputeStats">محاسبه روی کل فایل</button>
+                    <span class="ms-2 small text-muted" id="dcStatsStatus"></span>
+                    <div class="row g-2 mt-2">
+                        <div class="col-md-2"><input type="number" class="form-control form-control-sm" id="dcThreshold" value="90" min="0" max="100"></div>
+                        <div class="col-md-3">
+                            <button type="button" class="btn btn-outline-warning btn-sm" id="dcDropEmpty">حذف فیلدهای ≥ آستانه٪</button>
+                        </div>
+                    </div>
+                    <div class="dc-table-wrap mt-2" id="dcStatsTable"></div>
+
+                    <h6 class="mt-3">انتخاب ستون‌ها</h6>
+                    <p class="small">نگه‌داشته: <strong id="dcKeepCount">0</strong> / <span id="dcTotalCols">0</span></p>
+                    <input type="text" class="form-control form-control-sm mb-2" id="dcColSearch" placeholder="جستجوی نام ستون">
+                    <div class="dc-table-wrap border rounded p-2" id="dcColumnChecks" style="max-height: 280px;"></div>
+                    <div class="mt-2">
+                        <button type="button" class="btn btn-outline-secondary btn-sm" id="dcSelectAll">همه</button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm" id="dcSelectNone">هیچ</button>
+                    </div>
+
+                    <h6 class="mt-3">خروجی</h6>
+                    <input type="text" class="form-control form-control-sm mb-2" id="dcOutName" placeholder="name_cleaned.csv">
+                    <button type="button" class="btn btn-success" id="dcExport">ذخیره CSV (UTF-8 BOM) در Processed/</button>
+                    <div id="dcExportResult" class="mt-2 small"></div>
+                    <hr>
+                    <button type="button" class="btn btn-outline-primary btn-sm" id="dcPrepPreview">پیش‌نمایش ۳۰ ردیف</button>
+                    <div class="dc-table-wrap mt-2" id="dcPrepPreviewWrap"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tab-pane fade" id="dcSqlViews" role="tabpanel">
+            <div class="card mgmt-page__card">
+                <div class="card-body">
+                    <p class="small text-muted">View روی جداول <code>tan_sftp_*</code> (داده SFTP). Preview = SELECT؛ Deploy = CREATE OR ALTER VIEW در WF.</p>
+                    <div class="row g-2 mb-2">
+                        <div class="col-md-3"><input class="form-control form-control-sm" id="dcViewName" placeholder="name e.g. VW_TICKET_LIST"></div>
+                        <div class="col-md-3"><input class="form-control form-control-sm" id="dcViewDbName" placeholder="DB object name"></div>
+                        <div class="col-md-6"><input class="form-control form-control-sm" id="dcViewTitle" placeholder="title"></div>
+                    </div>
+                    <textarea class="form-control dc-mono mb-2" id="dcViewSql" rows="10" placeholder="SELECT ... FROM dbo.tan_sftp_NF_SYS_PROCESS ..."></textarea>
+                    <button type="button" class="btn btn-outline-primary btn-sm" id="dcViewSave">ذخیره تعریف</button>
+                    <button type="button" class="btn btn-primary btn-sm" id="dcViewPreview">Preview</button>
+                    <button type="button" class="btn btn-success btn-sm" id="dcViewDeploy">Deploy VIEW</button>
+                    <div id="dcViewMsg" class="small mt-2"></div>
+                    <hr>
+                    <div id="dcViewList" class="small"></div>
+                    <div class="dc-table-wrap mt-2" id="dcViewPreviewTable"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tab-pane fade" id="dcDbPipeline" role="tabpanel">
+            <div class="card mgmt-page__card mb-3">
+                <div class="card-body">
+                    <h6 class="fw-semibold">جریان کار (SFTP → صفحات TAN)</h6>
+                    <ol class="small mb-3">
+                        <li>SFTP sync یا <strong>Publish → DataCleansing inbox</strong> (فایل‌ها در <code>sftp_inbox/</code>)</li>
+                        <li>تب <strong>Preprocess</strong>: پاکسازی ستون‌ها → ذخیره در <code>Processed/</code></li>
+                        <li>همین تب: <strong>بارگذاری در SQL</strong> (جدول‌های <code>tan_sftp_*</code> روی WF)</li>
+                        <li>تب <strong>SQL Views</strong>: Viewهای سفارشی + Deploy</li>
+                        <li>دکمه <strong>آماده‌سازی All Tickets / Workflow / QA</strong> (Viewهای ترکیبی + جدول‌های <code>TAN_MAT_*</code>)</li>
+                    </ol>
+                    <p class="small text-muted mb-2">
+                        Batch فعال: <code id="dcActiveBatch">—</code>
+                        <button type="button" class="btn btn-outline-secondary btn-sm ms-2" id="dcRefreshDbStatus">بروزرسانی وضعیت جداول</button>
+                    </p>
+                    <div class="table-responsive dc-table-wrap mb-3" id="dcRelationalStatus"></div>
+                    <div class="row g-2 align-items-end">
+                        <div class="col-md-4">
+                            <label class="form-label small mb-0">بارگذاری یک فایل (از Browse)</label>
+                            <select class="form-select form-select-sm" id="dcLoadFile"></select>
+                        </div>
+                        <div class="col-md-8">
+                            <button type="button" class="btn btn-primary btn-sm" id="dcLoadOne">بارگذاری در SQL</button>
+                            <button type="button" class="btn btn-success btn-sm" id="dcLoadAll">بارگذاری همه (Processed + sftp_inbox)</button>
+                        </div>
+                    </div>
+                    <div id="dcLoadResult" class="small mt-2"></div>
+                    <hr>
+                    <button type="button" class="btn btn-warning btn-sm" id="dcPublishPages">
+                        آماده‌سازی All Tickets / Workflow / QA
+                    </button>
+                    <label class="form-check form-check-inline ms-2 small">
+                        <input class="form-check-input" type="checkbox" id="dcSkipViews">
+                        فقط TAN_MAT_* (Viewها از قبل Deploy شده)
+                    </label>
+                    <div id="dcPublishResult" class="small mt-2"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tab-pane fade" id="dcTanViews" role="tabpanel">
+            <div class="card mgmt-page__card">
+                <div class="card-body">
+                    <p class="small text-muted mb-2">
+                        چیدمان ستون‌های <strong>All Tickets</strong> و joinهای SFTP از View Builder منتشر می‌شود.
+                        فایل‌های CSV پس از SFTP در تب Browse زیر <code>sftp_inbox/</code> دیده می‌شوند.
+                    </p>
+                    <a class="btn btn-primary btn-sm" href="{% url 'tan_view_builder_home' %}">
+                        <i class="fas fa-table-columns me-1"></i>Data View Builder (All Tickets)
+                    </a>
+                    <a class="btn btn-outline-secondary btn-sm ms-2" href="{% url 'tan_sftp_management' %}">
+                        SFTP / Publish inbox
+                    </a>
+                    <ul class="small mt-3 mb-0">
+                        <li>Ticket ID → لینک SDM (همان رفتار Ticket Analysis قدیم)</li>
+                        <li>Title, Manager, Creator, Create (میلادی + شمسی), PickUp</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="tab-pane fade" id="dcQuery" role="tabpanel">
+            <div class="card mgmt-page__card">
+                <div class="card-body">
+                    <p class="small text-muted">هر فایل یک VIEW با نام جدول — فقط SELECT / WITH.</p>
+                    <div id="dcTableList" class="small dc-mono mb-2"></div>
+                    <textarea class="form-control" id="dcSqlEditor" rows="8">SELECT * FROM DATASTORE LIMIT 20</textarea>
+                    <button type="button" class="btn btn-primary mt-2" id="dcRunSql">اجرای کوئری</button>
+                    <div id="dcQueryError" class="text-danger small mt-2"></div>
+                    <div class="dc-table-wrap mt-2" id="dcQueryResult"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{{ data_cleansing_client_config|json_script:"data-cleansing-config" }}
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'services/js/data_cleansing.js' %}?v=20261013upload"></script>
+{% endblock %}

@@ -1,0 +1,268 @@
+{% extends 'services/base.html' %}
+{% load static %}
+
+{% block title %}Bulk Import سرویس‌ها{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h2><i class="fas fa-file-upload me-2"></i>Bulk Import سرویس‌ها</h2>
+        <hr>
+        
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="fas fa-upload me-2"></i>آپلود فایل (Excel یا CSV)</h5>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle me-2"></i>
+                    <strong>راهنما:</strong>
+                    <ul class="mb-0 mt-2">
+                        <li>فایل باید شامل ستون‌های زیر باشد:</li>
+                        <li><strong>Primary Service Name:</strong> نام سرویس اصلی (الزامی)</li>
+                        <li><strong>Sub Service Name:</strong> نام زیرسرویس (الزامی)</li>
+                        <li><strong>Micro Service Name (Optional):</strong> نام ریزسرویس (اختیاری)</li>
+                        <li><strong>ServiceName:</strong> نام کامل سرویس (اختیاری - به صورت خودکار تولید می‌شود)</li>
+                        <li class="mt-2"><strong>فرمت‌های پشتیبانی شده:</strong> Excel (.xlsx, .xls) و CSV (.csv)</li>
+                        <li><strong>نکته برای CSV:</strong> فایل باید با encoding UTF-8 یا UTF-8-BOM باشد</li>
+                    </ul>
+                </div>
+                
+                <form id="bulkImportForm" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label for="excel_file" class="form-label">
+                            <i class="fas fa-file-upload me-1"></i>انتخاب فایل (Excel یا CSV):
+                            <span class="text-danger">*</span>
+                        </label>
+                        <input type="file" class="form-control" id="excel_file" name="excel_file" 
+                               accept=".xlsx,.xls,.csv" required>
+                        <div class="form-text">فایل‌های Excel (.xlsx, .xls) و CSV (.csv) قابل قبول هستند</div>
+                    </div>
+                    
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary btn-lg" id="uploadBtn">
+                            <i class="fas fa-upload me-2"></i>آپلود و پردازش
+                        </button>
+                    </div>
+                </form>
+                
+                <div id="progressContainer" class="mt-4" style="display: none;">
+                    <div class="progress" style="height: 30px;">
+                        <div class="progress-bar progress-bar-striped progress-bar-animated" 
+                             role="progressbar" style="width: 0%" id="progressBar">
+                            0%
+                        </div>
+                    </div>
+                    <div class="mt-2 text-center">
+                        <span id="progressText">در حال پردازش...</span>
+                    </div>
+                </div>
+                
+                <div id="resultsContainer" class="mt-4" style="display: none;">
+                    <div class="card">
+                        <div class="card-header bg-success text-white">
+                            <h6 class="mb-0"><i class="fas fa-check-circle me-2"></i>نتایج پردازش</h6>
+                        </div>
+                        <div class="card-body" id="resultsContent">
+                            <!-- نتایج اینجا نمایش داده می‌شود -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- راهنمای فرمت فایل -->
+        <div class="card mt-4">
+            <div class="card-header bg-info text-white">
+                <h6 class="mb-0"><i class="fas fa-info-circle me-2"></i>نمونه فرمت فایل (Excel یا CSV)</h6>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-bordered table-striped">
+                        <thead>
+                            <tr>
+                                <th>Primary Service Name</th>
+                                <th>Sub Service Name</th>
+                                <th>Micro Service Name (Optional)</th>
+                                <th>ServiceName</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Probe Systems</td>
+                                <td>ParsPlus</td>
+                                <td></td>
+                                <td>ParsPlus</td>
+                            </tr>
+                            <tr>
+                                <td>Probe Systems</td>
+                                <td>SQM</td>
+                                <td>Tableau</td>
+                                <td>SQM Tableau</td>
+                            </tr>
+                            <tr>
+                                <td>OSS & NMS</td>
+                                <td>eSight</td>
+                                <td>ICS Storage</td>
+                                <td>eSight ICS Storage</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="alert alert-warning mt-3">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    <strong>توجه:</strong> برای هر ردیف یک CodeProject یکتا ایجاد می‌شود. 
+                    اگر ترکیب Service + SubService + MicroService از قبل وجود داشته باشد، 
+                    ردیف رد می‌شود.
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    $('#bulkImportForm').on('submit', function(e) {
+        e.preventDefault();
+        
+        const formData = new FormData(this);
+        const fileInput = $('#excel_file')[0];
+        
+        if (!fileInput.files.length) {
+            alert('لطفاً فایل را انتخاب کنید');
+            return;
+        }
+        
+        // بررسی فرمت فایل
+        const fileName = fileInput.files[0].name.toLowerCase();
+        const isValidFormat = fileName.endsWith('.xlsx') || fileName.endsWith('.xls') || fileName.endsWith('.csv');
+        if (!isValidFormat) {
+            alert('فقط فایل‌های Excel (.xlsx, .xls) و CSV (.csv) قابل قبول هستند');
+            return;
+        }
+        
+        // نمایش progress
+        $('#progressContainer').show();
+        $('#resultsContainer').hide();
+        $('#uploadBtn').prop('disabled', true).html('<i class="fas fa-spinner fa-spin me-2"></i>در حال پردازش...');
+        
+        // Reset progress bar
+        $('#progressBar').css('width', '0%').text('0%');
+        $('#progressText').text('در حال آپلود فایل...');
+        
+        $.ajax({
+            url: '{% url "process_bulk_import" %}',
+            type: 'POST',
+            data: formData,
+            processData: false,
+            contentType: false,
+            xhr: function() {
+                const xhr = new window.XMLHttpRequest();
+                xhr.upload.addEventListener('progress', function(e) {
+                    if (e.lengthComputable) {
+                        const percentComplete = (e.loaded / e.total) * 100;
+                        $('#progressBar').css('width', percentComplete + '%').text(Math.round(percentComplete) + '%');
+                        $('#progressText').text('در حال آپلود فایل... ' + Math.round(percentComplete) + '%');
+                    }
+                }, false);
+                return xhr;
+            },
+            success: function(response) {
+                $('#progressBar').css('width', '100%').text('100%');
+                $('#progressText').text('پردازش کامل شد');
+                
+                setTimeout(function() {
+                    $('#progressContainer').hide();
+                    $('#resultsContainer').show();
+                    
+                    if (response.success) {
+                        let resultsHtml = `
+                            <div class="alert alert-success">
+                                <i class="fas fa-check-circle me-2"></i>
+                                <strong>${response.message}</strong>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-4">
+                                    <div class="card bg-primary text-white">
+                                        <div class="card-body text-center">
+                                            <h3>${response.results.total_rows}</h3>
+                                            <p class="mb-0">کل ردیف‌ها</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="card bg-success text-white">
+                                        <div class="card-body text-center">
+                                            <h3>${response.results.success}</h3>
+                                            <p class="mb-0">موفق</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="card bg-warning text-white">
+                                        <div class="card-body text-center">
+                                            <h3>${response.results.skipped}</h3>
+                                            <p class="mb-0">رد شده</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                        
+                        if (response.results.errors && response.results.errors.length > 0) {
+                            resultsHtml += `
+                                <div class="mt-3">
+                                    <h6>خطاها:</h6>
+                                    <div class="alert alert-danger" style="max-height: 300px; overflow-y: auto;">
+                                        <ul class="mb-0">
+                            `;
+                            response.results.errors.forEach(function(error) {
+                                resultsHtml += `<li>${error}</li>`;
+                            });
+                            resultsHtml += `
+                                        </ul>
+                                    </div>
+                                </div>
+                            `;
+                        }
+                        
+                        $('#resultsContent').html(resultsHtml);
+                    } else {
+                        $('#resultsContent').html(`
+                            <div class="alert alert-danger">
+                                <i class="fas fa-exclamation-triangle me-2"></i>
+                                <strong>خطا:</strong> ${response.message}
+                            </div>
+                        `);
+                    }
+                    
+                    $('#uploadBtn').prop('disabled', false).html('<i class="fas fa-upload me-2"></i>آپلود و پردازش');
+                }, 500);
+            },
+            error: function(xhr, status, error) {
+                $('#progressContainer').hide();
+                $('#resultsContainer').show();
+                
+                let errorMsg = 'خطا در ارتباط با سرور';
+                if (xhr.responseJSON && xhr.responseJSON.message) {
+                    errorMsg = xhr.responseJSON.message;
+                }
+                
+                $('#resultsContent').html(`
+                    <div class="alert alert-danger">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        <strong>خطا:</strong> ${errorMsg}
+                    </div>
+                `);
+                
+                $('#uploadBtn').prop('disabled', false).html('<i class="fas fa-upload me-2"></i>آپلود و پردازش');
+            }
+        });
+    });
+});
+</script>
+{% endblock %}
+

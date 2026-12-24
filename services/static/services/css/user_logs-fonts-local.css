@@ -1,0 +1,16 @@
+/* User Logs - local fonts (Manrope + Sora) */
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url('../fonts/user_logs/Manrope%5Bwght%5D.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Sora';
+  font-style: normal;
+  font-weight: 500 700;
+  font-display: swap;
+  src: url('../fonts/user_logs/Sora%5Bwght%5D.woff2') format('woff2');
+}

@@ -1,0 +1,1282 @@
+{% extends 'services/base.html' %}
+{% load static %}
+
+{% block title %}User Logs{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'services/css/user_logs-fonts-local.css' %}">
+<style>
+/* —— User Logs · calm living workspace —— */
+.ulog-app {
+    --u-bg: #e9f2f1;
+    --u-surface: rgba(255, 255, 255, 0.86);
+    --u-surface-solid: #ffffff;
+    --u-ink: #1e2a3a;
+    --u-secondary: #4d5d6d;
+    --u-tertiary: #7a8b99;
+    --u-line: rgba(38, 74, 92, 0.12);
+    --u-line-soft: rgba(38, 74, 92, 0.07);
+    --u-primary: #263367;
+    --u-primary-soft: rgba(38, 51, 103, 0.1);
+    --u-primary-mid: rgba(38, 51, 103, 0.16);
+    --u-sea: #2f7f78;
+    --u-sea-bg: #ddf3ef;
+    --u-sky: #3b6ea8;
+    --u-sky-bg: #e3eefc;
+    --u-sun: #c96b2d;
+    --u-sun-bg: #fff0e2;
+    --u-bloom: #6b5ea8;
+    --u-bloom-bg: #eee9fb;
+    --u-ok: #1f7a5c;
+    --u-ok-bg: #dcf5ea;
+    --u-warn: #b86a1c;
+    --u-warn-bg: #fff1dd;
+    --u-info-bg: #e3eefc;
+    --u-radius: 16px;
+    --u-radius-sm: 12px;
+    --u-shadow: 0 8px 28px rgba(47, 84, 110, 0.08), 0 1px 2px rgba(47, 84, 110, 0.04);
+    --u-shadow-soft: 0 4px 16px rgba(47, 84, 110, 0.06);
+    --u-font: "Manrope", "Segoe UI", system-ui, sans-serif;
+    --u-display: "Sora", "Manrope", sans-serif;
+    --u-rail: 300px;
+    font-family: var(--u-font);
+    color: var(--u-ink);
+    background:
+        radial-gradient(920px 480px at 0% -8%, rgba(95, 184, 170, 0.28), transparent 58%),
+        radial-gradient(780px 420px at 100% 0%, rgba(99, 140, 210, 0.22), transparent 55%),
+        radial-gradient(700px 360px at 70% 100%, rgba(232, 164, 112, 0.16), transparent 50%),
+        linear-gradient(165deg, #e8f5f2 0%, #eef3fa 42%, #f4f0ea 100%);
+    background-attachment: fixed;
+    margin: 0 -12px -1rem;
+    padding-top: 0.35rem;
+    min-height: calc(100vh - 120px);
+    display: flex;
+    flex-direction: column;
+    position: relative;
+}
+@media (min-width: 768px) {
+    .ulog-app { margin: 0 -15px -1rem; }
+}
+.ulog-app::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+        radial-gradient(circle at 18% 22%, rgba(255,255,255,0.45) 0 1px, transparent 1.5px),
+        radial-gradient(circle at 72% 48%, rgba(255,255,255,0.35) 0 1px, transparent 1.5px);
+    background-size: 120px 120px, 180px 180px;
+    opacity: 0.45;
+    z-index: 0;
+}
+.ulog-app > * { position: relative; z-index: 1; }
+
+.ulog-app *, .ulog-app *::before, .ulog-app *::after { box-sizing: border-box; }
+
+@media (prefers-reduced-motion: reduce) {
+    .ulog-app * { transition: none !important; animation: none !important; }
+}
+
+/* Top bar */
+.ulog-top {
+    background: linear-gradient(180deg, rgba(255,255,255,0.95), rgba(255,255,255,0.82));
+    backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--u-line);
+    padding: 1.05rem 1.25rem 0.95rem;
+    position: relative;
+    z-index: 2;
+}
+@media (min-width: 992px) {
+    .ulog-top { padding: 1.2rem 1.75rem 1.05rem; }
+}
+.ulog-top-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem 1.5rem;
+}
+.ulog-title-block h1 {
+    margin: 0;
+    font-family: var(--u-display);
+    font-size: 1.55rem;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.2;
+    background: linear-gradient(120deg, #263367 10%, #2f7f78 55%, #3b6ea8 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+.ulog-title-block p {
+    margin: 0.35rem 0 0;
+    color: var(--u-secondary);
+    font-size: 0.92rem;
+    max-width: 38rem;
+    line-height: 1.45;
+}
+.ulog-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.55rem;
+}
+.ulog-seg {
+    display: inline-flex;
+    background: rgba(255,255,255,0.7);
+    border: 1px solid var(--u-line);
+    border-radius: 999px;
+    padding: 3px;
+    gap: 2px;
+    box-shadow: var(--u-shadow-soft);
+}
+.ulog-seg a {
+    text-decoration: none;
+    color: var(--u-secondary);
+    font-size: 0.82rem;
+    font-weight: 650;
+    padding: 0.42rem 0.9rem;
+    border-radius: 999px;
+    transition: background .18s ease, color .18s ease, transform .18s ease;
+}
+.ulog-seg a:hover { color: var(--u-ink); background: rgba(255,255,255,.85); }
+.ulog-seg a.is-on {
+    background: linear-gradient(135deg, #263367, #3554a0);
+    color: #fff;
+    box-shadow: 0 6px 14px rgba(38, 51, 103, 0.22);
+}
+.ulog-select {
+    min-width: 12.5rem;
+    max-width: 18rem;
+    height: 2.4rem;
+    border: 1px solid var(--u-line);
+    border-radius: 999px;
+    padding: 0 0.95rem;
+    background: rgba(255,255,255,0.9);
+    font: inherit;
+    font-size: 0.86rem;
+    font-weight: 550;
+    color: var(--u-ink);
+    box-shadow: var(--u-shadow-soft);
+}
+.ulog-select:focus {
+    outline: none;
+    border-color: #5fb8aa;
+    box-shadow: 0 0 0 4px rgba(95, 184, 170, 0.22);
+}
+.ulog-ghost-btn {
+    height: 2.4rem;
+    padding: 0 1rem;
+    border-radius: 999px;
+    border: 1px solid var(--u-line);
+    background: rgba(255,255,255,0.75);
+    color: var(--u-secondary);
+    font: inherit;
+    font-size: 0.84rem;
+    font-weight: 650;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    cursor: pointer;
+    transition: background .15s ease, color .15s ease;
+}
+.ulog-ghost-btn:hover { background: #fff; color: var(--u-ink); }
+
+/* Stats strip */
+.ulog-stats {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.75rem;
+    padding: 0.9rem 1.1rem;
+    background: transparent;
+}
+@media (min-width: 768px) {
+    .ulog-stats {
+        grid-template-columns: repeat(4, 1fr);
+        padding: 1rem 1.75rem;
+    }
+}
+.ulog-stat {
+    background: var(--u-surface);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,0.7);
+    border-radius: 14px;
+    padding: 0.95rem 1.05rem;
+    box-shadow: var(--u-shadow-soft);
+    position: relative;
+    overflow: hidden;
+    transition: transform .18s ease, box-shadow .18s ease;
+}
+.ulog-stat:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--u-shadow);
+}
+.ulog-stat::before {
+    content: "";
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 4px;
+}
+.ulog-stat-users::before { background: linear-gradient(180deg, #5fb8aa, #3b6ea8); }
+.ulog-stat-logins::before { background: linear-gradient(180deg, #3d9b86, #2f7f78); }
+.ulog-stat-tree::before { background: linear-gradient(180deg, #e0a06a, #c96b2d); }
+.ulog-stat-services::before { background: linear-gradient(180deg, #7f9fd4, #3b6ea8); }
+.ulog-stat-users { background: linear-gradient(145deg, rgba(255,255,255,0.95), rgba(221, 243, 239, 0.75)); }
+.ulog-stat-logins { background: linear-gradient(145deg, rgba(255,255,255,0.95), rgba(220, 245, 234, 0.8)); }
+.ulog-stat-tree { background: linear-gradient(145deg, rgba(255,255,255,0.95), rgba(255, 240, 226, 0.85)); }
+.ulog-stat-services { background: linear-gradient(145deg, rgba(255,255,255,0.95), rgba(227, 238, 252, 0.85)); }
+.ulog-stat .k {
+    font-size: 0.72rem;
+    font-weight: 750;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--u-tertiary);
+}
+.ulog-stat .v {
+    font-family: var(--u-display);
+    font-size: 1.55rem;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    color: var(--u-ink);
+    font-variant-numeric: tabular-nums;
+    margin-top: 0.15rem;
+}
+.ulog-stat .s {
+    font-size: 0.78rem;
+    color: var(--u-secondary);
+    margin-top: 0.15rem;
+}
+
+/* Workspace */
+.ulog-workspace {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr;
+    min-height: 0;
+    padding: 0 0.75rem 0.75rem;
+    gap: 0.75rem;
+}
+@media (min-width: 992px) {
+    .ulog-workspace {
+        grid-template-columns: var(--u-rail) 1fr;
+        height: calc(100vh - 250px);
+        min-height: 480px;
+        padding: 0 1.25rem 1rem;
+        gap: 0.9rem;
+    }
+}
+
+/* Rail */
+.ulog-rail {
+    background: var(--u-surface);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255,255,255,0.75);
+    border-radius: var(--u-radius);
+    box-shadow: var(--u-shadow-soft);
+    display: flex;
+    flex-direction: column;
+    min-height: 220px;
+    max-height: 40vh;
+    overflow: hidden;
+}
+@media (min-width: 992px) {
+    .ulog-rail {
+        max-height: none;
+        height: 100%;
+    }
+}
+.ulog-rail-head {
+    padding: 0.95rem 0.95rem 0.7rem;
+    border-bottom: 1px solid var(--u-line-soft);
+    background: linear-gradient(180deg, rgba(221,243,239,0.45), transparent);
+}
+.ulog-rail-head label {
+    display: block;
+    font-size: 0.72rem;
+    font-weight: 780;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--u-sea);
+    margin-bottom: 0.45rem;
+}
+.ulog-search {
+    width: 100%;
+    height: 2.3rem;
+    border: 1px solid var(--u-line);
+    border-radius: 999px;
+    padding: 0 0.9rem 0 2.15rem;
+    background: rgba(255,255,255,0.88) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%232f7f78' viewBox='0 0 16 16'%3E%3Cpath d='M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85zm-5.242.656a5 5 0 1 1 0-10 5 5 0 0 1 0 10z'/%3E%3C/svg%3E") 0.75rem 50% no-repeat;
+    font: inherit;
+    font-size: 0.86rem;
+}
+.ulog-search:focus {
+    outline: none;
+    background-color: #fff;
+    border-color: #5fb8aa;
+    box-shadow: 0 0 0 4px rgba(95, 184, 170, 0.2);
+}
+.ulog-user-list {
+    overflow: auto;
+    flex: 1;
+    padding: 0.4rem;
+}
+.ulog-user-btn {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    text-align: left;
+    border-radius: 12px;
+    padding: 0.7rem 0.7rem;
+    display: grid;
+    grid-template-columns: 2.35rem 1fr auto;
+    gap: 0.65rem;
+    align-items: center;
+    cursor: pointer;
+    transition: background .15s ease, transform .15s ease;
+    font: inherit;
+    color: inherit;
+}
+.ulog-user-btn:hover {
+    background: linear-gradient(90deg, rgba(221,243,239,0.7), rgba(227,238,252,0.45));
+}
+.ulog-user-btn.is-active {
+    background: linear-gradient(110deg, rgba(221,243,239,0.95), rgba(227,238,252,0.8));
+    box-shadow: inset 0 0 0 1px rgba(47, 127, 120, 0.16);
+}
+.ulog-avatar {
+    width: 2.35rem;
+    height: 2.35rem;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-size: 0.76rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    flex-shrink: 0;
+    color: #fff;
+    box-shadow: 0 4px 10px rgba(38, 74, 92, 0.15);
+}
+.ulog-user-btn:nth-child(5n+1) .ulog-avatar { background: linear-gradient(145deg, #5fb8aa, #2f7f78); }
+.ulog-user-btn:nth-child(5n+2) .ulog-avatar { background: linear-gradient(145deg, #7f9fd4, #3b6ea8); }
+.ulog-user-btn:nth-child(5n+3) .ulog-avatar { background: linear-gradient(145deg, #e0a06a, #c96b2d); }
+.ulog-user-btn:nth-child(5n+4) .ulog-avatar { background: linear-gradient(145deg, #8f8ac6, #6b5ea8); }
+.ulog-user-btn:nth-child(5n+5) .ulog-avatar { background: linear-gradient(145deg, #6fb3c8, #3f8098); }
+.ulog-user-btn .name {
+    font-size: 0.9rem;
+    font-weight: 750;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.ulog-user-btn .sub {
+    font-size: 0.75rem;
+    color: var(--u-secondary);
+    margin-top: 0.08rem;
+}
+.ulog-pills {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.15rem;
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--u-tertiary);
+    font-variant-numeric: tabular-nums;
+}
+.ulog-pills span strong { color: var(--u-ink); font-weight: 800; }
+
+/* Detail */
+.ulog-detail {
+    background: var(--u-surface);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255,255,255,0.75);
+    border-radius: var(--u-radius);
+    box-shadow: var(--u-shadow-soft);
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 420px;
+    overflow: hidden;
+}
+@media (min-width: 992px) {
+    .ulog-detail { height: 100%; }
+}
+.ulog-detail-head {
+    background: linear-gradient(135deg, rgba(221,243,239,0.55), rgba(227,238,252,0.45) 55%, rgba(255,240,226,0.35));
+    border-bottom: 1px solid var(--u-line);
+    padding: 1rem 1.15rem 0;
+}
+@media (min-width: 992px) {
+    .ulog-detail-head { padding: 1.15rem 1.4rem 0; }
+}
+.ulog-detail-identity {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    margin-bottom: 0.85rem;
+}
+.ulog-detail-identity .ulog-avatar {
+    width: 2.9rem;
+    height: 2.9rem;
+    font-size: 0.95rem;
+    background: linear-gradient(145deg, #5fb8aa, #3554a0);
+}
+.ulog-detail-identity h2 {
+    margin: 0;
+    font-family: var(--u-display);
+    font-size: 1.22rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--u-ink);
+}
+.ulog-detail-identity .meta {
+    margin-top: 0.2rem;
+    color: var(--u-secondary);
+    font-size: 0.84rem;
+}
+.ulog-tabs {
+    display: flex;
+    gap: 0.15rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+.ulog-tabs::-webkit-scrollbar { display: none; }
+.ulog-tab {
+    border: 0;
+    background: transparent;
+    color: var(--u-secondary);
+    font: inherit;
+    font-size: 0.86rem;
+    font-weight: 720;
+    padding: 0.72rem 0.9rem;
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color .15s ease, border-color .15s ease;
+}
+.ulog-tab:hover { color: var(--u-ink); }
+.ulog-tab.is-on {
+    color: var(--u-sea);
+    border-bottom-color: var(--u-sea);
+}
+.ulog-tab .count {
+    display: inline-flex;
+    min-width: 1.25rem;
+    justify-content: center;
+    margin-left: 0.3rem;
+    padding: 0.05rem 0.4rem;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.7);
+    color: var(--u-secondary);
+    font-size: 0.72rem;
+    font-weight: 800;
+}
+.ulog-tab.is-on .count {
+    background: var(--u-sea-bg);
+    color: var(--u-sea);
+}
+
+.ulog-panels {
+    flex: 1;
+    overflow: auto;
+    padding: 1rem 1.05rem 1.4rem;
+    background:
+        radial-gradient(500px 220px at 100% 0%, rgba(227,238,252,0.45), transparent 60%),
+        radial-gradient(420px 200px at 0% 100%, rgba(221,243,239,0.4), transparent 55%);
+}
+@media (min-width: 992px) {
+    .ulog-panels { padding: 1.15rem 1.4rem 1.6rem; }
+}
+.ulog-panel { display: none; animation: ulogIn .22s ease; }
+.ulog-panel.is-on { display: block; }
+@keyframes ulogIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
+}
+
+/* Overview grid */
+.ulog-overview {
+    display: grid;
+    gap: 0.85rem;
+}
+@media (min-width: 768px) {
+    .ulog-overview { grid-template-columns: repeat(3, 1fr); }
+}
+.ulog-tile {
+    background: rgba(255,255,255,0.88);
+    border: 1px solid rgba(255,255,255,0.85);
+    border-radius: var(--u-radius);
+    padding: 1.05rem 1.1rem;
+    box-shadow: var(--u-shadow-soft);
+    position: relative;
+    overflow: hidden;
+    transition: transform .18s ease, box-shadow .18s ease;
+}
+.ulog-tile:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--u-shadow);
+}
+.ulog-tile-login {
+    background: linear-gradient(160deg, #fff 20%, var(--u-ok-bg));
+}
+.ulog-tile-tree {
+    background: linear-gradient(160deg, #fff 20%, var(--u-sun-bg));
+}
+.ulog-tile-svc {
+    background: linear-gradient(160deg, #fff 20%, var(--u-sky-bg));
+}
+.ulog-tile h3 {
+    margin: 0 0 0.15rem;
+    font-size: 0.78rem;
+    font-weight: 780;
+    color: var(--u-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+.ulog-tile .big {
+    font-family: var(--u-display);
+    font-size: 1.9rem;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+}
+.ulog-tile-login .big { color: var(--u-sea); }
+.ulog-tile-tree .big { color: var(--u-sun); }
+.ulog-tile-svc .big { color: var(--u-sky); }
+.ulog-tile .note {
+    margin-top: 0.4rem;
+    font-size: 0.84rem;
+    color: var(--u-secondary);
+    line-height: 1.4;
+}
+.ulog-chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: 0.8rem;
+}
+.ulog-chip {
+    font-size: 0.75rem;
+    font-weight: 740;
+    padding: 0.3rem 0.6rem;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.75);
+    color: var(--u-secondary);
+}
+.ulog-chip.login { background: rgba(31, 122, 92, 0.12); color: var(--u-ok); }
+.ulog-chip.tree { background: rgba(201, 107, 45, 0.12); color: var(--u-sun); }
+.ulog-chip.svc { background: rgba(59, 110, 168, 0.12); color: var(--u-sky); }
+
+/* Timeline */
+.ulog-timeline {
+    background: rgba(255,255,255,0.9);
+    border: 1px solid rgba(255,255,255,0.85);
+    border-radius: var(--u-radius);
+    box-shadow: var(--u-shadow-soft);
+    overflow: hidden;
+}
+.ulog-day-group + .ulog-day-group { border-top: 1px solid var(--u-line-soft); }
+.ulog-day-h {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.8rem 1rem;
+    background: linear-gradient(90deg, rgba(220,245,234,0.75), rgba(227,238,252,0.45));
+    border-bottom: 1px solid var(--u-line-soft);
+    font-size: 0.86rem;
+    font-weight: 760;
+}
+.ulog-day-h span { color: var(--u-sea); font-weight: 700; font-size: 0.8rem; }
+.ulog-event {
+    display: grid;
+    grid-template-columns: 4.5rem 1fr;
+    gap: 0.75rem;
+    padding: 0.7rem 1rem;
+    border-top: 1px solid var(--u-line-soft);
+    align-items: start;
+}
+.ulog-event:first-child { border-top: 0; }
+.ulog-event time {
+    font-size: 0.82rem;
+    font-weight: 820;
+    color: var(--u-sea);
+    font-variant-numeric: tabular-nums;
+    padding-top: 0.1rem;
+}
+.ulog-event-body { min-width: 0; }
+.ulog-event-body .line {
+    font-size: 0.88rem;
+    font-weight: 700;
+}
+.ulog-event-body .sub {
+    margin-top: 0.15rem;
+    font-size: 0.8rem;
+    color: var(--u-secondary);
+}
+
+/* Data tables */
+.ulog-table-card {
+    background: rgba(255,255,255,0.92);
+    border: 1px solid rgba(255,255,255,0.85);
+    border-radius: var(--u-radius);
+    box-shadow: var(--u-shadow-soft);
+    overflow: hidden;
+}
+.ulog-table-toolbar {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 0.55rem;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 0.8rem 1rem;
+    border-bottom: 1px solid var(--u-line-soft);
+    background: linear-gradient(90deg, rgba(227,238,252,0.45), rgba(221,243,239,0.35));
+}
+.ulog-table-toolbar.ulog-global-actions {
+    justify-content: flex-end;
+}
+.ulog-table-toolbar h3 {
+    margin: 0;
+    margin-right: auto;
+    font-size: 0.95rem;
+    font-weight: 760;
+}
+.ulog-table-scroll { overflow: auto; max-height: min(56vh, 560px); }
+.ulog-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.86rem;
+}
+.ulog-table th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: linear-gradient(180deg, #f4faf8, #eef5fb);
+    text-align: left;
+    font-size: 0.72rem;
+    font-weight: 820;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--u-tertiary);
+    padding: 0.68rem 0.9rem;
+    border-bottom: 1px solid var(--u-line);
+    white-space: nowrap;
+}
+.ulog-table td {
+    padding: 0.72rem 0.9rem;
+    border-bottom: 1px solid var(--u-line-soft);
+    vertical-align: top;
+}
+.ulog-table tbody tr { transition: background .12s ease; }
+.ulog-table tbody tr:hover { background: rgba(221, 243, 239, 0.35); }
+.ulog-code {
+    font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+    font-size: 0.8rem;
+    font-weight: 680;
+    color: var(--u-sky);
+    background: var(--u-sky-bg);
+    padding: 0.14rem 0.42rem;
+    border-radius: 6px;
+}
+.ulog-badge {
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.72rem;
+    font-weight: 820;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    padding: 0.22rem 0.48rem;
+    border-radius: 6px;
+}
+.ulog-badge.login { background: var(--u-ok-bg); color: var(--u-ok); }
+.ulog-badge.tree { background: var(--u-warn-bg); color: var(--u-warn); }
+.ulog-badge.svc { background: var(--u-info-bg); color: var(--u-sky); }
+
+/* Empty / blank */
+.ulog-empty {
+    padding: 2.5rem 1.25rem;
+    text-align: center;
+    color: var(--u-secondary);
+}
+.ulog-empty svg {
+    width: 56px;
+    height: 56px;
+    margin-bottom: 0.75rem;
+    opacity: 0.55;
+    color: var(--u-sea);
+}
+.ulog-empty strong {
+    display: block;
+    color: var(--u-ink);
+    font-size: 1rem;
+    margin-bottom: 0.25rem;
+}
+.ulog-empty p {
+    margin: 0 auto;
+    max-width: 22rem;
+    font-size: 0.88rem;
+    line-height: 1.45;
+}
+.ulog-hidden { display: none !important; }
+
+/* Global activity footer section */
+.ulog-global {
+    border-top: 0;
+    background: transparent;
+    padding: 0.25rem 0.75rem 1.4rem;
+}
+@media (min-width: 992px) {
+    .ulog-global { padding: 0.15rem 1.25rem 1.6rem; }
+}
+.ulog-global-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1rem;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.75rem;
+}
+.ulog-global-head h2 {
+    margin: 0;
+    font-family: var(--u-display);
+    font-size: 1.08rem;
+    font-weight: 700;
+    color: var(--u-primary);
+    flex: 0 0 auto;
+}
+.ulog-global-actions {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 0.5rem;
+    flex: 1 1 auto;
+    justify-content: flex-end;
+    min-width: 0;
+}
+.ulog-export-btn {
+    height: 2.3rem;
+    padding: 0 1rem;
+    border-radius: 999px;
+    border: 0;
+    background: linear-gradient(135deg, #2f7f78, #263367);
+    color: #fff;
+    font: inherit;
+    font-size: 0.84rem;
+    font-weight: 700;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    flex: 0 0 auto;
+    white-space: nowrap;
+    box-shadow: 0 6px 14px rgba(47, 127, 120, 0.22);
+    transition: transform .15s ease, filter .15s ease;
+}
+.ulog-export-btn:hover {
+    color: #fff;
+    filter: brightness(1.05);
+    transform: translateY(-1px);
+}
+.ulog-export-btn i { font-size: 0.9rem; }
+.ulog-filter-input {
+    width: min(18rem, 100%);
+    max-width: 18rem;
+    flex: 1 1 12rem;
+    height: 2.3rem;
+    border: 1px solid var(--u-line);
+    border-radius: 999px;
+    padding: 0 0.95rem;
+    background: rgba(255,255,255,0.88);
+    font: inherit;
+    font-size: 0.86rem;
+    box-shadow: var(--u-shadow-soft);
+}
+.ulog-filter-input:focus {
+    outline: none;
+    background: #fff;
+    border-color: #5fb8aa;
+    box-shadow: 0 0 0 4px rgba(95, 184, 170, 0.2);
+}
+@media (max-width: 575.98px) {
+    .ulog-global-actions {
+        flex-wrap: wrap;
+        justify-content: stretch;
+        width: 100%;
+    }
+    .ulog-filter-input {
+        max-width: none;
+        flex: 1 1 100%;
+    }
+    .ulog-export-btn {
+        width: 100%;
+        justify-content: center;
+    }
+}
+
+@media (max-width: 991.98px) {
+    .ulog-workspace { display: block; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="ulog-app" id="ulogApp"
+     data-period="{{ period }}"
+     data-selected="{{ selected_user_id|default:'' }}">
+
+    <header class="ulog-top">
+        <div class="ulog-top-row">
+            <div class="ulog-title-block">
+                <h1>User Logs</h1>
+                <p>
+                    Monitor sign-ins, Service Tree hierarchy changes, and New Service
+                    registrations · {{ summary.since }} → {{ summary.until }}
+                </p>
+            </div>
+            <form class="ulog-controls" method="get" action="{% url 'user_logs' %}" id="ulogFilterForm">
+                <div class="ulog-seg" role="group" aria-label="Period">
+                    <a href="?period=week{% if selected_user_id %}&user={{ selected_user_id }}{% endif %}"
+                       class="{% if period == 'week' %}is-on{% endif %}">7 days</a>
+                    <a href="?period=month{% if selected_user_id %}&user={{ selected_user_id }}{% endif %}"
+                       class="{% if period == 'month' %}is-on{% endif %}">30 days</a>
+                </div>
+                <input type="hidden" name="period" value="{{ period }}">
+                <select class="ulog-select" name="user" id="ulogServerUser" aria-label="Filter user"
+                        onchange="this.form.submit()">
+                    <option value="">All active users</option>
+                    {% for u in filter_users %}
+                    <option value="{{ u.pk }}" {% if selected_user_id == u.pk %}selected{% endif %}>
+                        {{ u.get_full_name|default:u.username }}
+                    </option>
+                    {% endfor %}
+                </select>
+                <a class="ulog-ghost-btn" href="{% url 'user_logs' %}?period={{ period }}">Clear</a>
+            </form>
+        </div>
+    </header>
+
+    <div class="ulog-stats" aria-label="Summary">
+        <div class="ulog-stat ulog-stat-users">
+            <span class="k">Active users</span>
+            <span class="v">{{ summary.users_with_activity }}</span>
+            <span class="s">With activity in range</span>
+        </div>
+        <div class="ulog-stat ulog-stat-logins">
+            <span class="k">Logins</span>
+            <span class="v">{{ summary.total_logins }}</span>
+            <span class="s">Successful sign-ins</span>
+        </div>
+        <div class="ulog-stat ulog-stat-tree">
+            <span class="k">Tree adds</span>
+            <span class="v">{{ summary.total_tree }}</span>
+            <span class="s">Primary / Sub / Micro</span>
+        </div>
+        <div class="ulog-stat ulog-stat-services">
+            <span class="k">New services</span>
+            <span class="v">{{ summary.total_new_services }}</span>
+            <span class="s">Registered in New Service</span>
+        </div>
+    </div>
+
+    <div class="ulog-workspace">
+        <aside class="ulog-rail" aria-label="Users">
+            <div class="ulog-rail-head">
+                <label for="ulogRailSearch">People</label>
+                <input type="search" id="ulogRailSearch" class="ulog-search"
+                       placeholder="Filter people…" autocomplete="off">
+            </div>
+            <div class="ulog-user-list" id="ulogUserList" role="listbox" aria-label="Users with activity">
+                {% for card in user_cards %}
+                <button type="button"
+                        class="ulog-user-btn{% if forloop.first %} is-active{% endif %}"
+                        role="option"
+                        data-user-id="{{ card.user_id }}"
+                        data-search="{{ card.label|lower }} {{ card.username|lower }}"
+                        aria-selected="{% if forloop.first %}true{% else %}false{% endif %}">
+                    <span class="ulog-avatar" aria-hidden="true">{{ card.initials }}</span>
+                    <span style="min-width:0;">
+                        <div class="name">{{ card.display_name }}</div>
+                        <div class="sub">@{{ card.username }}</div>
+                    </span>
+                    <span class="ulog-pills" aria-hidden="true">
+                        <span>L <strong>{{ card.login_count }}</strong></span>
+                        <span>T <strong>{{ card.tree_count }}</strong></span>
+                        <span>S <strong>{{ card.new_service_count }}</strong></span>
+                    </span>
+                </button>
+                {% empty %}
+                <div class="ulog-empty">
+                    <strong>No people found</strong>
+                    <p>Try a wider period or clear the user filter.</p>
+                </div>
+                {% endfor %}
+            </div>
+        </aside>
+
+        <section class="ulog-detail" aria-live="polite">
+            {% if user_cards %}
+                {% for card in user_cards %}
+                <div class="ulog-user-view{% if not forloop.first %} ulog-hidden{% endif %}"
+                     data-user-view="{{ card.user_id }}">
+                    <div class="ulog-detail-head">
+                        <div class="ulog-detail-identity">
+                            <span class="ulog-avatar" aria-hidden="true">{{ card.initials }}</span>
+                            <div>
+                                <h2>{{ card.display_name }}</h2>
+                                <div class="meta">
+                                    @{{ card.username }}
+                                    · {{ card.login_count }} login{{ card.login_count|pluralize }}
+                                    · {{ card.tree_count }} tree
+                                    · {{ card.new_service_count }} service{{ card.new_service_count|pluralize }}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="ulog-tabs" role="tablist" aria-label="Activity sections">
+                            <button type="button" class="ulog-tab is-on" data-tab="overview" role="tab" aria-selected="true">Overview</button>
+                            <button type="button" class="ulog-tab" data-tab="logins" role="tab" aria-selected="false">
+                                Logins <span class="count">{{ card.login_count }}</span>
+                            </button>
+                            <button type="button" class="ulog-tab" data-tab="tree" role="tab" aria-selected="false">
+                                Service Tree <span class="count">{{ card.tree_count }}</span>
+                            </button>
+                            <button type="button" class="ulog-tab" data-tab="services" role="tab" aria-selected="false">
+                                New Service <span class="count">{{ card.new_service_count }}</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="ulog-panels">
+                        <div class="ulog-panel is-on" data-panel="overview" role="tabpanel">
+                            <div class="ulog-overview">
+                                <article class="ulog-tile ulog-tile-login">
+                                    <h3>Sign-ins</h3>
+                                    <div class="big">{{ card.login_count }}</div>
+                                    <div class="note">
+                                        {% if card.login_days %}
+                                            Active on {{ card.login_days|length }} day{{ card.login_days|length|pluralize }}
+                                        {% else %}
+                                            No sign-ins in this period
+                                        {% endif %}
+                                    </div>
+                                    <div class="ulog-chip-row">
+                                        <span class="ulog-chip login">Authentication</span>
+                                    </div>
+                                </article>
+                                <article class="ulog-tile ulog-tile-tree">
+                                    <h3>Service Tree</h3>
+                                    <div class="big">{{ card.tree_count }}</div>
+                                    <div class="note">Primary, Sub, and Micro Service nodes created</div>
+                                    <div class="ulog-chip-row">
+                                        <span class="ulog-chip tree">Hierarchy</span>
+                                    </div>
+                                </article>
+                                <article class="ulog-tile ulog-tile-svc">
+                                    <h3>New Service</h3>
+                                    <div class="big">{{ card.new_service_count }}</div>
+                                    <div class="note">Services defined with Service Name and hierarchy</div>
+                                    <div class="ulog-chip-row">
+                                        <span class="ulog-chip svc">Catalog</span>
+                                    </div>
+                                </article>
+                            </div>
+                        </div>
+
+                        <div class="ulog-panel" data-panel="logins" role="tabpanel">
+                            {% if card.login_days %}
+                            <div class="ulog-timeline">
+                                {% for day in card.login_days %}
+                                <div class="ulog-day-group">
+                                    <div class="ulog-day-h">
+                                        <strong>{{ day.day }}</strong>
+                                        <span>{{ day.count }} login{{ day.count|pluralize }}</span>
+                                    </div>
+                                    {% for hour in day.hours %}
+                                    <div class="ulog-event">
+                                        <time>{{ hour.hour }}</time>
+                                        <div class="ulog-event-body">
+                                            <div class="line">{{ hour.count }} sign-in{{ hour.count|pluralize }}</div>
+                                            <div class="sub">
+                                                {% for e in hour.entries %}
+                                                    {{ e.time }}{% if e.ip and e.ip != '—' %} · {{ e.ip }}{% endif %}{% if not forloop.last %}&nbsp;&nbsp;{% endif %}
+                                                {% endfor %}
+                                            </div>
+                                        </div>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                                {% endfor %}
+                            </div>
+                            {% else %}
+                            <div class="ulog-empty">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>
+                                <strong>No logins</strong>
+                                <p>This user did not sign in during the selected period.</p>
+                            </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="ulog-panel" data-panel="tree" role="tabpanel">
+                            {% if card.tree_items %}
+                            <div class="ulog-table-card">
+                                <div class="ulog-table-toolbar">
+                                    <h3>Hierarchy created</h3>
+                                </div>
+                                <div class="ulog-table-scroll">
+                                    <table class="ulog-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Type</th>
+                                                <th>Name</th>
+                                                <th>Context</th>
+                                                <th>When</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {% for item in card.tree_items %}
+                                            <tr>
+                                                <td><span class="ulog-badge tree">{{ item.kind }}</span></td>
+                                                <td><strong>{{ item.name }}</strong></td>
+                                                <td>{{ item.extra }}</td>
+                                                <td class="text-nowrap">{{ item.at }}</td>
+                                            </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            {% else %}
+                            <div class="ulog-empty">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="9"/></svg>
+                                <strong>No tree changes</strong>
+                                <p>No Primary, Sub, or Micro Service items were created by this user.</p>
+                            </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="ulog-panel" data-panel="services" role="tabpanel">
+                            {% if card.new_service_items %}
+                            <div class="ulog-table-card">
+                                <div class="ulog-table-toolbar">
+                                    <h3>Services registered</h3>
+                                </div>
+                                <div class="ulog-table-scroll">
+                                    <table class="ulog-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Code</th>
+                                                <th>Service name</th>
+                                                <th>Primary</th>
+                                                <th>Sub</th>
+                                                <th>Micro</th>
+                                                <th>When</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {% for item in card.new_service_items %}
+                                            <tr>
+                                                <td><span class="ulog-code">{{ item.final_code }}</span></td>
+                                                <td><strong>{{ item.service_name }}</strong></td>
+                                                <td>{{ item.primary }}</td>
+                                                <td>{{ item.sub }}</td>
+                                                <td>{{ item.micro }}</td>
+                                                <td class="text-nowrap">{{ item.at }}</td>
+                                            </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            {% else %}
+                            <div class="ulog-empty">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18"/></svg>
+                                <strong>No new services</strong>
+                                <p>This user did not register a service in New Service for this period.</p>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="ulog-empty" style="margin:auto;">
+                    <strong>Nothing to show</strong>
+                    <p>No user activity matched the current filters.</p>
+                </div>
+            {% endif %}
+        </section>
+    </div>
+
+    <section class="ulog-global">
+        <div class="ulog-global-head">
+            <h2>All activity</h2>
+        </div>
+        <div class="ulog-table-card">
+            <div class="ulog-table-toolbar ulog-global-actions">
+                <input type="search" id="ulogGlobalSearch" class="ulog-filter-input"
+                       placeholder="Filter table…" autocomplete="off"
+                       aria-label="Filter full activity table">
+                <a class="ulog-export-btn"
+                   href="{% url 'user_logs_export' %}?period={{ period }}{% if selected_user_id %}&user={{ selected_user_id }}{% endif %}"
+                   id="ulogExportBtn"
+                   title="Export the activity table to Excel">
+                    <i class="fas fa-file-excel" aria-hidden="true"></i>
+                    Export Excel
+                </a>
+            </div>
+            <div class="ulog-table-scroll" style="max-height: min(42vh, 420px);">
+                <table class="ulog-table" id="ulogFullTable">
+                    <thead>
+                        <tr>
+                            <th>When</th>
+                            <th>User</th>
+                            <th>Category</th>
+                            <th>Type</th>
+                            <th>Detail</th>
+                            <th>Notes</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in table_rows %}
+                        <tr>
+                            <td class="text-nowrap">{{ row.at }}</td>
+                            <td>{{ row.user }}</td>
+                            <td>
+                                {% if row.category == 'Login' %}
+                                <span class="ulog-badge login">Login</span>
+                                {% elif row.category == 'Service Tree' %}
+                                <span class="ulog-badge tree">Tree</span>
+                                {% else %}
+                                <span class="ulog-badge svc">Service</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ row.type }}</td>
+                            <td>{{ row.detail }}</td>
+                            <td>{{ row.extra }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="6" style="text-align:center;color:var(--u-secondary);padding:2rem;">
+                                No activity rows in this period.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    var app = document.getElementById('ulogApp');
+    if (!app) return;
+
+    var list = document.getElementById('ulogUserList');
+    var railSearch = document.getElementById('ulogRailSearch');
+    var buttons = list ? Array.prototype.slice.call(list.querySelectorAll('.ulog-user-btn')) : [];
+    var views = Array.prototype.slice.call(app.querySelectorAll('[data-user-view]'));
+
+    function selectUser(userId) {
+        buttons.forEach(function (btn) {
+            var on = String(btn.getAttribute('data-user-id')) === String(userId);
+            btn.classList.toggle('is-active', on);
+            btn.setAttribute('aria-selected', on ? 'true' : 'false');
+        });
+        views.forEach(function (view) {
+            var on = String(view.getAttribute('data-user-view')) === String(userId);
+            view.classList.toggle('ulog-hidden', !on);
+            if (on) {
+                // reset to overview when switching users
+                var tabs = view.querySelectorAll('.ulog-tab');
+                var panels = view.querySelectorAll('.ulog-panel');
+                tabs.forEach(function (t, i) {
+                    t.classList.toggle('is-on', i === 0);
+                    t.setAttribute('aria-selected', i === 0 ? 'true' : 'false');
+                });
+                panels.forEach(function (p, i) {
+                    p.classList.toggle('is-on', i === 0);
+                });
+            }
+        });
+        if (history.replaceState) {
+            var url = new URL(window.location.href);
+            url.searchParams.set('focus', userId);
+            history.replaceState(null, '', url.toString());
+        }
+    }
+
+    buttons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            selectUser(btn.getAttribute('data-user-id'));
+        });
+    });
+
+    if (railSearch) {
+        railSearch.addEventListener('input', function () {
+            var q = (railSearch.value || '').trim().toLowerCase();
+            buttons.forEach(function (btn) {
+                var hay = btn.getAttribute('data-search') || '';
+                btn.style.display = !q || hay.indexOf(q) >= 0 ? '' : 'none';
+            });
+        });
+    }
+
+    app.addEventListener('click', function (e) {
+        var tab = e.target.closest('.ulog-tab');
+        if (!tab) return;
+        var view = tab.closest('[data-user-view]');
+        if (!view) return;
+        var key = tab.getAttribute('data-tab');
+        view.querySelectorAll('.ulog-tab').forEach(function (t) {
+            var on = t === tab;
+            t.classList.toggle('is-on', on);
+            t.setAttribute('aria-selected', on ? 'true' : 'false');
+        });
+        view.querySelectorAll('.ulog-panel').forEach(function (p) {
+            p.classList.toggle('is-on', p.getAttribute('data-panel') === key);
+        });
+    });
+
+    // Deep-link focus
+    var params = new URLSearchParams(window.location.search);
+    var focus = params.get('focus') || app.getAttribute('data-selected');
+    if (focus && buttons.some(function (b) { return String(b.getAttribute('data-user-id')) === String(focus); })) {
+        selectUser(focus);
+    }
+
+    // Global table filter
+    var globalSearch = document.getElementById('ulogGlobalSearch');
+    var table = document.getElementById('ulogFullTable');
+    if (globalSearch && table) {
+        var rows = Array.prototype.slice.call(table.querySelectorAll('tbody tr'));
+        globalSearch.addEventListener('input', function () {
+            var q = (globalSearch.value || '').trim().toLowerCase();
+            rows.forEach(function (row) {
+                row.style.display = !q || row.textContent.toLowerCase().indexOf(q) >= 0 ? '' : 'none';
+            });
+        });
+    }
+
+    // Keyboard: j/k to move users
+    document.addEventListener('keydown', function (e) {
+        if (e.target && /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+        var visible = buttons.filter(function (b) { return b.style.display !== 'none'; });
+        if (!visible.length) return;
+        var idx = visible.findIndex(function (b) { return b.classList.contains('is-active'); });
+        if (e.key === 'j' || e.key === 'ArrowDown') {
+            e.preventDefault();
+            var next = visible[Math.min(visible.length - 1, Math.max(0, idx) + 1)];
+            if (next) { selectUser(next.getAttribute('data-user-id')); next.focus(); }
+        } else if (e.key === 'k' || e.key === 'ArrowUp') {
+            e.preventDefault();
+            var prev = visible[Math.max(0, (idx < 0 ? 0 : idx) - 1)];
+            if (prev) { selectUser(prev.getAttribute('data-user-id')); prev.focus(); }
+        }
+    });
+})();
+</script>
+{% endblock %}

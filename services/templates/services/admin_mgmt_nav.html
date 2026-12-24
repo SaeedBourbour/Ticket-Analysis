@@ -1,0 +1,42 @@
+{% load dict_filters %}
+
+<nav class="mgmt-subnav" aria-label="Admin management sections">
+
+    {% if user.is_superuser or user.is_staff %}
+
+    <a class="mgmt-subnav__link{% if mgmt_nav_active == 'users' %} is-active{% endif %}"
+
+       href="{% url 'manage_users' %}">
+
+        <i class="fas fa-users" aria-hidden="true"></i><span>مدیریت کاربران</span>
+
+    </a>
+
+    {% endif %}
+
+    {% if user.is_superuser or user.is_staff or user|can_access_page:'manage_departments' or can_access_manage_departments %}
+
+    <a class="mgmt-subnav__link{% if mgmt_nav_active == 'departments' %} is-active{% endif %}"
+
+       href="{% url 'manage_departments' %}">
+
+        <i class="fas fa-sitemap" aria-hidden="true"></i><span>مدیریت دپارتمان‌ها</span>
+
+    </a>
+
+    {% endif %}
+
+    {% if user.is_superuser %}
+
+    <a class="mgmt-subnav__link{% if mgmt_nav_active == 'work_groups' %} is-active{% endif %}"
+
+       href="{% url 'manage_work_groups' %}">
+
+        <i class="fas fa-users-cog" aria-hidden="true"></i><span>گروه‌های کاری</span>
+
+    </a>
+
+    {% endif %}
+
+</nav>
+

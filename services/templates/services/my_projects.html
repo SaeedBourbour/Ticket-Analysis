@@ -1,0 +1,1858 @@
+{% extends 'services/base.html' %}
+{% load static %}
+{% load dict_filters %}
+
+{% block title %}Service List{% endblock %}
+
+{% block extra_css %}
+<style>
+/* Western digits on Service List (avoid B_Koodak Persian glyphs) */
+.my-projects-page,
+.my-projects-page .stat-number,
+.my-projects-page .gauge-label,
+.my-projects-page #projectsTable td,
+.my-projects-page #projectsTable th,
+.my-projects-page .pagination,
+.my-projects-page .page-link,
+.my-projects-page .badge,
+.my-projects-page .filter-input {
+    font-variant-numeric: lining-nums tabular-nums;
+}
+.my-projects-page .stat-number,
+.my-projects-page .gauge-label,
+.my-projects-page .col-row,
+.my-projects-page td[data-filter="code"],
+.my-projects-page .pagination,
+.my-projects-page .pagination a,
+.my-projects-page .pagination span,
+.my-projects-page .mp-list-meta {
+    font-family: 'Segoe UI', Tahoma, Arial, sans-serif !important;
+}
+
+/* Filter row styles */
+.filter-row {
+    background-color: var(--aura-blue-50, #e6f6fd);
+    border-bottom: 2px solid var(--aura-blue-100, #cceefb);
+}
+
+.filter-input {
+    font-size: 0.875rem;
+    padding: 0.25rem 0.5rem;
+    border: 1px solid var(--aura-surface-300, #ced4da);
+    border-radius: var(--aura-border-radius, 0.25rem);
+    width: 100%;
+}
+
+.filter-input:focus {
+    border-color: var(--aura-primary-color, #0095da);
+    box-shadow: 0 0 0 0.1rem rgba(var(--bs-primary-rgb, 0, 149, 218), 0.25);
+}
+
+.col-service-name {
+    font-weight: 700;
+    color: var(--aura-surface-900, #0f172a);
+}
+
+.col-service-name a.service-name-link {
+    font-weight: 700;
+    color: var(--aura-primary-color, #0095da);
+    text-decoration: none;
+}
+.col-service-name a.service-name-link:hover {
+    text-decoration: underline;
+    color: var(--aura-primary-hover-color, #0077ae);
+}
+
+.primary-path-cell {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-width: 0;
+}
+.primary-path-cell__name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.btn-path-combo {
+    flex: 0 0 auto;
+    padding: 0.15rem 0.45rem;
+    font-size: 0.75rem;
+    line-height: 1.2;
+    border: 1px solid var(--aura-surface-300, #cbd5e1);
+    background: var(--aura-surface-50, #f8fafc);
+    color: var(--aura-surface-700, #334155);
+    border-radius: 0.35rem;
+}
+.btn-path-combo:hover,
+.btn-path-combo:focus {
+    border-color: var(--aura-primary-color, #0095da);
+    color: var(--aura-primary-color, #0095da);
+    background: #fff;
+}
+.my-projects-path-popup {
+    min-width: 280px;
+    max-width: 360px;
+}
+.my-projects-path-popup .path-popup-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: #64748b;
+}
+.my-projects-path-popup .path-popup-value {
+    font-weight: 650;
+    color: #0f172a;
+    word-break: break-word;
+}
+
+.col-service-name a.service-name-link {
+    font-weight: 700;
+    color: var(--aura-primary-color, #0095da);
+    text-decoration: none;
+}
+.col-service-name a.service-name-link:hover {
+    text-decoration: underline;
+    color: var(--aura-primary-hover-color, #0077ae);
+}
+
+.primary-path-cell {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-width: 0;
+}
+.primary-path-cell__name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.btn-path-combo {
+    flex: 0 0 auto;
+    padding: 0.15rem 0.45rem;
+    font-size: 0.75rem;
+    line-height: 1.2;
+    border: 1px solid var(--aura-surface-300, #cbd5e1);
+    background: var(--aura-surface-50, #f8fafc);
+    color: var(--aura-surface-700, #334155);
+    border-radius: 0.35rem;
+}
+.btn-path-combo:hover,
+.btn-path-combo:focus {
+    border-color: var(--aura-primary-color, #0095da);
+    color: var(--aura-primary-color, #0095da);
+    background: #fff;
+}
+.my-projects-path-popup {
+    min-width: 280px;
+    max-width: 360px;
+}
+.my-projects-path-popup .path-popup-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: #64748b;
+}
+.my-projects-path-popup .path-popup-value {
+    font-weight: 650;
+    color: #0f172a;
+    word-break: break-word;
+}
+
+.table-responsive {
+    min-height: 500px;
+    max-height: calc(100vh - 220px);
+    overflow-y: auto;
+}
+
+.sticky-header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+}
+
+/* Page-level color: soft tinted container instead of stark white */
+.services-page {
+    /* background: linear-gradient(180deg, var(--aura-blue-50, #e6f6fd) 0%, var(--aura-surface-0, #fff) 220px); */
+    border-color: var(--aura-surface-300, #cbd5e1) !important;
+}
+
+.services-page > .page-header-strip {
+    background: var(--aura-surface-100, #f1f5f9);
+    border-bottom: 1px solid var(--aura-surface-300, #cbd5e1);
+}
+
+/*action and clear filter buttons*/
+.btn-aura-surface {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    padding: 0.375rem 0.75rem;
+    background: var(--aura-surface-50, #f8fafc);
+    color: var(--aura-surface-700, #334155);
+    border: 1px solid var(--aura-surface-200, #e2e8f0) ;
+    border-radius: var(--aura-border-radius, 6px) ;
+    font-weight: 500;
+    line-height: 1.5;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.btn-aura-surface:hover {
+    background: var(--aura-surface-100, #f1f5f9);
+    border-color: var(--aura-surface-300, #cbd5e1);
+    color: var(--aura-surface-900, #0f172a);
+}
+
+.btn-aura-surface:active {
+    background: var(--aura-surface-200, #e2e8f0);
+    border-color: var(--aura-surface-300, #cbd5e1);
+}
+
+.btn-aura-surface:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--aura-surface-0, #fff), 0 0 0 4px var(--aura-surface-300, #cbd5e1);
+}
+
+.btn-aura-surface:disabled {
+    background: var(--aura-surface-50, #f8fafc);
+    color: var(--aura-surface-300, #cbd5e1);
+    border-color: var(--aura-surface-100, #f1f5f9);
+    cursor: not-allowed;
+}
+
+/* Delete confirmation modal — Aura theme */
+#deleteServiceModal .modal-content {
+    border: 1px solid var(--aura-surface-300, #cbd5e1);
+    border-radius: var(--aura-border-radius, 6px);
+    overflow: hidden;
+    box-shadow: 0 12px 40px rgba(38, 51, 103, 0.18);
+}
+#deleteServiceModal .modal-header {
+    background: var(--aura-primary-color, #263367);
+    color: var(--aura-primary-contrast-color, #fff);
+    border-bottom: 3px solid var(--aura-secondary-color, #f97316);
+}
+#deleteServiceModal .modal-title {
+    font-weight: 600;
+    letter-spacing: 0.01em;
+}
+#deleteServiceModal .modal-title i {
+    color: var(--aura-secondary-color, #f97316);
+}
+#deleteServiceModal .modal-body {
+    background: var(--aura-surface-50, #f8fafc);
+    color: var(--aura-text-color, #334155);
+}
+#deleteServiceModal .delete-info-card {
+    background: var(--aura-surface-0, #fff);
+    border: 1px solid var(--aura-surface-200, #e2e8f0);
+    border-left: 4px solid var(--aura-secondary-color, #f97316);
+    border-radius: var(--aura-border-radius, 6px);
+}
+#deleteServiceModal .delete-warn {
+    background: var(--aura-orange-50, #fff7ed);
+    border: 1px solid var(--aura-orange-200, #fed7aa);
+    color: var(--aura-orange-800, #9a3412);
+    border-radius: var(--aura-border-radius, 6px);
+}
+#deleteServiceModal .form-control:focus {
+    border-color: var(--aura-primary-color, #263367);
+    box-shadow: var(--aura-focus-ring, 0 0 0 0.2rem rgba(0, 149, 218, 0.25));
+}
+#deleteServiceModal .btn-aura-cancel {
+    background: var(--aura-surface-100, #f1f5f9);
+    border: 1px solid var(--aura-surface-300, #cbd5e1);
+    color: var(--aura-surface-700, #334155);
+}
+#deleteServiceModal .btn-aura-cancel:hover {
+    background: var(--aura-surface-200, #e2e8f0);
+    color: var(--aura-surface-900, #0f172a);
+}
+#deleteServiceModal .btn-aura-delete {
+    background: var(--aura-primary-color, #263367);
+    border: 1px solid var(--aura-primary-color, #263367);
+    color: #fff;
+}
+#deleteServiceModal .btn-aura-delete:hover:not(:disabled) {
+    background: var(--aura-primary-hover-color, #0077ae);
+    border-color: var(--aura-primary-hover-color, #0077ae);
+}
+#deleteServiceModal .btn-aura-delete:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+#deleteServiceModal code {
+    color: var(--aura-primary-color, #263367);
+    background: var(--aura-blue-50, #e6f6fd);
+    padding: 0.15rem 0.4rem;
+    border-radius: 4px;
+}
+
+.no-caret::after {
+    display: none;
+}
+
+.si-list-actions-btn {
+    background: none !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    color: #7195c2;
+    padding: 0.2rem;
+    min-width: 32px;
+    min-height: 32px;
+}
+.si-list-actions-btn:hover,
+.si-list-actions-btn:focus,
+.si-list-actions-btn:active,
+.si-list-actions-btn.show {
+    background: none !important;
+    color: #7195c2;
+}
+.si-list-menu-icon {
+    display: inline-block;
+    width: 22px;
+    height: 22px;
+    background-color: #7195c2;
+    -webkit-mask: url("{% static 'services/icons/menu-2976215.png' %}") center / contain no-repeat;
+    mask: url("{% static 'services/icons/menu-2976215.png' %}") center / contain no-repeat;
+}
+
+/* Unified table typography + alignment */
+#projectsTable th {
+    font-weight: 500;
+    font-size: 0.8rem;
+    color: var(--aura-surface-600);
+    background: var(--aura-surface-100, #f1f5f9);
+    text-align: center;
+    vertical-align: middle;
+    white-space: nowrap;
+}
+
+#projectsTable.table-hover tbody tr:hover {
+    --bs-table-hover-bg: var(--aura-surface-100, #f1f5f9);
+}
+
+#projectsTable td {
+    font-size: 0.875rem;
+    color: var(--aura-text-color, #334155);
+    text-align: center;
+    vertical-align: middle;
+}
+
+.view-details-btn {
+    cursor: pointer;
+    /* color: var(--aura-primary-color, #0095da); */
+        /* color: #25aee3; */
+        color: #52657d;
+
+    font-weight: 500;
+}
+
+.view-details-btn:hover {
+    /* color: var(--aura-primary-hover-color, #0077ae); */
+    color: #3c516d;
+}
+
+/* Completion % column: narrow, content-sized */
+th.col-completion,
+td.col-completion {
+    width: 1%;
+    white-space: nowrap;
+    text-align: center;
+    vertical-align: middle;
+    padding-left: 0.4rem !important;
+    padding-right: 0.4rem !important;
+}
+
+.completion-header {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.2rem;
+    line-height: 1.1;
+}
+
+.completion-header__label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.completion-header .btn-group {
+    flex-wrap: nowrap;
+    direction: ltr;
+    /* bootstrap.rtl.min.css flips :first/:last radius — force LTR joined look */
+}
+
+.completion-header .btn-group > .btn:not(:first-child),
+.completion-header .btn-group > .btn-group:not(:first-child) > .btn,
+.completion-header .btn-group > a.btn:not(:first-child) {
+    margin-left: -1px;
+    margin-right: 0;
+}
+
+.completion-header .btn-group > .btn:first-child,
+.completion-header .btn-group > a.btn:first-child {
+    border-top-left-radius: 0.25rem !important;
+    border-bottom-left-radius: 0.25rem !important;
+    border-top-right-radius: 0 !important;
+    border-bottom-right-radius: 0 !important;
+}
+
+.completion-header .btn-group > .btn:last-child,
+.completion-header .btn-group > a.btn:last-child {
+    border-top-right-radius: 0.25rem !important;
+    border-bottom-right-radius: 0.25rem !important;
+    border-top-left-radius: 0 !important;
+    border-bottom-left-radius: 0 !important;
+}
+
+.completion-header .btn {
+    padding: 0.1rem 0.28rem;
+    font-size: 0.65rem;
+    line-height: 1;
+}
+
+.completion-wrap {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Semicircle speedometer-style gauge (not a pie/donut) */
+.completion-gauge {
+    --gauge-color: #94a3b8;
+    position: relative;
+    width: 56px;
+    height: 44px;
+    margin: 0 auto;
+    padding-bottom: 0.7rem;
+    box-sizing: border-box;
+}
+
+.completion-gauge svg {
+    width: 56px;
+    height: 34px;
+    display: block;
+    overflow: visible;
+}
+
+.completion-gauge .gauge-track {
+    fill: none;
+    stroke: #e2e8f0;
+    stroke-width: 5;
+    stroke-linecap: round;
+}
+
+.completion-gauge .gauge-arc {
+    fill: none;
+    stroke: var(--gauge-color);
+    stroke-width: 5;
+    stroke-linecap: round;
+    stroke-dasharray: 100;
+    stroke-dashoffset: 100;
+    transition: stroke-dashoffset 0.45s ease, stroke 0.3s ease;
+}
+
+.completion-gauge .gauge-needle {
+    stroke: #334155;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+}
+
+.completion-gauge .gauge-hub {
+    fill: #334155;
+}
+
+.completion-gauge .gauge-label {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    text-align: center;
+    font-size: 0.58rem;
+    font-weight: 700;
+    color: #334155;
+    line-height: 1;
+    pointer-events: none;
+}
+
+/* Fixed layout so leftover width does NOT dump into Row # */
+#projectsTable {
+    table-layout: fixed !important;
+    width: 100%;
+}
+
+#projectsTable col.col-row { width: 36px; }
+#projectsTable col.col-code { width: 11%; }
+#projectsTable col.col-service-name { width: 18%; }
+#projectsTable col.col-primary { width: 16%; }
+#projectsTable col.col-priority { width: 9%; }
+#projectsTable col.col-completion { width: 9%; }
+#projectsTable col.col-security-state { width: 8%; }
+#projectsTable col.col-owner-senior { width: 11%; }
+#projectsTable col.col-business-owner { width: 11%; }
+#projectsTable col.col-actions { width: 56px; }
+
+th.col-row,
+td.col-row {
+    width: 36px !important;
+    max-width: 36px !important;
+    white-space: nowrap;
+    text-align: center !important;
+    vertical-align: middle;
+    padding-left: 0.15rem !important;
+    padding-right: 0.15rem !important;
+    overflow: hidden;
+}
+
+th.col-fit,
+td.col-fit,
+th.col-owner-senior,
+td.col-owner-senior,
+th.col-business-owner,
+td.col-business-owner,
+th.col-completion,
+td.col-completion,
+th.col-security-state,
+td.col-security-state,
+th.col-actions,
+td.col-actions {
+    white-space: nowrap;
+    text-align: center !important;
+    vertical-align: middle;
+    padding-left: 0.4rem !important;
+    padding-right: 0.4rem !important;
+}
+
+/* Long names: keep centered, allow ellipsis instead of blowing columns */
+#projectsTable td.col-fit[data-filter="service_name"],
+#projectsTable td.col-fit[data-filter="primary"] {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 0; /* forces ellipsis inside fixed-layout table */
+}
+
+#projectsTable td.col-fit[data-filter="service_name"] a,
+#projectsTable td.col-fit[data-filter="primary"] .primary-path-cell__name {
+    display: inline-block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    vertical-align: middle;
+}
+
+.col-fit .filter-input,
+.col-owner-senior .filter-input,
+.col-business-owner .filter-input {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    display: inline-block;
+    text-align: center;
+    box-sizing: border-box;
+}
+
+#projectsTable .primary-path-cell {
+    justify-content: center;
+    max-width: 100%;
+}
+
+.completion-header {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.15rem;
+}
+
+.completion-header__label {
+    font-size: 0.78rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.security-band-filters {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    justify-content: center;
+}
+
+.security-band-dot {
+    width: 1.05rem;
+    height: 1.05rem;
+    border-radius: 999px;
+    border: 2px solid transparent;
+    display: inline-block;
+    cursor: pointer;
+    box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.12);
+}
+
+.security-band-dot[data-band="red"] { background: #dc3545; }
+.security-band-dot[data-band="yellow"] { background: #f6ba46; }
+.security-band-dot[data-band="green"] { background: #538f89; }
+.security-band-dot.is-active {
+    border-color: #0f172a;
+    transform: scale(1.12);
+}
+
+.security-band-pill {
+    width: 0.9rem;
+    height: 0.9rem;
+    border-radius: 999px;
+    display: inline-block;
+    vertical-align: middle;
+}
+.security-band-pill[data-band="red"] { background: #dc3545; }
+.security-band-pill[data-band="yellow"] { background: #f6ba46; }
+.security-band-pill[data-band="green"] { background: #538f89; }
+
+.owner-senior-name {
+    display: inline-block;
+    white-space: nowrap;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #0f172a;
+}
+
+th.col-infra-state,
+td.col-infra-state,
+th.col-security-state,
+td.col-security-state {
+    width: 1%;
+    white-space: nowrap;
+    text-align: center;
+    vertical-align: middle;
+    padding-left: 0.35rem !important;
+    padding-right: 0.35rem !important;
+}
+
+/* Infra State — solid-color pie (band by PHM+VM count) */
+.infra-pie {
+    --pie-color: #dc3545;
+    position: relative;
+    width: 40px;
+    height: 40px;
+    margin: 0 auto;
+}
+
+.infra-pie[data-state="red"] { --pie-color: #dc3545; }
+.infra-pie[data-state="yellow"] { --pie-color: #f6ba46; }
+.infra-pie[data-state="green"] { --pie-color: #538f89; }
+
+.infra-pie svg {
+    width: 40px;
+    height: 40px;
+    display: block;
+}
+
+.infra-pie .pie-fill {
+    fill: none;
+    stroke: var(--pie-color);
+    stroke-width: 9;
+    transition: stroke 0.2s ease;
+}
+
+.infra-pie .pie-hole {
+    fill: #fff;
+}
+
+.infra-pie .pie-count {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.55rem;
+    font-weight: 700;
+    color: #334155;
+    pointer-events: none;
+}
+
+/* Security State — semicircle gauge (same family as Comp %) */
+.security-gauge {
+    --gauge-color: #94a3b8;
+    position: relative;
+    width: 56px;
+    height: 44px;
+    margin: 0 auto;
+    padding-bottom: 0.7rem;
+    box-sizing: border-box;
+}
+
+.security-gauge svg {
+    width: 56px;
+    height: 34px;
+    display: block;
+    overflow: visible;
+}
+
+.security-gauge .gauge-track {
+    fill: none;
+    stroke: #e2e8f0;
+    stroke-width: 5;
+    stroke-linecap: round;
+}
+
+.security-gauge .gauge-arc {
+    fill: none;
+    stroke: var(--gauge-color);
+    stroke-width: 5;
+    stroke-linecap: round;
+    stroke-dasharray: 100;
+    stroke-dashoffset: 100;
+    transition: stroke-dashoffset 0.45s ease, stroke 0.3s ease;
+}
+
+.security-gauge .gauge-needle {
+    stroke: #334155;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+}
+
+.security-gauge .gauge-hub {
+    fill: #334155;
+}
+
+.security-gauge .gauge-label {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    text-align: center;
+    font-size: 0.58rem;
+    font-weight: 700;
+    color: #334155;
+    line-height: 1;
+    pointer-events: none;
+}
+
+.filtered {
+    display: none;
+}
+
+.highlight {
+    background-color: #fff3cd !important;
+}
+
+/* Service Priority badges - only place color still signals severity */
+.priority-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.7rem !important;
+    padding: 0.3rem 0.6rem;
+    white-space: nowrap;
+    font-weight: 600;
+    border-radius: var(--aura-border-radius, 0.25rem);
+}
+
+.priority-critical {
+    color: var(--bs-danger, #dc3545) !important;
+    /* background-color: var(--bs-danger, #dc3545) !important; */
+    /* color: white !important; */
+}
+
+.priority-high {
+    color:   #ff6200;
+    /* background-color:  #f6ba46; */
+    /* color: white !important; */
+}
+
+.priority-medium {
+    color:  #f6ba46;
+    /* background-color: #fde68a; */
+    /* color: var(--aura-text-color, #212529) !important; */
+}
+
+.priority-low {
+    color: #538f89 !important;
+}
+
+/* Minimal stat cards - soft tinted background + accent icon/number, not a solid fill */
+.stat-card {
+    /* background: var(--stat-tint, var(--aura-blue-50)); */
+    /* border: 1px solid var(--stat-accent, var(--aura-primary-color)); */
+    border-left: 4px solid var(--stat-accent, var(--aura-primary-color));
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
+}
+.stat-card.active {
+    border-left-width: 6px;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.15);
+}
+.stat-card .card-body {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+.stat-card .stat-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 10px;
+    background: var(--stat-accent, var(--aura-primary-color));
+    color: white;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+    flex-shrink: 0;
+}
+.stat-card h5 {
+    color: var(--stat-accent, var(--aura-primary-color));
+    font-weight: 700;
+    font-size: 1.5rem;
+    margin-bottom: 0.1rem;
+    font-family: 'Segoe UI', Tahoma, Arial, sans-serif !important;
+    font-variant-numeric: lining-nums tabular-nums;
+    direction: ltr;
+    unicode-bidi: isolate;
+}
+.stat-card small {
+    color: var(--aura-text-color, #334155);
+    font-weight: 500;
+}
+.stat-card.stat-total      { --stat-accent: #52657d; --stat-tint: var(--aura-blue-50, #e6f6fd); }
+.stat-card.stat-complete   { --stat-accent: #538f89; --stat-tint: #ecfdf3; }
+.stat-card.stat-incomplete { --stat-accent: #f6ba41; --stat-tint: var(--aura-orange-50, #fff7ed); }
+.stat-card.stat-filtered   { --stat-accent: #7195c2; --stat-tint: var(--aura-blue-50, #e6f6fd); }
+
+/* Status column: two tick indicators, tooltip-only, no visible label */
+.status-indicators {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+}
+
+.status-check {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.7rem;
+    color: white;
+}
+
+.status-check.is-set {
+    background:  #538f89;
+}
+
+.status-check.is-unset {
+    background:#f6ba46;
+    /* opacity: 0.6; */
+}
+
+/* paginator */
+.pagination{
+background: none;
+border: 0; 
+display: flex;
+flex-direction: row ;
+gap: 1rem;
+color: var(--aura-surface-300);
+text-decoration: none;
+padding-top:0.25rem ;
+padding-bottom:0.25rem ;
+}
+
+.page-item.active .pagination {
+    color: var(--aura-surface-600) !important;
+}
+
+.pagination:hover{
+    color: var(--aura-surface-600);
+}
+
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="services-page my-projects-page m-2 rounded-3 border border-1 d-flex flex-column gap-2" lang="en">
+    <!-- Page header -->
+    <div class="page-header-strip d-flex justify-content-between align-items-center p-3 rounded-top-3">
+        <h3 class="d-flex align-items-baseline gap-2 m-0">
+            <i class="fas fa-folder-open" style="color: var(--aura-primary-color, #0095da);"></i><span>Service List</span>
+        </h3>
+        {% if can_export_service_list_excel %}
+        <a id="btnExportServiceListExcel"
+           class="btn btn-sm btn-success"
+           href="{% url 'my_projects_export_excel' %}{% if list_query_suffix %}?{{ list_query_suffix|slice:'1:' }}{% endif %}"
+           title="Export Service Name / Code / Owners / Primary-Sub-Micro">
+            <i class="fas fa-file-excel me-1"></i>Export Excel
+        </a>
+        {% endif %}
+    </div>
+
+    <div class="d-flex flex-column gap-3 px-3 pb-3">
+        <!-- Global search -->
+        <div class="row">
+            <div class="col-md-10">
+                <input type="text" class="form-control" id="globalSearch"
+                    placeholder="Quick search across all fields..."
+                    value="{% if search_query %}{{ search_query }}{% endif %}">
+            </div>
+            <div class="col-md-2">
+                <!-- <button class="btn btn-outline-primary w-100 d-flex align-items-center justify-content-center gap-1" id="clearFilters">
+                    <i class="fas fa-eraser"></i><span>Clear Filters</span>
+                </button> -->
+                <button class="btn-aura-surface w-100" id="clearFilters">
+                    <i class="fas fa-eraser"></i><span>Clear Filters</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Stats (click a card to filter by that status) -->
+        <div class="row">
+            <div class="col-md-3">
+                <div class="card stat-card stat-total active" data-filter="all" role="button" tabindex="0" title="Click to show all services">
+                    <div class="card-body">
+                        <span class="stat-icon"><i class="fas fa-layer-group"></i></span>
+                        <div>
+                            <h5 id="total-count" class="stat-number" lang="en">{{ total_projects|stringformat:"d" }}</h5>
+                            <small>Total Services</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card stat-card stat-complete" data-filter="complete" role="button" tabindex="0" title="Click to filter: complete services only">
+                    <div class="card-body">
+                        <span class="stat-icon"><i class="fas fa-check"></i></span>
+                        <div>
+                            <h5 id="complete-count" class="stat-number" lang="en">0</h5>
+                            <small>Complete Services</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card stat-card stat-incomplete" data-filter="incomplete" role="button" tabindex="0" title="Click to filter: needs completion only">
+                    <div class="card-body">
+                        <span class="stat-icon"><i class="fas fa-triangle-exclamation"></i></span>
+                        <div>
+                            <h5 id="incomplete-count" class="stat-number" lang="en">0</h5>
+                            <small>Needs Completion</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card stat-card stat-filtered" data-filter="filtered" role="button" tabindex="0" title="Click to show all filtered results">
+                    <div class="card-body">
+                        <span class="stat-icon"><i class="fas fa-filter"></i></span>
+                        <div>
+                            <h5 id="filtered-count" class="stat-number" lang="en">{{ total_projects|stringformat:"d" }}</h5>
+                            <small>Filtered Results</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Service list with per-column filter -->
+        {% if page_obj and page_obj.paginator.count > 0 %}
+        <div class="card">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0" id="projectsTable">
+                    <colgroup>
+                        <col class="col-row">
+                        <col class="col-code">
+                        <col class="col-service-name">
+                        <col class="col-primary">
+                        <col class="col-priority">
+                        <col class="col-completion">
+                        <col class="col-security-state">
+                        <col class="col-owner-senior">
+                        <col class="col-business-owner">
+                        <col class="col-actions">
+                    </colgroup>
+                    <thead class="sticky-header">
+                        <!-- Header row: Code → Service Name → Primary → Priority → %Complete → Security → Owner → Actions -->
+                        <tr class="table-light">
+                            <th class="col-row" title="Row #">#</th>
+                            <th class="col-fit">Primary Service Code</th>
+                            <th class="col-fit">Service Name</th>
+                            <th class="col-fit">Primary Service</th>
+                            <th class="col-fit">Service Priority</th>
+                            <th class="col-completion">
+                                <span class="completion-header__label">%Complete</span>
+                            </th>
+                            <th class="col-security-state">Security</th>
+                            <th class="col-owner-senior">Service Owner</th>
+                            <th class="col-business-owner">Business Owner</th>
+                            <th class="col-actions">Actions</th>
+                        </tr>
+                        <!-- Filter row (server-side across all pages); sort buttons sit under %Complete -->
+                        <tr class="filter-row">
+                            <td class="col-row"></td>
+                            <td class="col-fit"><input type="text" class="filter-input server-filter" data-filter="code" placeholder="Code..." value="{% if code_query %}{{ code_query }}{% endif %}"></td>
+                            <td class="col-fit"><input type="text" class="filter-input server-filter" data-filter="service_name" placeholder="Service Name..." value="{% if service_name_query %}{{ service_name_query }}{% endif %}"></td>
+                            <td class="col-fit"><input type="text" class="filter-input server-filter" data-filter="primary" placeholder="Primary / Sub / Micro..." value="{% if primary_query %}{{ primary_query }}{% endif %}"></td>
+                            <td class="col-fit">
+                                <select class="filter-input server-filter" data-filter="priority">
+                                    <option value="">All</option>
+                                    <option value="Critical" {% if priority_query == 'Critical' %}selected{% endif %}>Critical</option>
+                                    <option value="High" {% if priority_query == 'High' %}selected{% endif %}>High</option>
+                                    <option value="Medium" {% if priority_query == 'Medium' %}selected{% endif %}>Medium</option>
+                                    <option value="Low" {% if priority_query == 'Low' %}selected{% endif %}>Low</option>
+                                </select>
+                            </td>
+                            <td class="col-completion">
+                                <div class="btn-group btn-group-sm" role="group" dir="ltr" aria-label="Sort completion">
+                                    <a href="?sort=completion_desc{{ filter_query_suffix }}"
+                                       class="btn btn-outline-secondary btn-sm"
+                                       aria-label="Sort descending"
+                                       title="Sort by completion desc">
+                                        <i class="fas fa-arrow-down-9-1"></i>
+                                    </a>
+                                    <a href="?sort=completion_asc{{ filter_query_suffix }}"
+                                       class="btn btn-outline-secondary btn-sm"
+                                       aria-label="Sort ascending"
+                                       title="Sort by completion asc">
+                                        <i class="fas fa-arrow-up-1-9"></i>
+                                    </a>
+                                </div>
+                            </td>
+                            <td class="col-security-state">
+                                <select class="filter-input server-filter" data-filter="security" aria-label="Filter by security issue" title="Security Issue Yes / No">
+                                    <option value="">All</option>
+                                    <option value="yes" {% if security_query == 'yes' %}selected{% endif %}>Yes</option>
+                                    <option value="no" {% if security_query == 'no' %}selected{% endif %}>No</option>
+                                </select>
+                            </td>
+                            <td class="col-owner-senior"><input type="text" class="filter-input server-filter" id="ownerFilter" data-filter="owner" placeholder="Service Owner / path..." value="{% if owner_query %}{{ owner_query }}{% endif %}" title="Search by Service Owner / Business Owner / org path (e.g. ICS)"></td>
+                            <td class="col-business-owner"></td>
+                            <td class="col-actions"></td>
+                        </tr>
+                    </thead>
+                    <tbody id="projectsTableBody">
+                        {% for project in page_obj %}
+                        <tr class="project-row"
+                            data-has-catalog="{% if project.has_catalog %}true{% else %}false{% endif %}"
+                            data-has-owner="{% if project.has_owner %}true{% else %}false{% endif %}"
+                            data-code="{{ project.final_code }}">
+                            <td class="col-row num-en" lang="en" dir="ltr" style="font-weight: 600;">
+                                {{ page_obj.start_index|add:forloop.counter0 }}
+                            </td>
+                            <td class="col-fit num-en" lang="en" dir="ltr" data-filter="code">
+                                <a href="{% url 'service_detail' project.final_code %}" class="view-details-btn text-decoration-none num-en">
+                                    {{ project.final_code }}
+                                </a>
+                            </td>
+                            <td class="col-fit" data-filter="service_name">
+                                {% if project.display_service_name %}
+                                    <a href="{% url 'service_detail' project.final_code %}" class="service-name-link" title="Open Service Details">{{ project.display_service_name }}</a>
+                                {% elif project|get_service_name %}
+                                    <a href="{% url 'service_detail' project.final_code %}" class="service-name-link" title="Open Service Details">{{ project|get_service_name }}</a>
+                                {% else %}
+                                    <span class="text-muted">-</span>
+                                {% endif %}
+                            </td>
+                            <td class="col-fit" data-filter="primary"
+                                data-sub="{{ project.subservice.subservice_name|default:'' }}"
+                                data-micro="{% if project.microservice %}{{ project.microservice.microservice_name }}{% else %}Null{% endif %}">
+                                <div class="primary-path-cell" style="justify-content: center;">
+                                    <span class="primary-path-cell__name" title="{{ project.service.service_name }}">{{ project.service.service_name }}</span>
+                                    <div class="dropdown">
+                                        <button type="button"
+                                                class="btn-path-combo dropdown-toggle"
+                                                data-bs-toggle="dropdown"
+                                                data-bs-auto-close="true"
+                                                aria-expanded="false"
+                                                title="Show Sub Service & Micro Service">
+                                            Path
+                                        </button>
+                                        <div class="dropdown-menu dropdown-menu-end p-3 shadow my-projects-path-popup">
+                                            <div class="path-popup-label mb-1">Sub Service</div>
+                                            <div class="path-popup-value mb-3">{{ project.subservice.subservice_name|default:"—" }}</div>
+                                            <div class="path-popup-label mb-1">Micro Service</div>
+                                            <div class="path-popup-value">{% if project.microservice %}{{ project.microservice.microservice_name }}{% else %}Null{% endif %}</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="col-fit" data-filter="priority" data-priority="{% if project.service_priority %}{{ project.service_priority.priority_name }}{% endif %}">
+                                {% if project.service_priority %}
+                                    {% if project.service_priority.priority_name|lower == 'critical' %}
+                                        <span class="priority-badge priority-critical">{{ project.service_priority.priority_name }}</span>
+                                    {% elif project.service_priority.priority_name|lower == 'high' %}
+                                        <span class="priority-badge priority-high">{{ project.service_priority.priority_name }}</span>
+                                    {% elif project.service_priority.priority_name|lower == 'medium' %}
+                                        <span class="priority-badge priority-medium">{{ project.service_priority.priority_name }}</span>
+                                    {% elif project.service_priority.priority_name|lower == 'low' %}
+                                        <span class="priority-badge priority-low">{{ project.service_priority.priority_name }}</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">{{ project.service_priority.priority_name }}</span>
+                                    {% endif %}
+                                {% else %}
+                                    <span class="text-muted">-</span>
+                                {% endif %}
+                            </td>
+                            <td class="col-completion" data-filter="percentage" data-percentage="{{ project.completion_percentage|default:0 }}">
+                                <div class="completion-wrap">
+                                    <div class="completion-gauge"
+                                         data-percentage="{{ project.completion_percentage|default:0 }}"
+                                         role="img"
+                                         aria-label="Completion {{ project.completion_percentage|default:0 }} percent">
+                                        <svg viewBox="0 0 100 62" aria-hidden="true">
+                                            <path class="gauge-track"
+                                                  d="M 12 50 A 38 38 0 0 1 88 50"
+                                                  pathLength="100"></path>
+                                            <path class="gauge-arc"
+                                                  d="M 12 50 A 38 38 0 0 1 88 50"
+                                                  pathLength="100"
+                                                  stroke-dasharray="100"
+                                                  stroke-dashoffset="100"></path>
+                                            <line class="gauge-needle" x1="50" y1="50" x2="18" y2="50"></line>
+                                            <circle class="gauge-hub" cx="50" cy="50" r="2.4"></circle>
+                                        </svg>
+                                        <span class="gauge-label num-en" lang="en" dir="ltr">{{ project.completion_percentage|default:0|floatformat:0 }}%</span>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="col-security-state"
+                                data-filter="security_state"
+                                data-security="{{ project.security_state_score|default:0 }}"
+                                data-band="{{ project.security_band|default:'red' }}"
+                                data-security-issue="{% if project.security_has_issue %}yes{% else %}no{% endif %}">
+                                <div class="completion-wrap">
+                                    <div class="security-gauge"
+                                         data-percentage="{{ project.security_state_score|default:0 }}"
+                                         role="img"
+                                         aria-label="Security State {{ project.security_state_score|default:0 }}">
+                                        <svg viewBox="0 0 100 62" aria-hidden="true">
+                                            <path class="gauge-track"
+                                                  d="M 12 50 A 38 38 0 0 1 88 50"
+                                                  pathLength="100"></path>
+                                            <path class="gauge-arc"
+                                                  d="M 12 50 A 38 38 0 0 1 88 50"
+                                                  pathLength="100"
+                                                  stroke-dasharray="100"
+                                                  stroke-dashoffset="100"></path>
+                                            <line class="gauge-needle" x1="50" y1="50" x2="18" y2="50"></line>
+                                            <circle class="gauge-hub" cx="50" cy="50" r="2.4"></circle>
+                                        </svg>
+                                        <span class="gauge-label num-en" lang="en" dir="ltr">{{ project.security_state_score|default:0|floatformat:0 }}</span>
+                                    </div>
+                                </div>
+                            </td>
+                            <td data-filter="owner" class="col-owner-senior" title="{% for path in project.owner_org_paths %}{{ path }}{% if not forloop.last %} · {% endif %}{% endfor %}">
+                                {% if project.display_owner_senior %}
+                                    <span class="owner-senior-name">{{ project.display_owner_senior }}</span>
+                                {% else %}
+                                    <span class="text-muted">—</span>
+                                {% endif %}
+                            </td>
+                            <td class="col-business-owner" data-filter="business_owner">
+                                {% if project.display_business_owner_senior %}
+                                    <span class="owner-senior-name">{{ project.display_business_owner_senior }}</span>
+                                {% else %}
+                                    <span class="text-muted">—</span>
+                                {% endif %}
+                            </td>
+                            <td class="col-actions">
+                                <!-- Actions menu for all users -->
+                                <div class="btn-group">
+                                    <!-- <button type="button" class="btn btn-sm btn-outline-primary dropdown-toggle d-flex align-items-center gap-1"
+                                            data-bs-toggle="dropdown">
+                                        <i class="fas fa-cogs"></i>
+                                    </button> -->
+                                    <button type="button" class="btn-aura-surface dropdown-toggle border-0 no-caret bg-none si-list-actions-btn" data-bs-toggle="dropdown" aria-label="Actions">
+                                        <span class="si-list-menu-icon" aria-hidden="true"></span>
+                                    </button>
+                                    <ul class="dropdown-menu">
+                                        <li>
+                                            <a class="dropdown-item d-flex align-items-center gap-2" href="{% url 'service_detail' project.final_code %}">
+                                                <i class="fas fa-info-circle"></i><span>Service Details</span>
+                                            </a>
+                                        </li>
+                                        <li><hr class="dropdown-divider"></li>
+                                        <li>
+                                            <a class="dropdown-item d-flex align-items-center gap-2" href="{% url 'service_delivery' %}?service_code={{ project.final_code }}">
+                                                <i class="fas fa-truck-loading"></i><span>Service Delivery</span>
+                                            </a>
+                                        </li>
+                                        <li><hr class="dropdown-divider"></li>
+                                        {% if not is_normal_user %}
+                                        <li>
+                                            <a class="dropdown-item d-flex align-items-center gap-2" href="{% url 'edit_basic_info' project.final_code %}">
+                                                <i class="fas fa-edit"></i><span>Service Code</span>
+                                            </a>
+                                        </li>
+                                        {% endif %}
+                                        <li>
+                                            <a class="dropdown-item d-flex align-items-center justify-content-between gap-2" href="{% url 'edit_catalog' project.final_code %}">
+                                                <span class="d-flex align-items-center gap-2">
+                                                    <i class="fas fa-edit"></i><span>Edit Service Info</span>
+                                                </span>
+                                                {% if project.has_owner %}
+                                                    <span class="badge bg-info">{{ project.owners_count|default:0 }}</span>
+                                                {% endif %}
+                                            </a>
+                                        </li>
+                                        {% if not is_normal_user %}
+                                        <li><hr class="dropdown-divider"></li>
+                                        <li>
+                                            <a class="dropdown-item text-danger d-flex align-items-center gap-2 btn-open-delete-modal"
+                                               href="#"
+                                               role="button"
+                                               data-bs-toggle="modal"
+                                               data-bs-target="#deleteServiceModal"
+                                               data-final-code="{{ project.final_code }}"
+                                               data-service-name="{{ project.service.service_name }}"
+                                               data-subservice-name="{{ project.subservice.subservice_name }}"
+                                               data-microservice-name="{% if project.microservice %}{{ project.microservice.microservice_name }}{% else %}Null{% endif %}"
+                                               data-display-name="{% if project|get_service_name %}{{ project|get_service_name }}{% else %}{{ project.final_code }}{% endif %}">
+                                                <i class="fas fa-trash"></i><span>Delete</span>
+                                            </a>
+                                        </li>
+                                        {% endif %}
+                                    </ul>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <!-- Pagination: page 1 always first; 15 rows per page -->
+            {% if page_obj.paginator.num_pages > 1 %}
+            <div class="card-footer">
+                <nav aria-label="Services pagination" lang="en" dir="ltr" class="num-en">
+                    <ul class="pagination justify-content-center mb-0 align-items-center num-en">
+                        {% if page_obj.has_previous %}
+                        <li class="page-item">
+                            <a class="pagination"
+                               href="?page={{ page_obj.previous_page_number }}{{ list_query_suffix }}"
+                               aria-label="Previous page"
+                               title="Previous">&#9664;</a>
+                        </li>
+                        {% else %}
+                        <li class="page-item disabled">
+                            <span class="pagination" aria-hidden="true">&#9664;</span>
+                        </li>
+                        {% endif %}
+
+                        {% for num in pagination_pages %}
+                            {% if num is None %}
+                            <li class="page-item disabled">
+                                <span class="pagination">…</span>
+                            </li>
+                            {% elif page_obj.number == num %}
+                            <li class="page-item active">
+                                <span class="pagination" aria-current="page">{{ num }}</span>
+                            </li>
+                            {% else %}
+                            <li class="page-item">
+                                <a class="pagination"
+                                   href="?page={{ num }}{{ list_query_suffix }}">{{ num }}</a>
+                            </li>
+                            {% endif %}
+                        {% endfor %}
+
+                        {% if page_obj.has_next %}
+                        <li class="page-item">
+                            <a class="pagination"
+                               href="?page={{ page_obj.next_page_number }}{{ list_query_suffix }}"
+                               aria-label="Next page"
+                               title="Next">&#9654;</a>
+                        </li>
+                        {% else %}
+                        <li class="page-item disabled">
+                            <span class="pagination" aria-hidden="true">&#9654;</span>
+                        </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+                <div class="text-center mt-2 mp-list-meta num-en" lang="en" dir="ltr">
+                    <small class="text-muted num-en" lang="en" dir="ltr">
+                        Showing {{ page_obj.start_index }} to {{ page_obj.end_index }} of {{ page_obj.paginator.count }} services
+                        · Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+                    </small>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+        {% else %}
+        <div class="card">
+            <div class="card-body text-center">
+                <i class="fas fa-folder-open fa-3x text-muted mb-3"></i>
+                <h5>No services found</h5>
+                {% if not is_normal_user %}
+                <p class="text-muted">You haven't created any services yet.</p>
+                {% else %}
+                <p class="text-muted">There are currently no services to display.</p>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{% if not is_normal_user %}
+<!-- Delete service confirmation popup -->
+<div class="modal fade" id="deleteServiceModal" tabindex="-1" aria-labelledby="deleteServiceModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="deleteServiceModalLabel">
+                    <i class="fas fa-exclamation-triangle me-2"></i>Confirm Service Deletion
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="post" id="deleteServiceModalForm" action="">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="delete-warn p-3 mb-3">
+                        <strong>Warning:</strong> This action cannot be undone. All information for this service will be permanently deleted.
+                    </div>
+                    <div class="delete-info-card p-3 mb-3">
+                        <div class="small text-muted mb-1">Service Name</div>
+                        <div class="fw-bold" id="deleteModalDisplayName">—</div>
+                        <div class="small text-muted mt-2 mb-1">Primary Service Code</div>
+                        <code class="fs-6" id="deleteModalFinalCode">—</code>
+                        <div class="small text-muted mt-2 mb-1">Service Path</div>
+                        <div class="small" id="deleteModalServicePath">—</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="deleteModalConfirmCode" class="form-label fw-semibold">
+                            To confirm, type the Primary Service Code
+                        </label>
+                        <input type="text"
+                               class="form-control text-center"
+                               id="deleteModalConfirmCode"
+                               name="confirm_code"
+                               placeholder="Type the service code here"
+                               maxlength="40"
+                               autocomplete="off"
+                               required>
+                        <div class="form-text">
+                            Enter exactly <strong id="deleteModalExpectedCodeHint">—</strong>
+                        </div>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="deleteModalFinalConfirm" name="final_confirm" value="yes" required>
+                        <label class="form-check-label" for="deleteModalFinalConfirm">
+                            I understand this service and all related data will be deleted
+                        </label>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 pt-0">
+                    <button type="button" class="btn btn-aura-cancel" data-bs-dismiss="modal">
+                        <i class="fas fa-times me-1"></i>Cancel
+                    </button>
+                    <button type="submit" class="btn btn-aura-delete" id="deleteModalSubmitBtn" disabled>
+                        <i class="fas fa-trash me-1"></i>
+                        <span id="deleteModalSubmitText">Delete Service</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Determine progress bar color by completion tier (red / orange / green)
+function getCompletionColor(percentage) {
+    percentage = Math.max(0, Math.min(100, percentage));
+    if (percentage >= 70) return '#538f89';
+    if (percentage >= 40) return '#f6ba46';
+    return '#dc3545';
+}
+
+$(document).ready(function() {
+    // بررسی وجود jQuery
+    if (typeof jQuery === 'undefined') {
+        console.error('jQuery is not loaded');
+        return;
+    }
+
+    // Delete confirmation popup
+    (function initDeleteServiceModal() {
+        var $modal = $('#deleteServiceModal');
+        if (!$modal.length) return;
+
+        var $form = $('#deleteServiceModalForm');
+        var $codeInput = $('#deleteModalConfirmCode');
+        var $confirmCheck = $('#deleteModalFinalConfirm');
+        var $submitBtn = $('#deleteModalSubmitBtn');
+        var $submitText = $('#deleteModalSubmitText');
+        var expectedCode = '';
+        var deleteUrlTemplate = '{% url "delete_project" final_code="__FINAL_CODE__" %}';
+
+        function refreshDeleteButtonState() {
+            var typed = ($codeInput.val() || '').trim();
+            var matches = typed === expectedCode;
+            var confirmed = $confirmCheck.is(':checked');
+
+            $codeInput.removeClass('is-valid is-invalid');
+            if (typed.length) {
+                $codeInput.addClass(matches ? 'is-valid' : 'is-invalid');
+            }
+
+            if (matches && confirmed) {
+                $submitBtn.prop('disabled', false);
+                $submitText.text('Delete Service');
+            } else {
+                $submitBtn.prop('disabled', true);
+                if (!matches && !confirmed) {
+                    $submitText.text('Code and confirmation required');
+                } else if (!matches) {
+                    $submitText.text('Code does not match');
+                } else {
+                    $submitText.text('Final confirmation required');
+                }
+            }
+        }
+
+        $(document).on('click', '.btn-open-delete-modal', function(e) {
+            e.preventDefault();
+            var $btn = $(this);
+            expectedCode = ($btn.data('final-code') || '').toString();
+            var displayName = ($btn.data('display-name') || expectedCode).toString();
+            var serviceName = ($btn.data('service-name') || '—').toString();
+            var subserviceName = ($btn.data('subservice-name') || '—').toString();
+            var microserviceName = ($btn.data('microservice-name') || 'Default').toString();
+
+            $('#deleteModalDisplayName').text(displayName);
+            $('#deleteModalFinalCode').text(expectedCode);
+            $('#deleteModalExpectedCodeHint').text(expectedCode);
+            $('#deleteModalServicePath').text(serviceName + ' → ' + subserviceName + ' → ' + microserviceName);
+            $form.attr('action', deleteUrlTemplate.replace('__FINAL_CODE__', encodeURIComponent(expectedCode)));
+            $codeInput.val('');
+            $confirmCheck.prop('checked', false);
+            refreshDeleteButtonState();
+            setTimeout(function() { $codeInput.trigger('focus'); }, 300);
+        });
+
+        $codeInput.on('input paste', function() {
+            setTimeout(refreshDeleteButtonState, 0);
+        });
+        $confirmCheck.on('change', refreshDeleteButtonState);
+
+        $form.on('submit', function(e) {
+            var typed = ($codeInput.val() || '').trim();
+            if (typed !== expectedCode || !$confirmCheck.is(':checked')) {
+                e.preventDefault();
+                refreshDeleteButtonState();
+                return false;
+            }
+            $submitBtn.prop('disabled', true);
+            $submitText.html('<i class="fas fa-spinner fa-spin"></i> Deleting...');
+            return true;
+        });
+
+        $modal.on('hidden.bs.modal', function() {
+            expectedCode = '';
+            $codeInput.val('').removeClass('is-valid is-invalid');
+            $confirmCheck.prop('checked', false);
+            $submitBtn.prop('disabled', true);
+            $submitText.text('Delete Service');
+        });
+    })();
+    
+    // Semicircle gauges (Comp % + Security State): fill arc + needle
+    function paintGauge($el) {
+        const percentage = Math.max(0, Math.min(100, parseFloat($el.data('percentage')) || 0));
+        const color = getCompletionColor(percentage);
+        $el[0].style.setProperty('--gauge-color', color);
+        const arc = $el[0].querySelector('.gauge-arc');
+        if (arc) {
+            arc.setAttribute('stroke', color);
+            arc.style.stroke = color;
+            arc.style.strokeDasharray = '100';
+            arc.style.strokeDashoffset = String(100 - percentage);
+        }
+        const needle = $el[0].querySelector('.gauge-needle');
+        if (needle) {
+            needle.setAttribute('transform', 'rotate(' + (percentage * 1.8) + ' 50 50)');
+        }
+    }
+    try {
+        $('.completion-gauge, .security-gauge').each(function() {
+            try { paintGauge($(this)); } catch (e) {
+                console.warn('Error applying gauge:', e);
+            }
+        });
+    } catch (e) {
+        console.error('Error in gauge styling:', e);
+    }
+    
+    let completeCount = 0;
+    let incompleteCount = 0;
+    
+    // محاسبه آمار اولیه
+    function calculateStats() {
+        try {
+            completeCount = 0;
+            incompleteCount = 0;
+            let visibleCount = 0;
+            
+            $('.project-row').each(function() {
+                try {
+                    if (!$(this).hasClass('filtered')) {
+                        visibleCount++;
+                        const hasCatalog = $(this).data('has-catalog') === true || $(this).attr('data-has-catalog') === 'true';
+                        const hasOwner = $(this).data('has-owner') === true || $(this).attr('data-has-owner') === 'true';
+                        
+                        if (hasCatalog && hasOwner) {
+                            completeCount++;
+                        } else {
+                            incompleteCount++;
+                        }
+                    }
+                } catch (e) {
+                    console.warn('Error processing project row:', e);
+                }
+            });
+            
+            const $completeCount = $('#complete-count');
+            const $incompleteCount = $('#incomplete-count');
+            const $filteredCount = $('#filtered-count');
+            
+            if ($completeCount.length) $completeCount.text(String(completeCount));
+            if ($incompleteCount.length) $incompleteCount.text(String(incompleteCount));
+            if ($filteredCount.length) $filteredCount.text(String(visibleCount));
+        } catch (e) {
+            console.error('Error in calculateStats:', e);
+        }
+    }
+    
+    function rowMatchesFilter($row, key, valueLower) {
+        const hasCatalog = $row.data('has-catalog') === true || $row.attr('data-has-catalog') === 'true';
+        const hasOwner = $row.data('has-owner') === true || $row.attr('data-has-owner') === 'true';
+        const $cell = $row.find('td[data-filter="' + key + '"]');
+
+        if (key === 'status') {
+            if (valueLower === 'complete' || valueLower === 'کامل') return hasCatalog && hasOwner;
+            if (valueLower === 'incomplete' || valueLower === 'ناقص') return !hasCatalog || !hasOwner;
+            if (valueLower === 'catalog' || valueLower === 'کاتالوگ') return hasCatalog;
+            if (valueLower === 'owner' || valueLower === 'مالک') return hasOwner;
+            return true;
+        }
+        if (key === 'infra_state') {
+            const state = ($cell.attr('data-infra-state') || $cell.find('.infra-pie').attr('data-state') || '').toLowerCase();
+            return state === valueLower;
+        }
+        if (key === 'security_state') {
+            const issue = ($cell.attr('data-security-issue') || '').toLowerCase();
+            if (valueLower === 'yes' || valueLower === 'no') {
+                return issue === valueLower;
+            }
+            const score = String($cell.attr('data-security') || $cell.text() || '');
+            return score.replace('%', '').indexOf(valueLower.replace('%', '')) !== -1;
+        }
+        if (key === 'owner') {
+            const ownerText = ($cell.text() || '').toLowerCase();
+            return ownerText.indexOf(valueLower) !== -1;
+        }
+        if (key === 'priority') {
+            const p = ($cell.attr('data-priority') || $cell.text() || '').trim().toLowerCase();
+            return p === valueLower || p.indexOf(valueLower) !== -1;
+        }
+        if (key === 'percentage') {
+            const pct = String($cell.attr('data-percentage') || $cell.text() || '');
+            return pct.replace('%', '').indexOf(valueLower.replace('%', '')) !== -1;
+        }
+        if (key === 'primary') {
+            const primaryText = ($cell.find('.primary-path-cell__name').text() || $cell.text() || '').toLowerCase();
+            const subText = String($cell.attr('data-sub') || '').toLowerCase();
+            const microText = String($cell.attr('data-micro') || '').toLowerCase();
+            return primaryText.indexOf(valueLower) !== -1
+                || subText.indexOf(valueLower) !== -1
+                || microText.indexOf(valueLower) !== -1;
+        }
+        const cellTextLower = ($cell.text() || '').toLowerCase();
+        return cellTextLower.indexOf(valueLower) !== -1;
+    }
+
+    // فیلتر کردن جدول
+    function filterTable() {
+        try {
+            let hasFilter = false;
+            
+            $('.project-row').removeClass('filtered highlight');
+            
+            // بررسی فیلترهای ستونی
+            $('.filter-input').each(function() {
+                try {
+                    const raw = $(this).val();
+                    const value = (raw == null) ? '' : String(raw).trim();
+                    if (!value) {
+                        return;
+                    }
+                    hasFilter = true;
+                    const key = $(this).attr('data-filter') || $(this).data('filter');
+                    if (!key) {
+                        return;
+                    }
+                    const valueLower = value.toLowerCase();
+                    $('.project-row').each(function() {
+                        try {
+                            const $row = $(this);
+                            if ($row.hasClass('filtered')) {
+                                return;
+                            }
+                            if (!rowMatchesFilter($row, key, valueLower)) {
+                                $row.addClass('filtered');
+                            }
+                        } catch (e) {
+                            console.warn('Error filtering row:', e);
+                        }
+                    });
+                } catch (e) {
+                    console.warn('Error processing filter input:', e);
+                }
+            });
+
+            // Optional status filter from stats cards
+            if (window.__myProjectsStatusFilter) {
+                hasFilter = true;
+                const st = String(window.__myProjectsStatusFilter).toLowerCase();
+                $('.project-row').each(function() {
+                    const $row = $(this);
+                    if ($row.hasClass('filtered')) return;
+                    if (!rowMatchesFilter($row, 'status', st)) {
+                        $row.addClass('filtered');
+                    }
+                });
+            }
+
+            // globalSearch / Owner are server-side across all pages — do not page-filter here.
+            
+            calculateStats();
+        } catch (e) {
+            console.error('Error in filterTable:', e);
+        }
+    }
+    
+    // رویدادها
+    try {
+        function buildListUrl(mutator) {
+            const url = new URL(window.location.href);
+            url.searchParams.delete('page');
+            if (typeof mutator === 'function') {
+                mutator(url.searchParams);
+            }
+            return url.toString();
+        }
+
+        const SERVER_FILTER_KEYS = ['code', 'service_name', 'primary', 'priority', 'owner', 'security'];
+
+        function collectServerFilters(extra) {
+            const params = {};
+            $('.filter-input.server-filter').each(function() {
+                const key = $(this).attr('data-filter') || $(this).data('filter');
+                if (!key || SERVER_FILTER_KEYS.indexOf(key) === -1) return;
+                const val = String($(this).val() || '').trim();
+                if (val) params[key] = val;
+            });
+            const globalQ = ($('#globalSearch').val() || '').trim();
+            if (globalQ) params.search = globalQ;
+            if (extra && typeof extra === 'object') {
+                Object.keys(extra).forEach(function(k) {
+                    if (extra[k]) params[k] = extra[k];
+                    else delete params[k];
+                });
+            }
+            return params;
+        }
+
+        function applyServerFilters(extra) {
+            try {
+                const collected = collectServerFilters(extra);
+                window.location.href = buildListUrl(function(params) {
+                    ['search', 'owner', 'code', 'service_name', 'primary', 'priority', 'security'].forEach(function(k) {
+                        params.delete(k);
+                    });
+                    Object.keys(collected).forEach(function(k) {
+                        params.set(k, collected[k]);
+                    });
+                });
+            } catch (err) {
+                console.error('Error applying server filters:', err);
+            }
+        }
+
+        // Column filters: server-side across all pages (Enter / change)
+        $('.filter-input.server-filter').on('keydown', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                applyServerFilters();
+            }
+        }).on('change', function() {
+            applyServerFilters();
+        });
+        
+        // جستجوی عمومی: سمت سرور روی کل لیست (همه صفحات)
+        const $globalSearch = $('#globalSearch');
+        const $globalSearchBtn = $('#globalSearchBtn');
+        
+        function performGlobalSearch() {
+            applyServerFilters();
+        }
+        
+        if ($globalSearchBtn.length) {
+            $globalSearchBtn.on('click', function(e) {
+                e.preventDefault();
+                performGlobalSearch();
+            });
+        }
+        
+        if ($globalSearch.length) {
+            // زدن Enter در باکس جستجو هم مثل کلیک روی ذره‌بین عمل می‌کند
+            $globalSearch.on('keydown', function(e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    performGlobalSearch();
+                }
+            });
+        }
+        
+        const $clearFilters = $('#clearFilters');
+        if ($clearFilters.length) {
+            $clearFilters.on('click', function(e) {
+                try {
+                    e.preventDefault();
+                    // پاک کردن فیلترها و reload صفحه
+                    window.location.href = window.location.pathname;
+                } catch (err) {
+                    console.error('Error clearing filters:', err);
+                }
+            });
+        }
+        
+        // Stats cards: filter by catalog/owner completeness (legacy status semantics)
+        $('.stat-card').on('click', function(e) {
+            try {
+                const filter = $(this).data('filter');
+                $('.stat-card').removeClass('active');
+                $(this).addClass('active');
+                $('.filter-input').val('');
+                if (filter === 'complete' || filter === 'incomplete') {
+                    // Apply via a temporary status-like pass in filterTable
+                    window.__myProjectsStatusFilter = filter;
+                } else {
+                    window.__myProjectsStatusFilter = '';
+                }
+                filterTable();
+            } catch (err) {
+                console.error('Error on stat card click:', err);
+            }
+        }).on('keydown', function(e) {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                $(this).trigger('click');
+            }
+        });
+    } catch (e) {
+        console.error('Error setting up event handlers:', e);
+    }
+    
+    // محاسبه آمار اولیه
+    try {
+        calculateStats();
+    } catch (e) {
+        console.error('Error in initial stats calculation:', e);
+    }
+    
+    // بررسی وجود ردیف‌ها
+    try {
+        if ($('.project-row').length === 0) {
+            console.info('No project rows found in table');
+        }
+    } catch (e) {
+        console.warn('Error checking project rows:', e);
+    }
+});
+
+// تعریف URL base برای dashboard
+const dashboardBaseUrl = '{% url "dashboard" %}';
+
+// تابع helper برای ساخت URL داشبورد
+function getDashboardUrl(serviceCode) {
+    try {
+        if (!serviceCode || typeof serviceCode !== 'string') {
+            return dashboardBaseUrl || '/';
+        }
+        // استفاده از encodeURIComponent برای کاراکترهای خاص
+        const encodedCode = encodeURIComponent(serviceCode);
+        // ساخت URL: حذف trailing slash از base (اگر وجود دارد) و اضافه کردن service_code
+        const baseUrl = dashboardBaseUrl && dashboardBaseUrl.endsWith('/') ? dashboardBaseUrl.slice(0, -1) : (dashboardBaseUrl || '');
+        return baseUrl + '/' + encodedCode + '/';
+    } catch (e) {
+        console.error('Error in getDashboardUrl:', e);
+        return dashboardBaseUrl || '/';
+    }
+}
+
+// تابع مشاهده داشبورد
+function viewDashboard(serviceCode) {
+    try {
+        if (serviceCode && typeof serviceCode === 'string') {
+            const url = getDashboardUrl(serviceCode);
+            if (url && url !== '/') {
+                window.location.href = url;
+            } else {
+                console.error('Invalid dashboard URL generated');
+            }
+        } else {
+            console.warn('Invalid serviceCode provided to viewDashboard');
+        }
+    } catch (e) {
+        console.error('Error in viewDashboard:', e);
+    }
+}
+// for action dropdown
+document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('[data-bs-toggle="dropdown"]').forEach(function (toggleEl) {
+        new bootstrap.Dropdown(toggleEl, {
+            popperConfig: function (defaultConfig) {
+                return Object.assign({}, defaultConfig, { strategy: 'fixed' });
+            }
+        });
+    });
+});
+
+// Manually enforce: clicking outside any dropdown closes all of them,
+// and opening one dropdown closes any others already open
+document.addEventListener('shown.bs.dropdown', function (e) {
+    var openGroup = e.target.closest('.btn-group') || e.target.parentElement;
+    document.querySelectorAll('[data-bs-toggle="dropdown"]').forEach(function (toggle) {
+        var group = toggle.closest('.btn-group') || toggle.parentElement;
+        if (group !== openGroup) {
+            var inst = bootstrap.Dropdown.getInstance(toggle);
+            if (inst) inst.hide();
+        }
+    });
+});
+
+document.addEventListener('click', function (e) {
+    if (!e.target.closest('.dropdown-menu') && !e.target.closest('[data-bs-toggle="dropdown"]')) {
+        document.querySelectorAll('[data-bs-toggle="dropdown"]').forEach(function (toggle) {
+            var inst = bootstrap.Dropdown.getInstance(toggle);
+            if (inst) inst.hide();
+        });
+    }
+});
+
+</script>
+{% endblock %}

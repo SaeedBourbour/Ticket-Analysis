@@ -1,0 +1,28 @@
+{# ISM Operation — compose panel for logging actions #}
+{% if subtab.ism_compose_fields %}
+<section class="ta-action-compose-panel" id="taActionComposePanel" aria-label="Log ISM action">
+    <header class="ta-action-compose-panel__head">
+        <i class="fas fa-bolt" aria-hidden="true"></i>
+        <div>
+            <h5>Log ISM action</h5>
+            <p>Choose ISM Action, describe it, set time and actioner, then add to the history list.</p>
+        </div>
+    </header>
+    <div class="ta-action-compose-panel__body">
+        {% for fld in subtab.ism_compose_fields %}
+        <div class="ta-action-compose-panel__field ta-action-compose-panel__field--{{ fld.key|cut:'ism_' }}">
+            {% include 'services/includes/ticket_analysis_field.html' %}
+        </div>
+        {% endfor %}
+    </div>
+    <footer class="ta-action-compose-bar">
+        <p class="ta-action-compose-bar__hint">
+            <i class="fas fa-info-circle me-1" aria-hidden="true"></i>
+            Adds to <strong>ISM operation history</strong> below — ticket is not saved until you click <strong>Save analysis</strong>.
+        </p>
+        <button type="button" class="btn btn-success btn-sm" id="taBtnAddActionEntry">
+            <i class="fas fa-plus me-1" aria-hidden="true"></i>Add to list
+        </button>
+    </footer>
+</section>
+{% endif %}

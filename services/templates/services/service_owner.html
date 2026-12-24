@@ -1,0 +1,877 @@
+{% extends 'services/base.html' %}
+{% load static %}
+{% load dict_filters %}
+
+{% block title %}مدیریت مالکان سرویس{% endblock %}
+
+{% block extra_css %}
+<!-- Select2 CSS -->
+<link href="{% static 'services/css/select2.min.css' %}" rel="stylesheet" />
+<link href="{% static 'services/css/select2-bootstrap-5-theme.min.css' %}" rel="stylesheet" />
+<style>
+/* استایل Select2 برای RTL */
+.select2-container {
+    direction: rtl;
+    text-align: right;
+}
+
+/* استایل Select2 در input-group */
+.input-group .select2-container {
+    flex: 1 1 auto;
+    width: 1% !important;
+    position: relative;
+    min-width: 0;
+}
+
+.input-group .select2-container--default .select2-selection--single {
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+    border-left: none;
+    height: 38px;
+}
+
+.input-group .select2-container--default .select2-selection--single .select2-selection__rendered {
+    line-height: 38px;
+    padding-right: 12px;
+    padding-left: 20px;
+}
+
+.input-group .select2-container--default .select2-selection--single .select2-selection__arrow {
+    height: 36px;
+    left: 8px;
+    right: auto;
+}
+
+.select2-container--default .select2-selection--single {
+    height: 38px;
+    border: 1px solid #ced4da;
+    border-radius: 6px;
+}
+
+.select2-container--default .select2-selection--single .select2-selection__rendered {
+    line-height: 38px;
+    padding-right: 12px;
+    padding-left: 20px;
+    color: #212529;
+}
+
+.select2-container--default .select2-selection--single .select2-selection__arrow {
+    left: 8px;
+    right: auto;
+    height: 36px;
+}
+
+.select2-container--default.select2-container--focus .select2-selection--single {
+    border-color: #313647;
+    box-shadow: 0 0 0 0.2rem rgba(49, 54, 71, 0.15);
+}
+
+.select2-dropdown {
+    direction: rtl;
+    text-align: right;
+    border: 1px solid #ced4da;
+    border-radius: 6px;
+}
+
+.select2-search--dropdown {
+    display: block !important;
+}
+
+.select2-search--dropdown .select2-search__field {
+    direction: rtl;
+    text-align: right;
+    padding: 8px 12px;
+    border: 1px solid #ced4da;
+    border-radius: 4px;
+    width: 100% !important;
+}
+
+.select2-results__option {
+    padding: 8px 12px;
+    text-align: right;
+}
+
+.select2-results__option--highlighted {
+    background-color: #313647;
+    color: white;
+}
+
+/* استایل برای حالت خطا در Select2 */
+.select2-container.is-invalid .select2-selection--single {
+    border-color: #dc3545;
+}
+
+.select2-container.is-invalid .select2-selection--single:focus {
+    border-color: #dc3545;
+    box-shadow: 0 0 0 0.2rem rgba(220, 53, 69, 0.25);
+}
+
+/* استایل‌های UX برای تغییر رنگ فونت هنگام تایپ */
+.form-control,
+.form-select {
+    transition: color 0.3s ease, border-color 0.3s ease, background-color 0.3s ease;
+}
+
+/* حالت عادی - رنگ فونت پیش‌فرض */
+.form-control,
+.form-select {
+    color: #212529;
+}
+
+/* حالت focus - تغییر رنگ فونت به #313647 */
+.form-control:focus,
+.form-select:focus {
+    color: #313647 !important;
+    border-color: #313647 !important;
+    background-color: #f5f5f5 !important;
+    box-shadow: 0 0 0 0.2rem rgba(49, 54, 71, 0.15) !important;
+}
+
+/* حالت typing - وقتی فیلد دارای مقدار است */
+.form-control:not(:placeholder-shown),
+.form-control[value]:not([value=""]),
+.form-control:not([value=""]) {
+    color: #313647;
+    font-weight: 500;
+}
+
+/* ترکیب focus و typing - بهترین تجربه کاربری */
+.form-control:focus:not(:placeholder-shown),
+.form-control:focus[value]:not([value=""]),
+.form-control:focus:not([value=""]) {
+    color: #313647 !important;
+    font-weight: 600;
+}
+
+/* برای textarea */
+textarea.form-control:focus {
+    color: #313647 !important;
+    border-color: #313647 !important;
+    background-color: #f5f5f5 !important;
+}
+
+textarea.form-control:not(:placeholder-shown) {
+    color: #313647;
+    font-weight: 500;
+}
+
+textarea.form-control:focus:not(:placeholder-shown) {
+    color: #313647 !important;
+    font-weight: 600;
+}
+
+/* برای select */
+.form-select:focus {
+    color: #313647 !important;
+    border-color: #313647 !important;
+    background-color: #f5f5f5 !important;
+}
+
+.form-select:not([value=""]):not([value="-- انتخاب کنید --"]) {
+    color: #313647;
+    font-weight: 500;
+}
+
+.form-select:focus:not([value=""]):not([value="-- انتخاب کنید --"]) {
+    color: #313647 !important;
+    font-weight: 600;
+}
+
+/* کلاس has-value برای فیلدهایی که مقدار دارند */
+.form-control.has-value,
+.form-select.has-value {
+    color: #313647;
+    font-weight: 500;
+}
+
+.form-control:focus.has-value,
+.form-select:focus.has-value {
+    color: #313647 !important;
+    font-weight: 600;
+}
+
+/* انیمیشن smooth برای تغییر رنگ */
+@keyframes textColorChange {
+    from {
+        color: #212529;
+    }
+    to {
+        color: #313647;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <!-- نمایش اطلاعات سرویس -->
+        <div class="alert alert-info">
+            <div class="row">
+                <div class="col-md-8">
+                    <h5><i class="fas fa-users-cog me-2"></i>مدیریت مالکان سرویس</h5>
+                    <p class="mb-0">
+                        <strong>Primary Service Code:</strong> <span class="badge bg-dark fs-6">{{ code_proj.final_code }}</span>{% if code_proj|get_service_name %} - <strong>نام سرویس:</strong> <span class="badge bg-info">{{ code_proj|get_service_name }}</span>{% endif %}<br>
+                        <strong>مسیر:</strong> {{ code_proj.service.service_name }} → 
+                        {{ code_proj.subservice.subservice_name }} → 
+                        {% if code_proj.microservice %}{{ code_proj.microservice.microservice_name }}{% else %}پیش‌فرض{% endif %}
+                    </p>
+                </div>
+                <div class="col-md-4 text-end">
+                    <i class="fas fa-user-friends fa-3x text-info"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- فرم اضافه کردن مالک جدید -->
+        <div class="card mb-4">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">
+                    <i class="fas fa-user-plus me-2"></i>افزودن مالک جدید
+                </h5>
+            </div>
+            <div class="card-body">
+                <form method="post" action="{% url 'save_service_owner' %}" id="ownerForm">
+                    {% csrf_token %}
+                    <input type="hidden" name="service_code" value="{{ code_proj.final_code }}" id="service_code">
+
+                    <div class="row">
+                        <!-- Owner Name -->
+                        <div class="col-md-6 mb-3">
+                            <label for="owner_name" class="form-label">
+                                <i class="fas fa-user me-1 text-primary"></i>
+                                Owner Name
+                            </label>
+                            <input type="text" class="form-control" id="owner_name" name="owner_name" 
+                                   placeholder="مثال: احمد احمدی">
+                        </div>
+
+                        <!-- Owner Type -->
+                        <div class="col-md-6 mb-3">
+                            <label for="owner_type" class="form-label">
+                                <i class="fas fa-briefcase me-1 text-warning"></i>
+                                Owner Type
+                            </label>
+                            <div class="input-group">
+                                <select class="form-select" id="owner_type" name="owner_type">
+                                    <option value="">-- انتخاب کنید --</option>
+                                    {% if owner_types %}
+                                        {% for owner_type in owner_types %}
+                                        <option value="{{ owner_type.owner_type_id }}">{{ owner_type.owner_type_name }}</option>
+                                        {% endfor %}
+                                    {% else %}
+                                        <!-- Fallback values if owner_types is empty -->
+                                        <option value="Bussiness Owner">Bussiness Owner</option>
+                                        <option value="Service Owner">Service Owner</option>
+                                        <option value="Security Owner">Security Owner</option>
+                                    {% endif %}
+                                </select>
+                                {% if user.is_superuser or user.is_staff %}
+                                <button class="btn btn-outline-success" type="button" data-bs-toggle="modal" data-bs-target="#addOwnerTypeModal">
+                                    <i class="fas fa-plus"></i>
+                                </button>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <!-- Email -->
+                        <div class="col-md-6 mb-3">
+                            <label for="email" class="form-label">
+                                <i class="fas fa-envelope me-1 text-info"></i>
+                                Email
+                            </label>
+                            <input type="email" class="form-control" id="email" name="email" 
+                                   placeholder="example@company.com">
+                        </div>
+
+                        <!-- Cell Phone -->
+                        <div class="col-md-6 mb-3">
+                            <label for="cell_phone" class="form-label">
+                                <i class="fas fa-mobile-alt me-1 text-success"></i>
+                                Cell Phone
+                            </label>
+                            <input type="tel" class="form-control" id="cell_phone" name="cell_phone" 
+                                   placeholder="09121234567" maxlength="11">
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <!-- Location, Address -->
+                        <div class="col-md-6 mb-3">
+                            <label for="location_address" class="form-label">
+                                <i class="fas fa-map-marker-alt me-1 text-danger"></i>
+                                Location, Address
+                            </label>
+                            <input type="text" class="form-control" id="location_address" name="location_address" 
+                                   placeholder="ساختمان مرکزی، طبقه 3، اتاق 305">
+                        </div>
+
+                        <!-- Department -->
+                        <div class="col-md-6 mb-3">
+                            <label for="department" class="form-label">
+                                <i class="fas fa-building me-1 text-secondary"></i>
+                                Department
+                            </label>
+                            <div class="input-group">
+                                <select class="form-select" id="department" name="department">
+                                    <option value="">-- انتخاب کنید --</option>
+                                    {% for dept in departments %}
+                                    <option value="{{ dept.department_id }}">{{ dept.department_name }}</option>
+                                    {% endfor %}
+                                </select>
+                                {% if user.is_superuser or user.is_staff %}
+                                <button class="btn btn-outline-success" type="button" data-bs-toggle="modal" data-bs-target="#addDepartmentModal">
+                                    <i class="fas fa-plus"></i>
+                                </button>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- توضیحات -->
+                    <div class="mb-3">
+                        <label for="description" class="form-label">
+                            <i class="fas fa-align-left me-1 text-primary"></i>
+                            توضیحات تکمیلی
+                        </label>
+                        <textarea class="form-control" id="description" name="description" 
+                                  rows="2" placeholder="مسئولیت‌ها، ساعات کاری، یا سایر اطلاعات..."></textarea>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <button type="submit" class="btn btn-success w-100" id="submitBtn">
+                                <i class="fas fa-user-plus me-2"></i>افزودن مالک
+                            </button>
+                        </div>
+                        <div class="col-md-6">
+                            <button type="button" class="btn btn-outline-secondary w-100" onclick="clearForm()">
+                                <i class="fas fa-eraser me-2"></i>پاک کردن فرم
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- لیست مالکان موجود -->
+        {% if existing_owners %}
+        <div class="card">
+            <div class="card-header bg-info text-white d-flex justify-content-between align-items-center">
+                <h6 class="mb-0">
+                    <i class="fas fa-users me-2"></i>مالکان فعلی سرویس ({{ existing_owners.count }} نفر)
+                </h6>
+                <span class="badge bg-light text-dark">{{ code_proj.final_code }}</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>نام مالک</th>
+                            <th>نوع مالک</th>
+                            <th>ایمیل</th>
+                            <th>تلفن</th>
+                            <th>بخش</th>
+                            <th>تاریخ ثبت</th>
+                            <th>عملیات</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for owner in existing_owners %}
+                        <tr>
+                            <td>
+                                <strong>{{ owner.owner_name|default:"--" }}</strong>
+                                {% if owner.location_address %}
+                                    <br><small class="text-muted">📍 {{ owner.location_address }}</small>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if owner.owner_type %}
+                                    <span class="badge bg-primary">{{ owner.owner_type.owner_type_name }}</span>
+                                {% else %}
+                                    <span class="text-muted">--</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if owner.email %}
+                                    <a href="mailto:{{ owner.email }}">{{ owner.email }}</a>
+                                {% else %}
+                                    <span class="text-muted">--</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if owner.cell_phone %}
+                                    <a href="tel:{{ owner.cell_phone }}">{{ owner.cell_phone }}</a>
+                                {% else %}
+                                    <span class="text-muted">--</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if owner.department %}
+                                    <small>{{ owner.department.department_name }}</small>
+                                {% else %}
+                                    <span class="text-muted">--</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <small>{{ owner.created_at|date:"Y/m/d H:i" }}</small>
+                                {% if owner.description %}
+                                    <br><i class="fas fa-comment text-info" title="{{ owner.description }}"></i>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="btn-group btn-group-sm">
+                                    <a href="{% url 'edit_service_owner' owner.owner_id %}" class="btn btn-outline-primary" title="ویرایش">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
+                                    <button type="button" class="btn btn-outline-danger delete-owner-btn" 
+                                            data-owner-id="{{ owner.owner_id }}" 
+                                            data-owner-name="{{ owner.owner_name|default:owner.email }}" 
+                                            title="حذف">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- دکمه‌های عملیات -->
+        <div class="row mt-4">
+            <div class="col-md-4">
+                <a href="{% url 'finish_owner_management' %}{% if request.GET.from == 'edit' %}?from=edit{% endif %}" class="btn btn-success btn-lg w-100">
+                    <i class="fas fa-save me-2"></i>
+                    {% if request.GET.from == 'edit' %}
+                        ثبت تغییرات مالکان
+                    {% else %}ثبت مالکان سرویس
+                    {% endif %}
+                </a>
+            </div>
+            <div class="col-md-4">
+                <a href="{% url 'back_to_project_management' %}" class="btn btn-info btn-lg w-100">
+                    <i class="fas fa-arrow-left me-2"></i>بازگشت به مدیریت پروژه
+                </a>
+            </div>
+            <div class="col-md-4">
+                <a href="{% url 'my_projects' %}" class="btn btn-secondary btn-lg w-100">
+                    <i class="fas fa-list me-2"></i>لیست پروژه‌ها
+                </a>
+            </div>
+        </div>
+
+        {% else %}
+        <div class="card">
+            <div class="card-body text-center">
+                <i class="fas fa-user-slash fa-3x text-muted mb-3"></i>
+                <h5>هنوز مالکی تعریف نشده</h5>
+                <p class="text-muted">فرم بالا را پر کنید تا اولین مالک Primary Service را اضافه کنید.</p>
+            </div>
+        </div><div class="row mt-4">
+            <div class="col-md-6mx-auto">
+                <div class="alert alert-warning text-center">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    <strong>توجه:</strong> هنوز مالکی برای این سرویس تعریف نشده است. لطفاً حداقل یک مالک اضافه کنید.
+                </div>
+            </div>
+        </div>
+        
+        {% endif %}
+
+        <!-- راهنمایی -->
+        <div class="row mt-3">
+            <div class="col-12">
+                <div class="alert alert-info">
+                    <div class="row">
+                        <div class="col-md-8">
+                            <h6><i class="fas fa-lightbulb me-2"></i>راهنمایی:</h6>
+                            <ul class="mb-0 small">
+                                <li>می‌توانید چندین مالک برای هر سرویس تعریف کنید</li>
+                                <li>حداقل نام مالک یا ایمیل ضروری است</li>
+                                <li>امکان ویرایش و حذف مالکان در آینده وجود دارد</li>
+                                <li>از طریق "پروژه‌های من" می‌توانید هر زمان بازگردید</li>
+                            </ul>
+                        </div>
+                        <div class="col-md-4 text-center">
+                            <i class="fas fa-users fa-3x text-info opacity-50"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal های افزودن گزینه‌های جدید -->
+<!-- Modal نوع مالک -->
+<div class="modal fade" id="addOwnerTypeModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-plus me-2"></i>افزودن نوع مالک جدید</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addOwnerTypeForm">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label">نوع مالک</label>
+                        <input type="text" class="form-control" name="name" required placeholder="مثال: Technical Owner">
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">انصراف</button>
+                <button type="button" class="btn btn-success" onclick="addOwnerType()">
+                    <i class="fas fa-plus me-1"></i>افزودن
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal بخش سازمانی -->
+<div class="modal fade" id="addDepartmentModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-plus me-2"></i>افزودن بخش جدید</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addDepartmentForm">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label">نام بخش</label>
+                        <input type="text" class="form-control" name="name" required placeholder="مثال: بخش امنیت اطلاعات">
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">انصراف</button>
+                <button type="button" class="btn btn-success" onclick="addDepartment()">
+                    <i class="fas fa-plus me-1"></i>افزودن
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<!-- Select2 JS -->
+<script src="{% static 'services/js/select2.min.js' %}"></script>
+<script>
+$(document).ready(function() {
+    
+    // =================== Initialize Select2 for all ComboBoxes ===================
+    $('#owner_type, #department').select2({
+        theme: 'bootstrap-5',
+        language: {
+            noResults: function() {
+                return "نتیجه‌ای یافت نشد";
+            },
+            searching: function() {
+                return "در حال جستجو...";
+            },
+            inputTooShort: function() {
+                return "حداقل یک کاراکتر وارد کنید";
+            },
+            inputTooLong: function() {
+                return "متن وارد شده خیلی طولانی است";
+            }
+        },
+        placeholder: "-- انتخاب کنید --",
+        allowClear: false,
+        dir: "rtl",
+        width: '100%',
+        minimumResultsForSearch: 0,
+        minimumInputLength: 0,
+        matcher: function(params, data) {
+            // جستجوی فارسی و انگلیسی
+            if ($.trim(params.term) === '') {
+                return data;
+            }
+            var term = $.trim(params.term).toLowerCase();
+            var text = data.text.toLowerCase();
+            // جستجو در متن
+            if (text.indexOf(term) > -1) {
+                return data;
+            }
+            // جستجو در value
+            if (data.id && data.id.toString().toLowerCase().indexOf(term) > -1) {
+                return data;
+            }
+            return null;
+        }
+    });
+    
+    // فرمت تلفن همراه
+    $('#cell_phone').on('input', function() {
+        let value = this.value.replace(/[^\d]/g, '');
+        if (value.length > 11) value = value.slice(0, 11);
+        if (value.length > 0 && !value.startsWith('09')) {
+            if (value.startsWith('9')) value = '0' + value;
+        }
+        this.value = value;
+    });
+    
+    // اعتبارسنجی و ارسال فرم به صورت AJAX
+    $('#ownerForm').on('submit', function(e) {
+        e.preventDefault();
+        
+        const ownerName = $('#owner_name').val().trim();
+        const email = $('#email').val().trim();
+        if (!ownerName && !email) {
+            showToast('error', 'لطفاً حداقل نام مالک یا ایمیل را وارد کنید.');
+            return false;
+        }
+        
+        // Loading state
+        const submitBtn = $('#submitBtn');
+        submitBtn.prop('disabled', true)
+            .html('<i class="fas fa-spinner fa-spin me-2"></i>در حال افزودن...');
+        
+        // ارسال به صورت AJAX
+        const formData = new FormData(this);
+        
+        // دیباگ: بررسی مقدار owner_type
+        const ownerTypeValue = $('#owner_type').val();
+        console.log('Owner Type Value:', ownerTypeValue, 'Type:', typeof ownerTypeValue);
+        
+        // اطمینان از اینکه owner_type در formData است
+        if (ownerTypeValue) {
+            formData.set('owner_type', ownerTypeValue);
+        }
+        
+        // اطمینان از وجود service_code در formData
+        let serviceCode = $('#service_code').val();
+        if (!serviceCode) {
+            // اگر service_code در hidden field نبود، از template بگیر
+            serviceCode = '{{ code_proj.final_code }}';
+            if (serviceCode) {
+                formData.append('service_code', serviceCode);
+            }
+        }
+        
+        // اطمینان از وجود CSRF token
+        let csrfToken = $('[name=csrfmiddlewaretoken]').val();
+        if (!csrfToken) {
+            // اگر CSRF token در form نبود، از cookie بگیر
+            csrfToken = getCookie('csrftoken');
+        }
+        if (csrfToken) {
+            formData.append('csrfmiddlewaretoken', csrfToken);
+        }
+        
+        
+        $.ajax({
+            url: '{% url "add_owner_ajax" %}',
+            type: 'POST',
+            data: formData,
+            processData: false,
+            contentType: false,
+            beforeSend: function(xhr, settings) {
+                // اضافه کردن CSRF token به header
+                if (csrfToken) {
+                    xhr.setRequestHeader('X-CSRFToken', csrfToken);
+                }
+            },
+            success: function(response) {
+                if (response.success) {
+                    showToast('success', response.message || 'مالک با موفقیت اضافه شد');
+                    // بعد از افزودن مالک، به صفحه success redirect کن
+                    setTimeout(function() {
+                        window.location.href = '{% url "success_page" %}';
+                    }, 1500);
+                } else {
+                    showToast('error', response.message || 'خطا در افزودن مالک');
+                    submitBtn.prop('disabled', false)
+                        .html('<i class="fas fa-user-plus me-2"></i>افزودن مالک');
+                }
+            },
+            error: function(xhr, status, error) {
+                
+                let errorMessage = 'خطا در ارتباط با سرور';
+                
+                // بررسی خطاهای خاص
+                if (xhr.status === 403) {
+                    errorMessage = 'دسترسی غیرمجاز. لطفاً صفحه را رفرش کنید و دوباره تلاش کنید.';
+                } else if (xhr.status === 404) {
+                    errorMessage = 'آدرس درخواست یافت نشد. لطفاً صفحه را رفرش کنید.';
+                } else if (xhr.status === 429) {
+                    errorMessage = 'تعداد درخواست‌های شما بیش از حد مجاز است. لطفاً کمی صبر کنید.';
+                } else if (xhr.status === 500) {
+                    errorMessage = 'خطای سرور. لطفاً با مدیر سیستم تماس بگیرید.';
+                } else {
+                    try {
+                        const response = JSON.parse(xhr.responseText);
+                        if (response.message) {
+                            errorMessage = response.message;
+                        } else if (response.error) {
+                            errorMessage = response.error;
+                        }
+                    } catch (e) {
+                        // استفاده از پیام پیش‌فرض
+                    }
+                }
+                
+                showToast('error', errorMessage);
+                submitBtn.prop('disabled', false)
+                    .html('<i class="fas fa-user-plus me-2"></i>افزودن مالک');
+            }
+        });
+        
+        return false;
+    });
+});
+
+// پاک کردن فرم
+function clearForm() {
+    $('#ownerForm')[0].reset();
+    $('.form-control, .form-select').removeClass('is-invalid is-valid');
+}
+
+// حذف مالک
+function deleteOwner(ownerId, ownerName) {
+    if (confirm(`آیا از حذف مالک "${ownerName}" اطمینان دارید؟`)) {
+        $.ajax({
+            url: `/services/owner/delete/${ownerId}/`,
+            type: 'POST',
+            data: {
+                'confirm': 'delete',
+                'csrfmiddlewaretoken': $('[name=csrfmiddlewaretoken]').val()
+            },
+            success: function(response) {
+                if (response.success) {
+                    showToast('success', 'مالک با موفقیت حذف شد');
+                    location.reload();
+                }
+            },
+            error: function() {
+                showToast('error', 'خطا در حذف مالک');
+            }
+        });
+    }
+}
+
+// افزودن نوع مالک
+function addOwnerType() {
+    const formData = $('#addOwnerTypeForm').serialize();
+    
+    $.ajax({
+        url: '{% url "add_owner_type" %}',
+        type: 'POST',
+        data: formData,
+        success: function(response) {
+            if (response.success) {
+                // پشتیبانی از هر دو فرمت: item.id یا owner_type_id
+                const id = response.item ? response.item.id : response.owner_type_id;
+                const name = response.item ? response.item.name : response.owner_type_name;
+                
+                $('#owner_type').append(
+                    `<option value="${id}" selected>${name}</option>`
+                );
+                // به‌روزرسانی Select2
+                $('#owner_type').trigger('change');
+                $('#addOwnerTypeModal').modal('hide');
+                $('#addOwnerTypeForm')[0].reset();
+                showToast('success', response.message || 'نوع مالک جدید افزوده شد');
+            } else {
+                showToast('error', response.message || response.error || 'خطا در افزودن نوع مالک');
+            }
+        },
+        error: function(xhr, status, error) {
+            showToast('error', 'خطا در ارتباط با سرور');
+        }
+    });
+}
+
+// افزودن بخش
+function addDepartment() {
+    const formData = $('#addDepartmentForm').serialize();
+    
+    
+    $.ajax({
+        url: '{% url "add_department" %}',
+        type: 'POST',
+        data: formData,
+        success: function(response) {
+            if (response.success) {
+                // پشتیبانی از هر دو فرمت: item.id یا department_id
+                const id = response.item ? response.item.id : response.department_id;
+                const name = response.item ? response.item.name : response.department_name;
+                
+                
+                // بررسی وجود option با همین value
+                if ($('#department option[value="' + id + '"]').length === 0) {
+                    $('#department').append(
+                        `<option value="${id}" selected>${name}</option>`
+                    );
+                } else {
+                    $('#department option[value="' + id + '"]').prop('selected', true);
+                }
+                
+                // به‌روزرسانی Select2
+                $('#department').trigger('change');
+                $('#addDepartmentModal').modal('hide');
+                $('#addDepartmentForm')[0].reset();
+                showToast('success', response.message || 'بخش جدید افزوده شد');
+            } else {
+                showToast('error', response.message || response.error || 'خطا در افزودن بخش');
+            }
+        },
+        error: function(xhr, status, error) {
+            let errorMessage = 'خطا در ارتباط با سرور';
+            try {
+                const response = JSON.parse(xhr.responseText);
+                if (response.message) {
+                    errorMessage = response.message;
+                } else if (response.error) {
+                    errorMessage = response.error;
+                }
+            } catch (e) {
+            }
+            showToast('error', errorMessage);
+        }
+    });
+}
+
+// تابع برای دریافت cookie
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+// Toast notification
+function showToast(type, message) {
+    const alertClass = type === 'success' ? 'alert-success' : 'alert-danger';
+    const icon = type === 'success' ? 'check-circle' : 'exclamation-triangle';
+    
+    const toast = $(`
+        <div class="alert ${alertClass} alert-dismissible fade show position-fixed"
+             style="top: 20px; right: 20px; z-index: 9999; min-width: 300px;"><i class="fas fa-${icon} me-2"></i>${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    `);
+    
+    $('body').append(toast);
+    setTimeout(() => { toast.alert('close'); }, 4000);
+}
+</script>
+{% endblock %}

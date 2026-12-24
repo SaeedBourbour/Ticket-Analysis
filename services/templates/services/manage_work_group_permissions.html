@@ -1,0 +1,889 @@
+{% extends 'services/base.html' %}
+{% load dict_filters %}
+
+{% block title %}مدیریت دسترسی‌های گروه کاری - {{ work_group.group_name }}{% endblock %}
+
+{% block extra_css %}
+<style>
+/* This page needs horizontal room for permission tables (base sets overflow-x:hidden) */
+.wg-perm-page {
+    overflow-x: auto;
+    max-width: 100%;
+}
+.wg-perm-page .wg-perm-table {
+    table-layout: fixed;
+    width: 100%;
+    min-width: 720px;
+    margin-bottom: 0;
+}
+.wg-perm-page .wg-perm-table th,
+.wg-perm-page .wg-perm-table td {
+    vertical-align: middle;
+}
+.wg-perm-page .wg-perm-table .col-name { width: 18%; }
+.wg-perm-page .wg-perm-table .col-label { width: 46%; }
+.wg-perm-page .wg-perm-table .col-perm {
+    width: 18%;
+    text-align: center;
+    white-space: nowrap;
+}
+.wg-perm-page .wg-perm-table code {
+    font-size: 0.78rem;
+    color: #9f1239;
+    word-break: break-all;
+}
+.wg-perm-page .wg-perm-table .field-label {
+    color: #0f172a;
+    font-weight: 600;
+    line-height: 1.45;
+}
+.wg-perm-page .wg-switch {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    min-height: 1.5rem;
+}
+.wg-perm-page .wg-switch .form-check-input {
+    margin: 0;
+    float: none;
+    cursor: pointer;
+}
+.wg-perm-page .wg-switch-label {
+    display: block;
+    font-size: 0.75rem;
+    color: #64748b;
+    margin-bottom: 0.25rem;
+    font-weight: 600;
+}
+.wg-perm-page .wg-na {
+    color: #94a3b8;
+    font-size: 0.85rem;
+}
+.wg-perm-page .wg-tree-note {
+    background: #fff7ed;
+    border: 1px solid #fdba74;
+    color: #9a3412;
+    border-radius: 0.5rem;
+    padding: 0.65rem 0.85rem;
+    font-size: 0.9rem;
+}
+.wg-perm-page .page-perm-table {
+    table-layout: fixed;
+    width: 100%;
+}
+.wg-perm-page .page-perm-table .col-page { width: 42%; }
+.wg-perm-page .page-perm-table .col-nav { width: 14%; text-align: center; }
+.wg-perm-page .page-perm-table .col-status { width: 18%; text-align: center; }
+.wg-perm-page .page-perm-table .col-toggle { width: 26%; text-align: center; }
+.wg-perm-page .wg-vis-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    justify-content: center;
+}
+.wg-perm-page .wg-vis-label {
+    font-size: 0.82rem;
+    font-weight: 700;
+    min-width: 5.5rem;
+}
+.wg-perm-page .wg-vis-label.is-on { color: #15803d; }
+.wg-perm-page .wg-vis-label.is-off { color: #b91c1c; }
+.wg-perm-page .wg-nav-hint {
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    color: #1e3a8a;
+    border-radius: 0.5rem;
+    padding: 0.7rem 0.9rem;
+    font-size: 0.9rem;
+    margin-bottom: 1rem;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+{% csrf_token %}
+<div class="row wg-perm-page">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+            <h2 class="mb-0"><i class="fas fa-key me-2"></i>مدیریت دسترسی‌های گروه کاری: {{ work_group.group_name }}</h2>
+            <a href="{% url 'manage_work_groups' %}" class="btn btn-secondary">
+                <i class="fas fa-arrow-right me-2"></i>بازگشت به لیست گروه‌ها
+            </a>
+        </div>
+        
+        <!-- مشاهده / عدم مشاهده صفحات Navbar -->
+        <div class="card mb-4">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="fas fa-eye me-2"></i>مشاهده / عدم مشاهده صفحات (Navbar)</h5>
+            </div>
+            <div class="card-body">
+                <div class="wg-nav-hint">
+                    <i class="fas fa-info-circle me-1"></i>
+                    با سوییچ زیر مشخص کنید اعضای این گروه کاری صفحه را در منوی بالا <strong>ببینند</strong> یا خیر.
+                    مثلاً برای مخفی کردن <strong>Ticket Analysis</strong> سوییچ آن را روی <strong>عدم مشاهده</strong> بگذارید.
+                    (کاربران Superuser/Staff همچنان همه صفحات را می‌بینند.)
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-striped page-perm-table align-middle">
+                        <thead>
+                            <tr>
+                                <th class="col-page">نام صفحه</th>
+                                <th class="col-nav">Navbar</th>
+                                <th class="col-status">وضعیت فعلی</th>
+                                <th class="col-toggle">مشاهده / عدم مشاهده</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for page in available_pages %}
+                            <tr>
+                                <td>
+                                    <strong>{{ page.label }}</strong>
+                                    <div class="small text-muted"><code>{{ page.name }}</code></div>
+                                </td>
+                                <td class="col-nav">
+                                    {% if page.in_navbar %}
+                                        <span class="badge bg-info text-dark">منوی بالا</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">داخل اپ</span>
+                                    {% endif %}
+                                </td>
+                                <td class="col-status">
+                                    {% if page_permissions|get_item:page.name %}
+                                        <span class="badge bg-success page-status-badge">مشاهده</span>
+                                    {% else %}
+                                        <span class="badge bg-danger page-status-badge">عدم مشاهده</span>
+                                    {% endif %}
+                                </td>
+                                <td class="col-toggle">
+                                    <div class="wg-vis-toggle">
+                                        <span class="wg-vis-label {% if page_permissions|get_item:page.name %}is-on{% else %}is-off{% endif %}">
+                                            {% if page_permissions|get_item:page.name %}مشاهده{% else %}عدم مشاهده{% endif %}
+                                        </span>
+                                        <div class="form-check form-switch wg-switch m-0">
+                                            <input class="form-check-input page-permission-switch"
+                                                   type="checkbox"
+                                                   role="switch"
+                                                   aria-label="مشاهده {{ page.label }}"
+                                                   data-page-name="{{ page.name }}"
+                                                   data-page-url="{{ page.url }}"
+                                                   {% if page_permissions|get_item:page.name %}checked{% endif %}>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+        <!-- تنظیمات لیست سرویس‌ها (فقط وقتی دسترسی «لیست سرویس‌ها» فعال است) -->
+        <div class="card mb-4" id="service-list-config-card" style="{% if not page_permissions|get_item:'my_projects' %}display:none;{% endif %}">
+            <div class="card-header text-white" style="background: linear-gradient(135deg, #0d6efd 0%, #0a58ca 100%);">
+                <h5 class="mb-0"><i class="fas fa-list-check me-2"></i>تنظیمات لیست سرویس‌ها</h5>
+            </div>
+            <div class="card-body">
+                <p class="text-muted mb-3">
+                    <i class="fas fa-info-circle me-1"></i>
+                    دامنه نمایش Service List: همه، بر اساس درختواره سازمانی (سطح ۲/۳/۴)، یا انتخاب دستی کد سرویس.
+                    سطح ۴ فقط سرویس‌های گره خودش؛ سطح ۳ خود + زیرمجموعه؛ سطح ۲ همه سطوح ۳ و ۴ زیرمجموعه.
+                </p>
+                <div class="mb-3">
+                    <label class="form-label fw-bold">نوع دسترسی</label>
+                    <div class="d-flex flex-wrap gap-4">
+                        <div class="form-check">
+                            <input class="form-check-input service-list-view-all-radio" type="radio" name="service_list_mode" id="service_list_view_all" value="all" {% if service_list_scope_mode == 'all' or not service_list_config %}checked{% endif %}>
+                            <label class="form-check-label" for="service_list_view_all">مشاهده همه</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input service-list-view-all-radio" type="radio" name="service_list_mode" id="service_list_tree" value="tree" {% if service_list_scope_mode == 'tree' %}checked{% endif %}>
+                            <label class="form-check-label" for="service_list_tree">درختواره سازمانی</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input service-list-view-all-radio" type="radio" name="service_list_mode" id="service_list_selective" value="selective" {% if service_list_scope_mode == 'selective' %}checked{% endif %}>
+                            <label class="form-check-label" for="service_list_selective">انتخابی</label>
+                        </div>
+                    </div>
+                </div>
+                <div id="service-list-tree-hint" class="alert alert-info py-2 small" style="{% if service_list_scope_mode != 'tree' %}display:none;{% endif %}">
+                    کاربر از طریق <code>person_username</code> یا مدیر گره در درختواره شناسایی می‌شود؛ سرویس‌ها از طریق Owner → Department Node فیلتر می‌شوند.
+                </div>
+                <div id="service-list-drag-area" class="row g-3" style="{% if service_list_scope_mode != 'selective' %}display:none;{% endif %}">
+                    <div class="col-md-5">
+                        <label class="form-label small text-muted">سرویس‌های موجود (برای اضافه کردن به لیست مجاز، بکشید و رها کنید)</label>
+                        <div id="service-list-available" class="border rounded p-2 bg-light" style="min-height: 220px; max-height: 320px; overflow-y: auto;">
+                            <div class="text-muted small text-center py-3" id="service-list-available-loading">در حال بارگذاری...</div>
+                        </div>
+                    </div>
+                    <div class="col-md-2 d-flex align-items-center justify-content-center">
+                        <div class="text-muted small">← انتخاب شده →</div>
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label small text-muted">سرویس‌های مجاز (فقط این سرویس‌ها در لیست نمایش داده می‌شوند)</label>
+                        <div id="service-list-allowed" class="border rounded p-2 bg-white" style="min-height: 220px; max-height: 320px; overflow-y: auto;" data-drop-zone="allowed">
+                            <div class="text-muted small text-center py-3" id="service-list-allowed-empty">هیچ سرویسی انتخاب نشده</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-3" id="service-list-save-wrap">
+                    <button type="button" class="btn btn-primary" id="service-list-save-btn">
+                        <i class="fas fa-save me-1"></i>ذخیره تنظیمات لیست سرویس‌ها
+                    </button>
+                    <span class="ms-2 text-muted small" id="service-list-save-status"></span>
+                </div>
+
+                <hr class="my-4">
+                <h6 class="fw-bold mb-2"><i class="fas fa-user-shield me-1"></i>استثناهای اعضای گروه (سطح ۳↑ / سطح ۲ خاص)</h6>
+                <p class="text-muted small mb-3">برای برخی اعضای سطح ۳ ارتقای سطح، و برای سطح ۲ مشاهده همه یا حالت خاص تعریف کنید.</p>
+                <div class="row g-2 align-items-end mb-3">
+                    <div class="col-md-3">
+                        <label class="form-label small">عضو گروه</label>
+                        <select id="override_user_id" class="form-select form-select-sm">
+                            <option value="">— انتخاب —</option>
+                            {% for m in group_members %}
+                            <option value="{{ m.user_id }}">{{ m.user.username }}{% if m.user.get_full_name %} — {{ m.user.get_full_name }}{% endif %}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small">نوع استثنا</label>
+                        <select id="override_mode" class="form-select form-select-sm">
+                            {% for val, label in override_mode_choices %}
+                            <option value="{{ val }}">{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-2" id="override_elev_wrap">
+                        <label class="form-label small">سطح هدف (۱–۴)</label>
+                        <input type="number" min="1" max="4" value="2" id="override_elevated_level" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-md-2" id="override_nodes_wrap" style="display:none;">
+                        <label class="form-label small">گره اضافه</label>
+                        <select id="override_extra_nodes" class="form-select form-select-sm" multiple size="3">
+                            {% for n in department_nodes_for_override %}
+                            <option value="{{ n.id }}">{{ n.name }}{% if n.code %} ({{ n.code }}){% endif %}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-2" id="override_codes_wrap" style="display:none;">
+                        <label class="form-label small">کدها (ویرگول)</label>
+                        <input type="text" id="override_special_codes" class="form-control form-control-sm" placeholder="1151...,1152...">
+                    </div>
+                    <div class="col-md-2">
+                        <button type="button" class="btn btn-success btn-sm w-100" id="override_save_btn">ذخیره استثنا</button>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered align-middle" id="overrides-table">
+                        <thead class="table-light">
+                            <tr>
+                                <th>کاربر</th>
+                                <th>نوع</th>
+                                <th>جزئیات</th>
+                                <th style="width:90px;">حذف</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for o in service_access_overrides %}
+                            <tr data-override-id="{{ o.id }}">
+                                <td>{{ o.user.username }}</td>
+                                <td>{{ o.get_override_mode_display }}</td>
+                                <td class="small text-muted">
+                                    {% if o.override_mode == 'elevate_level' %}سطح {{ o.elevated_org_level }}{% endif %}
+                                    {% if o.override_mode == 'special' %}{{ o.allowed_service_codes|length }} کد{% endif %}
+                                    {% if o.override_mode == 'extra_subtree' %}{{ o.extra_node_ids|length }} گره{% endif %}
+                                    {% if o.note %} — {{ o.note }}{% endif %}
+                                </td>
+                                <td>
+                                    <button type="button" class="btn btn-outline-danger btn-sm override-delete-btn" data-override-id="{{ o.id }}">حذف</button>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr id="overrides-empty-row"><td colspan="4" class="text-muted text-center">استثنایی تعریف نشده</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <span class="text-muted small" id="override-save-status"></span>
+            </div>
+        </div>
+        
+        <!-- دسترسی‌های فیلدها برای تمام صفحات فعال -->
+        {% for page_data in pages_with_fields %}
+            <div class="card mb-4">
+                <div class="card-header text-white" style="background-color: #0d6efd;">
+                    <h5 class="mb-0"><i class="fas fa-list me-2"></i>دسترسی به فیلدهای صفحه «{{ page_data.page.label }}»</h5>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted mb-3">
+                        <i class="fas fa-info-circle me-1"></i>
+                        در این بخش می‌توانید دسترسی گروه کاری به هر فیلد را کنترل کنید.
+                    </p>
+                    {% if page_data.page.name == 'service_tree' or page_data.page.name == 'new_service' %}
+                    <div class="wg-tree-note mb-3">
+                        <i class="fas fa-sitemap me-1"></i>
+                        دسترسی‌های <strong>حذف</strong> و <strong>جابجایی/ویرایش</strong> درختواره را از ستون «ویرایش» فعال کنید.
+                        سوئیچ ویرایش = مجاز بودن آن عملیات برای گروه.
+                    </div>
+                    {% endif %}
+                    <div class="table-responsive">
+                        <table class="table table-striped wg-perm-table align-middle">
+                            <thead>
+                                <tr>
+                                    <th class="col-name">نام فیلد</th>
+                                    <th class="col-label">برچسب</th>
+                                    <th class="col-perm">
+                                        <span class="wg-switch-label">مشاهده</span>
+                                        <div class="form-check form-switch wg-switch">
+                                            <input class="form-check-input select-all-view-switch" 
+                                                   type="checkbox" 
+                                                   role="switch"
+                                                   data-page-name="{{ page_data.page.name }}"
+                                                   id="select_all_view_{{ page_data.page.name }}"
+                                                   title="انتخاب همه (مشاهده)"
+                                                   aria-label="انتخاب همه مشاهده {{ page_data.page.label }}">
+                                        </div>
+                                    </th>
+                                    <th class="col-perm">
+                                        <span class="wg-switch-label">ویرایش</span>
+                                        <div class="form-check form-switch wg-switch">
+                                            <input class="form-check-input select-all-edit-switch" 
+                                                   type="checkbox" 
+                                                   role="switch"
+                                                   data-page-name="{{ page_data.page.name }}"
+                                                   id="select_all_edit_{{ page_data.page.name }}"
+                                                   title="انتخاب همه (ویرایش)"
+                                                   aria-label="انتخاب همه ویرایش {{ page_data.page.label }}">
+                                        </div>
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for field in page_data.fields %}
+                                <tr>
+                                    <td class="col-name"><code>{{ field.name }}</code></td>
+                                    <td class="col-label"><span class="field-label">{{ field.label }}</span></td>
+                                    <td class="col-perm">
+                                        {% if field.action_only %}
+                                        <span class="wg-na" title="برای این عملیات فقط ستون ویرایش کافی است">—</span>
+                                        <input type="hidden"
+                                               class="field-permission-switch"
+                                               data-page-name="{{ page_data.page.name }}"
+                                               data-field-name="{{ field.name }}"
+                                               data-field-label="{{ field.label }}"
+                                               data-permission-type="view"
+                                               data-action-only="1"
+                                               {% if field.can_edit %}checked{% endif %}>
+                                        {% else %}
+                                        <div class="form-check form-switch wg-switch">
+                                            <input class="form-check-input field-permission-switch" 
+                                                   type="checkbox" 
+                                                   role="switch"
+                                                   aria-label="مشاهده {{ field.label }}"
+                                                   data-page-name="{{ page_data.page.name }}"
+                                                   data-field-name="{{ field.name }}"
+                                                   data-field-label="{{ field.label }}"
+                                                   data-permission-type="view"
+                                                   {% if field.can_view %}checked{% endif %}>
+                                        </div>
+                                        {% endif %}
+                                    </td>
+                                    <td class="col-perm">
+                                        <div class="form-check form-switch wg-switch">
+                                            <input class="form-check-input field-permission-switch" 
+                                                   type="checkbox" 
+                                                   role="switch"
+                                                   aria-label="ویرایش {{ field.label }}"
+                                                   data-page-name="{{ page_data.page.name }}"
+                                                   data-field-name="{{ field.name }}"
+                                                   data-field-label="{{ field.label }}"
+                                                   data-permission-type="edit"
+                                                   {% if field.action_only %}data-action-only="1"{% endif %}
+                                                   {% if field.can_edit %}checked{% endif %}>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        {% empty %}
+        <div class="alert alert-info">
+            <i class="fas fa-info-circle me-2"></i>
+            برای مدیریت دسترسی به فیلدها، ابتدا باید دسترسی به صفحات را فعال کنید.
+            برای درختواره: صفحه «مدیریت درختواره سرویس‌ها» یا «ثبت سرویس جدید» را فعال کنید.
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// تابع helper برای دریافت CSRF token از cookie
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+$(document).ready(function() {
+    const groupId = {{ work_group.group_id }};
+    
+    // به‌روزرسانی وضعیت "انتخاب همه" بر اساس تغییرات فیلدها
+    function updateSelectAllStatus(pageName) {
+        // مشاهده: فقط فیلدهای معمولی (نه action_only درختواره)
+        const viewSwitches = $('.field-permission-switch[data-page-name="' + pageName + '"][data-permission-type="view"]').not('[data-action-only]');
+        const allViewChecked = viewSwitches.length > 0 && viewSwitches.filter(':checked').length === viewSwitches.length;
+        $('#select_all_view_' + pageName).prop('checked', allViewChecked);
+        
+        // ویرایش
+        const editSwitches = $('.field-permission-switch[data-page-name="' + pageName + '"][data-permission-type="edit"]');
+        const allEditChecked = editSwitches.length > 0 && editSwitches.filter(':checked').length === editSwitches.length;
+        $('#select_all_edit_' + pageName).prop('checked', allEditChecked);
+    }
+    
+    // به‌روزرسانی وضعیت "انتخاب همه" در بارگذاری صفحه
+    {% for page_data in pages_with_fields %}
+    updateSelectAllStatus('{{ page_data.page.name }}');
+    {% endfor %}
+    
+    // تغییر مشاهده / عدم مشاهده صفحه (Navbar + دسترسی)
+    $('.page-permission-switch').on('change', function() {
+        const pageName = $(this).data('page-name');
+        const pageUrl = $(this).data('page-url');
+        const canAccess = $(this).is(':checked');
+        const switchElement = $(this);
+        const row = switchElement.closest('tr');
+        const csrfToken = $('[name=csrfmiddlewaretoken]').val() || getCookie('csrftoken');
+        switchElement.prop('disabled', true);
+
+        $.ajax({
+            url: '{% url "update_page_permission_ajax" %}',
+            method: 'POST',
+            data: {
+                group_id: groupId,
+                page_name: pageName,
+                page_url: pageUrl,
+                can_access: canAccess,
+                csrfmiddlewaretoken: csrfToken
+            },
+            beforeSend: function(xhr) {
+                if (csrfToken) {
+                    xhr.setRequestHeader('X-CSRFToken', csrfToken);
+                }
+            },
+            success: function(response) {
+                if (response.success) {
+                    // Reload so field-permission panels stay in sync with page visibility.
+                    location.reload();
+                } else {
+                    switchElement.prop('checked', !canAccess);
+                    switchElement.prop('disabled', false);
+                    alert('خطا: ' + response.message);
+                }
+            },
+            error: function(xhr) {
+                switchElement.prop('checked', !canAccess);
+                switchElement.prop('disabled', false);
+                if (row.length) {
+                    row.find('.wg-vis-label').text(canAccess ? 'عدم مشاهده' : 'مشاهده')
+                        .toggleClass('is-on', !canAccess).toggleClass('is-off', canAccess);
+                }
+                if (xhr.status === 403) {
+                    alert('خطا: دسترسی غیرمجاز. لطفاً صفحه را رفرش کنید و دوباره تلاش کنید.');
+                } else {
+                    alert('خطا در ارتباط با سرور');
+                }
+            }
+        });
+    });
+    
+    // انتخاب همه - مشاهده
+    $('.select-all-view-switch').on('change', function() {
+        const pageName = $(this).data('page-name');
+        const isChecked = $(this).is(':checked');
+        const selectAllSwitch = $(this);
+        
+        // جلوگیری از به‌روزرسانی خودکار وضعیت "انتخاب همه" در حین تغییر
+        let updating = true;
+        
+        // تغییر همه checkboxهای مشاهده این صفحه (به‌جز action_only درختواره)
+        $('.field-permission-switch[data-page-name="' + pageName + '"][data-permission-type="view"]').not('[data-action-only]').each(function() {
+            const fieldSwitch = $(this);
+            const fieldName = fieldSwitch.data('field-name');
+            
+            // فقط اگر وضعیت تغییر کرده باشد
+            if (fieldSwitch.is(':checked') !== isChecked) {
+                fieldSwitch.prop('checked', isChecked);
+                
+                // دریافت وضعیت فعلی سایر permission ها
+                let canView = isChecked;
+                let canEdit = false;
+                
+                // بررسی وضعیت edit برای این فیلد
+                $('.field-permission-switch[data-page-name="' + pageName + '"][data-field-name="' + fieldName + '"][data-permission-type="edit"]').each(function() {
+                    canEdit = $(this).is(':checked');
+                });
+                
+                // ارسال درخواست AJAX
+                const fieldLabel = fieldSwitch.data('field-label');
+                const csrfToken = $('[name=csrfmiddlewaretoken]').val() || getCookie('csrftoken');
+                
+                $.ajax({
+                    url: '{% url "update_field_permission_ajax" %}',
+                    method: 'POST',
+                    data: {
+                        group_id: groupId,
+                        page_name: pageName,
+                        field_name: fieldName,
+                        field_label: fieldLabel,
+                        can_view: canView,
+                        can_edit: canEdit,
+                        csrfmiddlewaretoken: csrfToken
+                    },
+                    beforeSend: function(xhr) {
+                        if (csrfToken) {
+                            xhr.setRequestHeader('X-CSRFToken', csrfToken);
+                        }
+                    },
+                    async: false  // اجرای همزمان برای جلوگیری از race condition
+                });
+            }
+        });
+        
+        updating = false;
+    });
+    
+    // انتخاب همه - ویرایش
+    $('.select-all-edit-switch').on('change', function() {
+        const pageName = $(this).data('page-name');
+        const isChecked = $(this).is(':checked');
+        const selectAllSwitch = $(this);
+        
+        // تغییر همه checkboxهای ویرایش این صفحه
+        $('.field-permission-switch[data-page-name="' + pageName + '"][data-permission-type="edit"]').each(function() {
+            const fieldSwitch = $(this);
+            const fieldName = fieldSwitch.data('field-name');
+            
+            // فقط اگر وضعیت تغییر کرده باشد
+            if (fieldSwitch.is(':checked') !== isChecked) {
+                fieldSwitch.prop('checked', isChecked);
+                
+                // دریافت وضعیت فعلی سایر permission ها
+                let canView = false;
+                let canEdit = isChecked;
+                
+                // بررسی وضعیت view برای این فیلد
+                $('.field-permission-switch[data-page-name="' + pageName + '"][data-field-name="' + fieldName + '"][data-permission-type="view"]').each(function() {
+                    canView = $(this).is(':checked');
+                });
+                
+                // اگر edit فعال است، view هم باید فعال باشد
+                if (canEdit && !canView) {
+                    $('.field-permission-switch[data-page-name="' + pageName + '"][data-field-name="' + fieldName + '"][data-permission-type="view"]').prop('checked', true);
+                    canView = true;
+                }
+                
+                // ارسال درخواست AJAX
+                const fieldLabel = fieldSwitch.data('field-label');
+                const csrfToken = $('[name=csrfmiddlewaretoken]').val() || getCookie('csrftoken');
+                
+                $.ajax({
+                    url: '{% url "update_field_permission_ajax" %}',
+                    method: 'POST',
+                    data: {
+                        group_id: groupId,
+                        page_name: pageName,
+                        field_name: fieldName,
+                        field_label: fieldLabel,
+                        can_view: canView,
+                        can_edit: canEdit,
+                        csrfmiddlewaretoken: csrfToken
+                    },
+                    beforeSend: function(xhr) {
+                        if (csrfToken) {
+                            xhr.setRequestHeader('X-CSRFToken', csrfToken);
+                        }
+                    },
+                    async: false  // اجرای همزمان برای جلوگیری از race condition
+                });
+            }
+        });
+    });
+    
+    // تغییر دسترسی فیلد
+    $('.field-permission-switch').on('change', function() {
+        const fieldName = $(this).data('field-name');
+        const permissionType = $(this).data('permission-type');
+        const isChecked = $(this).is(':checked');
+        const switchElement = $(this);
+        const pageName = switchElement.data('page-name');
+        const actionOnly = !!switchElement.data('action-only');
+        
+        // دریافت وضعیت فعلی سایر permission ها (محدود به همین صفحه)
+        let canView = false;
+        let canEdit = false;
+        
+        $('.field-permission-switch[data-page-name="' + pageName + '"][data-field-name="' + fieldName + '"]').each(function() {
+            if ($(this).data('permission-type') === 'view') {
+                canView = $(this).is(':checked');
+            } else if ($(this).data('permission-type') === 'edit') {
+                canEdit = $(this).is(':checked');
+            }
+        });
+        
+        // به‌روزرسانی بر اساس نوع permission
+        if (permissionType === 'view') {
+            canView = isChecked;
+        } else if (permissionType === 'edit') {
+            canEdit = isChecked;
+            // اگر edit فعال است، view هم باید فعال باشد
+            if (canEdit && !canView) {
+                $('.field-permission-switch[data-page-name="' + pageName + '"][data-field-name="' + fieldName + '"][data-permission-type="view"]').prop('checked', true);
+                canView = true;
+            }
+            // برای عملیات درختواره: view را با edit هم‌تراز کن
+            if (actionOnly) {
+                $('.field-permission-switch[data-page-name="' + pageName + '"][data-field-name="' + fieldName + '"][data-permission-type="view"]').prop('checked', canEdit);
+                canView = canEdit;
+            }
+        }
+        
+        const fieldLabel = switchElement.data('field-label') || switchElement.closest('tr').find('td:eq(1)').text().trim();
+        const csrfToken = $('[name=csrfmiddlewaretoken]').val() || getCookie('csrftoken');
+        
+        $.ajax({
+            url: '{% url "update_field_permission_ajax" %}',
+            method: 'POST',
+            data: {
+                group_id: groupId,
+                page_name: pageName,
+                field_name: fieldName,
+                field_label: fieldLabel,
+                can_view: canView,
+                can_edit: canEdit,
+                csrfmiddlewaretoken: csrfToken
+            },
+            beforeSend: function(xhr) {
+                if (csrfToken) {
+                    xhr.setRequestHeader('X-CSRFToken', csrfToken);
+                }
+            },
+            success: function(response) {
+                if (!response.success) {
+                    // در صورت خطا، switch را به حالت قبلی برگردان
+                    switchElement.prop('checked', !isChecked);
+                    alert('خطا: ' + response.message);
+                } else {
+                    // به‌روزرسانی وضعیت "انتخاب همه"
+                    updateSelectAllStatus(pageName);
+                }
+            },
+            error: function(xhr) {
+                // در صورت خطا، switch را به حالت قبلی برگردان
+                switchElement.prop('checked', !isChecked);
+                if (xhr.status === 403) {
+                    alert('خطا: دسترسی غیرمجاز. لطفاً صفحه را رفرش کنید و دوباره تلاش کنید.');
+                } else {
+                    alert('خطا در ارتباط با سرور');
+                }
+            }
+        });
+    });
+    
+    // --- تنظیمات لیست سرویس‌ها (Drag & Drop) ---
+    var allServicesList = [];
+    var allowedCodesSet = {};
+    function serviceListBuildAllowedSet() {
+        allowedCodesSet = {};
+        $('#service-list-allowed .service-list-item').each(function() {
+            var code = $(this).data('final-code');
+            if (code) allowedCodesSet[code] = true;
+        });
+    }
+    function serviceListRender() {
+        var $available = $('#service-list-available');
+        var $allowed = $('#service-list-allowed');
+        $available.find('.service-list-item').remove();
+        $allowed.find('.service-list-item').remove();
+        $('#service-list-allowed-empty').remove();
+        $('#service-list-available-loading').remove();
+        allServicesList.forEach(function(s) {
+            var isAllowed = allowedCodesSet[s.final_code];
+            var html = '<div class="service-list-item border rounded px-2 py-1 mb-1 small" draggable="true" data-final-code="' + (s.final_code || '').replace(/"/g, '&quot;') + '" data-display-name="' + (s.display_name || s.final_code || '').replace(/"/g, '&quot;').replace(/</g, '&lt;') + '">' + (s.display_name || s.final_code) + '</div>';
+            if (isAllowed) {
+                $allowed.append(html);
+            } else {
+                $available.append(html);
+            }
+        });
+        if ($allowed.find('.service-list-item').length === 0) {
+            $allowed.prepend('<div class="text-muted small text-center py-3" id="service-list-allowed-empty">هیچ سرویسی انتخاب نشده</div>');
+        }
+        serviceListBindDrag();
+    }
+    function serviceListBindDrag() {
+        $('.service-list-item').off('dragstart dragend').on('dragstart', function(e) {
+            e.originalEvent.dataTransfer.setData('text/plain', JSON.stringify({
+                final_code: $(this).data('final-code'),
+                display_name: $(this).data('display-name')
+            }));
+            $(this).addClass('opacity-50');
+        }).on('dragend', function() {
+            $(this).removeClass('opacity-50');
+        });
+        $('#service-list-available, #service-list-allowed').off('dragover drop').on('dragover', function(e) {
+            e.preventDefault();
+            e.originalEvent.dataTransfer.dropEffect = 'move';
+        }).on('drop', function(e) {
+            e.preventDefault();
+            var data;
+            try {
+                data = JSON.parse(e.originalEvent.dataTransfer.getData('text/plain'));
+            } catch (err) { return; }
+            if (!data || !data.final_code) return;
+            var $zone = $(this);
+            var isAllowed = $zone.attr('id') === 'service-list-allowed';
+            if (isAllowed) {
+                allowedCodesSet[data.final_code] = true;
+            } else {
+                delete allowedCodesSet[data.final_code];
+            }
+            serviceListRender();
+        });
+    }
+    function syncServiceListModeUi() {
+        var mode = $('input[name="service_list_mode"]:checked').val() || 'all';
+        $('#service-list-drag-area').toggle(mode === 'selective');
+        $('#service-list-tree-hint').toggle(mode === 'tree');
+        if (mode === 'selective') serviceListRender();
+    }
+    $('.service-list-view-all-radio').on('change', syncServiceListModeUi);
+    $('#service-list-save-btn').on('click', function() {
+        var mode = $('input[name="service_list_mode"]:checked').val() || 'all';
+        var codes = [];
+        $('#service-list-allowed .service-list-item').each(function() {
+            var c = $(this).data('final-code');
+            if (c) codes.push(c);
+        });
+        var $btn = $(this).prop('disabled', true);
+        var $status = $('#service-list-save-status').text('در حال ذخیره...');
+        $.ajax({
+            url: '{% url "save_service_list_config_ajax" %}',
+            method: 'POST',
+            data: {
+                group_id: groupId,
+                scope_mode: mode,
+                view_all: mode === 'all',
+                allowed_service_codes: JSON.stringify(codes),
+                csrfmiddlewaretoken: $('[name=csrfmiddlewaretoken]').val() || getCookie('csrftoken')
+            },
+            headers: { 'X-CSRFToken': $('[name=csrfmiddlewaretoken]').val() || getCookie('csrftoken') },
+            success: function(res) {
+                $status.text(res.success ? 'ذخیره شد.' : (res.message || 'خطا'));
+                if (res.success) setTimeout(function() { $status.text(''); }, 3000);
+            },
+            error: function() { $status.text('خطا در ارتباط با سرور'); },
+            complete: function() { $btn.prop('disabled', false); }
+        });
+    });
+
+    function syncOverrideModeUi() {
+        var mode = $('#override_mode').val();
+        $('#override_elev_wrap').toggle(mode === 'elevate_level');
+        $('#override_nodes_wrap').toggle(mode === 'extra_subtree');
+        $('#override_codes_wrap').toggle(mode === 'special');
+    }
+    $('#override_mode').on('change', syncOverrideModeUi);
+    syncOverrideModeUi();
+
+    $('#override_save_btn').on('click', function() {
+        var userId = $('#override_user_id').val();
+        var mode = $('#override_mode').val();
+        if (!userId) {
+            $('#override-save-status').text('عضو گروه را انتخاب کنید.');
+            return;
+        }
+        var extra = [];
+        $('#override_extra_nodes option:selected').each(function() { extra.push(parseInt($(this).val(), 10)); });
+        var codes = ($('#override_special_codes').val() || '').split(',').map(function(s) { return s.trim(); }).filter(Boolean);
+        var $status = $('#override-save-status').text('در حال ذخیره...');
+        $.ajax({
+            url: '{% url "save_service_access_override_ajax" %}',
+            method: 'POST',
+            data: {
+                group_id: groupId,
+                user_id: userId,
+                override_mode: mode,
+                elevated_org_level: $('#override_elevated_level').val(),
+                extra_node_ids: JSON.stringify(extra),
+                allowed_service_codes: JSON.stringify(codes),
+                csrfmiddlewaretoken: $('[name=csrfmiddlewaretoken]').val() || getCookie('csrftoken')
+            },
+            headers: { 'X-CSRFToken': $('[name=csrfmiddlewaretoken]').val() || getCookie('csrftoken') },
+            success: function(res) {
+                $status.text(res.success ? 'ذخیره شد — صفحه را رفرش کنید.' : (res.message || 'خطا'));
+                if (res.success) setTimeout(function() { location.reload(); }, 700);
+            },
+            error: function() { $status.text('خطا در ارتباط با سرور'); }
+        });
+    });
+    $(document).on('click', '.override-delete-btn', function() {
+        var oid = $(this).data('override-id');
+        if (!oid || !confirm('حذف این استثنا؟')) return;
+        $.ajax({
+            url: '{% url "delete_service_access_override_ajax" %}',
+            method: 'POST',
+            data: {
+                group_id: groupId,
+                override_id: oid,
+                csrfmiddlewaretoken: $('[name=csrfmiddlewaretoken]').val() || getCookie('csrftoken')
+            },
+            headers: { 'X-CSRFToken': $('[name=csrfmiddlewaretoken]').val() || getCookie('csrftoken') },
+            success: function(res) {
+                if (res.success) location.reload();
+                else $('#override-save-status').text(res.message || 'خطا');
+            },
+            error: function() { $('#override-save-status').text('خطا در ارتباط با سرور'); }
+        });
+    });
+
+    if ($('#service-list-config-card').is(':visible')) {
+        var allowedInitial = [];
+        try {
+            allowedInitial = {{ service_list_allowed_json|safe }};
+            if (!Array.isArray(allowedInitial)) allowedInitial = [];
+        } catch (e) { allowedInitial = []; }
+        allowedInitial.forEach(function(c) { allowedCodesSet[String(c)] = true; });
+        syncServiceListModeUi();
+        $.get('{% url "get_all_services_for_list_ajax" %}', function(res) {
+            if (res.success && res.services) {
+                allServicesList = res.services;
+                allowedInitial.forEach(function(c) { allowedCodesSet[String(c)] = true; });
+                serviceListRender();
+            } else {
+                $('#service-list-available-loading').text('خطا در بارگذاری لیست سرویس‌ها.');
+            }
+        }).fail(function() {
+            $('#service-list-available-loading').text('خطا در بارگذاری.');
+        });
+    }
+});
+</script>
+{% endblock %}
+

@@ -1,0 +1,3510 @@
+{% extends 'services/base.html' %}
+{% load static %}
+
+{% block title %}Service Delivery{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* —— صفحه تحویل سرویس - مطابق وایرفریم: عنوان + دو بخش —— */
+    .sd-page {
+        direction: ltr;
+        text-align: left;
+        background: #fff;
+        min-height: 100vh;
+        padding: 1.5rem 1.5rem 5.5rem;
+        /* Global field tokens — label vs value */
+        --sd-label-color: #64748b;
+        --sd-label-size: 0.75rem;
+        --sd-label-weight: 600;
+        --sd-label-tracking: 0.04em;
+        --sd-value-color: #0f172a;
+        --sd-value-size: 0.9375rem;
+        --sd-value-weight: 500;
+    }
+    .sd-page-title {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: #1a1d21;
+        margin: 0 0 0.35rem;
+        padding-bottom: 0;
+        border-bottom: none;
+    }
+    .sd-section {
+        background: #fff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        margin-bottom: 1.5rem;
+        overflow: hidden;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+    .sd-section-title {
+        font-size: 1rem;
+        font-weight: 600;
+        color: var(--sd-value-color);
+        margin: 0;
+        padding: 0.875rem 1.25rem 0.875rem 1rem;
+        border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem 1rem;
+        position: relative;
+        border-left: 4px solid #94a3b8;
+    }
+    /* Storytelling: each chapter of the delivery journey */
+    .sd-section--story-service {
+        --sd-story-accent: #2563eb;
+        --sd-story-bg: #eff6ff;
+        --sd-story-border: #bfdbfe;
+        --sd-story-muted: #dbeafe;
+    }
+    .sd-section--story-items {
+        --sd-story-accent: #0d9488;
+        --sd-story-bg: #f0fdfa;
+        --sd-story-border: #99f6e4;
+        --sd-story-muted: #ccfbf1;
+    }
+    .sd-section--story-details {
+        --sd-story-accent: #d97706;
+        --sd-story-bg: #fffbeb;
+        --sd-story-border: #fde68a;
+        --sd-story-muted: #fef3c7;
+    }
+    .sd-section--story-preview {
+        --sd-story-accent: #059669;
+        --sd-story-bg: #ecfdf5;
+        --sd-story-border: #a7f3d0;
+        --sd-story-muted: #d1fae5;
+    }
+    .sd-section--story {
+        border-color: var(--sd-story-border);
+    }
+    .sd-section--story .sd-section-title {
+        background: linear-gradient(90deg, var(--sd-story-bg) 0%, #fff 100%);
+        border-left-color: var(--sd-story-accent);
+        border-bottom-color: var(--sd-story-border);
+    }
+    .sd-section--story .sd-section-title-label i {
+        color: var(--sd-story-accent);
+    }
+    .sd-section--story .sd-section-body {
+        background: linear-gradient(180deg, rgba(255,255,255,0.6) 0%, #fff 2.5rem);
+    }
+    .sd-section--story-service .sd-service-code-chip {
+        color: #1d4ed8;
+        background: var(--sd-story-muted);
+        border: 1px solid var(--sd-story-border);
+    }
+    .sd-section--story-items .sd-btn-add-item {
+        color: #0f766e;
+        background: var(--sd-story-muted);
+        border-color: #2dd4bf;
+    }
+    .sd-section--story-items .sd-btn-add-item:hover {
+        background: #0d9488;
+        border-color: #0d9488;
+        color: #fff;
+    }
+    .sd-section--story-items .sd-items-summary {
+        background: var(--sd-story-bg);
+        border-color: var(--sd-story-border);
+    }
+    .sd-section--story-items .sd-table-wrap {
+        border-color: var(--sd-story-border);
+    }
+    .sd-section--story-items .sd-table thead th {
+        background: var(--sd-story-muted);
+        border-bottom-color: var(--sd-story-border);
+        color: var(--sd-story-accent);
+    }
+    .sd-section--story-details .sd-delivery-meta-grid .form-control:focus,
+    .sd-section--story-details .sd-delivery-meta-grid .form-select:focus {
+        border-color: var(--sd-story-accent);
+        box-shadow: 0 0 0 0.2rem rgba(217, 119, 6, 0.12);
+    }
+    .sd-section--story-preview .sd-delivery-status-content {
+        background: var(--sd-story-bg);
+        border: 1px solid var(--sd-story-border);
+        border-radius: 10px;
+        padding: 1rem 1.15rem;
+    }
+    .sd-section-title-label {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-weight: 600;
+    }
+    .sd-section-title-label i {
+        font-size: 0.95rem;
+    }
+    /* —— Label / Value system (page-wide) —— */
+    .sd-field-label,
+    .sd-info-label,
+    .sd-meta-label,
+    .sd-table thead th,
+    .sd-hierarchy-heading,
+    .sd-hierarchy-step-tier {
+        color: var(--sd-label-color);
+        font-size: var(--sd-label-size);
+        font-weight: var(--sd-label-weight);
+        letter-spacing: var(--sd-label-tracking);
+    }
+    .sd-table thead th,
+    .sd-hierarchy-heading,
+    .sd-hierarchy-step-tier {
+        text-transform: uppercase;
+    }
+    .sd-info-label {
+        text-transform: none;
+        letter-spacing: 0.02em;
+        font-size: 0.8125rem;
+    }
+    .sd-field-value,
+    .sd-info-value,
+    .sd-table tbody td,
+    .sd-hierarchy-step-name,
+    .sd-delivery-status-text,
+    .sd-service-name-header {
+        color: var(--sd-value-color);
+        font-size: var(--sd-value-size);
+        font-weight: var(--sd-value-weight);
+    }
+    .sd-info-item .sd-info-label {
+        flex-shrink: 0;
+        min-width: 7.5rem;
+    }
+    .sd-info-item .sd-info-value {
+        flex: 1;
+        min-width: 0;
+        word-break: break-word;
+        text-transform: none;
+        letter-spacing: normal;
+        font-size: 0.9375rem;
+    }
+    .sd-section-body .form-control,
+    .sd-section-body .form-select {
+        color: var(--sd-value-color);
+        font-weight: var(--sd-value-weight);
+        border-color: #cbd5e1;
+        background: #fff;
+    }
+    .sd-section-body .form-control::placeholder {
+        color: #94a3b8;
+        font-weight: 400;
+    }
+    .sd-items-summary .sd-summary-stat {
+        display: inline-flex;
+        align-items: baseline;
+        gap: 0.35rem;
+    }
+    .sd-items-summary .sd-field-value {
+        font-size: 1rem;
+        font-weight: 700;
+        color: var(--sd-value-color);
+    }
+    .sd-hierarchy-step-code {
+        color: #475569;
+        font-size: 0.8125rem;
+        font-weight: 500;
+        font-family: 'Consolas', 'Segoe UI', monospace;
+        letter-spacing: normal;
+        text-transform: none;
+    }
+    .sd-service-name-header {
+        font-weight: 700;
+        font-size: 1.2rem;
+        color: #1a1d21;
+        letter-spacing: -0.01em;
+    }
+    .sd-section-title .sd-service-code-chip {
+        font-size: 0.75rem;
+        font-weight: 500;
+        font-family: 'Consolas', 'Segoe UI', monospace;
+        color: #5c38a8;
+        background: #ebe3f9;
+        padding: 0.2rem 0.55rem;
+        border-radius: 6px;
+        margin-inline-start: auto;
+    }
+    .sd-section-body {
+        padding: 1.25rem 1.5rem;
+        min-height: 120px;
+        display: grid;
+        grid-template-columns: 1fr;
+        grid-auto-rows: auto;
+        gap: 1rem 0;
+    }
+    .sd-section-delivery-items .sd-section-body {
+        min-height: 320px;
+        grid-template-rows: auto 1fr;
+        gap: 1rem;
+    }
+    #section-delivery-status .sd-section-title {
+        direction: ltr;
+        text-align: left;
+    }
+    .sd-delivery-meta-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 1rem 1.5rem;
+        align-items: start;
+    }
+    @media (max-width: 768px) {
+        .sd-delivery-meta-grid { grid-template-columns: 1fr; }
+    }
+    .sd-meta-row { display: flex; flex-direction: column; gap: 0.35rem; }
+    .sd-meta-row-full { grid-column: 1 / -1; }
+    .sd-date-flex { flex-wrap: nowrap; position: relative; align-items: stretch; }
+    .sd-date-flex .btn { flex-shrink: 0; }
+    .sd-date-part {
+        max-width: 4.25rem;
+        min-width: 3rem;
+        text-align: center;
+        font-variant-numeric: tabular-nums;
+        padding-left: 0.35rem;
+        padding-right: 0.35rem;
+    }
+    .sd-date-part-year { max-width: 5.5rem; min-width: 4.5rem; }
+    .sd-date-sep {
+        display: flex;
+        align-items: center;
+        padding: 0 0.15rem;
+        color: #64748b;
+        font-weight: 600;
+        user-select: none;
+    }
+    .sd-field-hint {
+        font-size: 0.75rem;
+        color: #64748b;
+        margin-top: 0.15rem;
+    }
+    .sd-field-hint code {
+        font-size: 0.7rem;
+        color: #475569;
+    }
+    .sd-delivered-by-wrap { min-width: 0; }
+    #deliveryDescription { resize: vertical; min-height: 80px; }
+    .sd-delivery-status-text,
+    .sd-delivery-status-content pre {
+        line-height: 1.6;
+        direction: ltr;
+        text-align: left;
+        white-space: pre-wrap;
+        word-break: break-word;
+    }
+    .sd-status-source { direction: ltr; text-align: left; }
+    /* بخش Service Info - گرید دو ستونه، هر آیتم Field: Value */
+    .sd-info-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.75rem 1.5rem;
+        width: 100%;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 1rem 1.25rem;
+    }
+    .sd-info-item {
+        display: flex;
+        align-items: baseline;
+        gap: 0.5rem;
+        min-width: 0;
+        padding: 0.35rem 0;
+        border-bottom: 1px dashed #e2e8f0;
+    }
+    .sd-info-item.sd-info-item-full {
+        grid-column: 1 / -1;
+    }
+    @media (max-width: 640px) {
+        .sd-info-grid { grid-template-columns: 1fr; }
+    }
+    .sd-card {
+        background: #fff;
+        border-radius: 12px;
+        box-shadow: 0 1px 3px rgba(0,0,0,.08);
+        margin-bottom: 1.5rem;
+        overflow: hidden;
+        border: 1px solid #e4e6eb;
+    }
+    .sd-card-title {
+        font-size: 1rem;
+        font-weight: 600;
+        color: #1a1d21;
+        margin: 0;
+        padding: 1rem 1.25rem;
+        background: #f8f9fa;
+        border-bottom: 1px solid #e9ecef;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    .sd-card-title .icon {
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        background: #0d6efd;
+        color: #fff;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.875rem;
+    }
+    .sd-card-body {
+        padding: 1.25rem 1.5rem;
+    }
+    /* آیکون‌های سلسله‌مراتب (تعریف صریح برای فونت محلی) */
+    .sd-hierarchy .fa-cubes::before { content: "\f1b3"; }
+    .sd-hierarchy .fa-code-branch::before { content: "\f126"; }
+    .sd-hierarchy .fa-microchip::before { content: "\f2db"; }
+    .sd-hierarchy .fa-fingerprint::before { content: "\f577"; }
+    .sd-hierarchy .fa-chevron-right::before { content: "\f054"; }
+
+    /* سلسله‌مراتب سرویس — aligned with Service (blue) story */
+    .sd-section--story-service .sd-hierarchy {
+        --sd-accent: #2563eb;
+        --sd-accent-dark: #1d4ed8;
+        --sd-accent-muted: #1e40af;
+    }
+    .sd-section--story-service .sd-hierarchy-step--primary .sd-hierarchy-step-inner {
+        background: linear-gradient(145deg, #eff6ff 0%, #dbeafe 100%);
+        border-color: rgba(37, 99, 235, 0.2);
+    }
+    .sd-section--story-service .sd-hierarchy-step--sub .sd-hierarchy-step-inner {
+        background: linear-gradient(145deg, #dbeafe 0%, #bfdbfe 100%);
+        border-color: rgba(37, 99, 235, 0.28);
+    }
+    .sd-section--story-service .sd-hierarchy-step--micro .sd-hierarchy-step-inner {
+        background: linear-gradient(145deg, #93c5fd 0%, #60a5fa 100%);
+        border-color: rgba(37, 99, 235, 0.35);
+    }
+    .sd-section--story-service .sd-hierarchy-step--servicename .sd-hierarchy-step-inner {
+        background: linear-gradient(145deg, #2563eb 0%, #1d4ed8 100%);
+        box-shadow: 0 6px 20px rgba(37, 99, 235, 0.3);
+    }
+    .sd-section--story-service .sd-hierarchy-step--primary .sd-hierarchy-step-icon,
+    .sd-section--story-service .sd-hierarchy-step--sub .sd-hierarchy-step-icon {
+        background: rgba(37, 99, 235, 0.12);
+        color: var(--sd-accent);
+    }
+    .sd-section--story-service .sd-hierarchy-step.active .sd-hierarchy-step-inner {
+        outline-color: rgba(37, 99, 235, 0.45);
+    }
+    .sd-hierarchy {
+        --sd-accent: #2563eb;
+        --sd-accent-dark: #1d4ed8;
+        --sd-accent-muted: #1e40af;
+        margin-top: 1.5rem;
+        padding-top: 1.35rem;
+        border-top: 1px solid #e2e8f0;
+    }
+    .sd-hierarchy-heading {
+        margin-bottom: 1rem;
+    }
+    .sd-hierarchy-track {
+        display: flex;
+        align-items: stretch;
+        gap: 0;
+        width: 100%;
+        overflow-x: auto;
+        padding-bottom: 0.35rem;
+    }
+    .sd-hierarchy-step {
+        flex: 1 1 0;
+        min-width: 160px;
+        display: flex;
+        align-items: stretch;
+    }
+    .sd-hierarchy-step-inner {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        padding: 1rem 1.1rem 0.9rem;
+        border-radius: 14px;
+        border: 1px solid rgba(255,255,255,0.35);
+        box-shadow: 0 4px 14px rgba(0,0,0,0.08);
+        position: relative;
+        overflow: hidden;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .sd-hierarchy-step-inner::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        opacity: 0.12;
+        background: radial-gradient(circle at 100% 0%, #fff 0%, transparent 55%);
+        pointer-events: none;
+    }
+    .sd-hierarchy-step:hover .sd-hierarchy-step-inner {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 22px rgba(0,0,0,0.12);
+    }
+    .sd-hierarchy-step--primary .sd-hierarchy-step-inner {
+        background: linear-gradient(145deg, #f7f3fc 0%, #ebe3f9 100%);
+        color: var(--sd-accent-muted);
+        border-color: rgba(124, 79, 212, 0.18);
+    }
+    .sd-hierarchy-step--sub .sd-hierarchy-step-inner {
+        background: linear-gradient(145deg, #e8dff7 0%, #ddd0f5 100%);
+        color: var(--sd-accent-muted);
+        border-color: rgba(124, 79, 212, 0.28);
+    }
+    .sd-hierarchy-step--micro .sd-hierarchy-step-inner {
+        background: linear-gradient(145deg, #c9b5ed 0%, #b39ae6 100%);
+        color: #fff;
+        border-color: rgba(124, 79, 212, 0.35);
+    }
+    .sd-hierarchy-step--servicename .sd-hierarchy-step-inner {
+        background: linear-gradient(145deg, var(--sd-accent) 0%, var(--sd-accent-dark) 100%);
+        color: #fff;
+        box-shadow: 0 6px 20px rgba(124, 79, 212, 0.35);
+        border-color: rgba(255, 255, 255, 0.25);
+    }
+    .sd-hierarchy-step.active .sd-hierarchy-step-inner {
+        outline: 3px solid rgba(124, 79, 212, 0.5);
+        outline-offset: 2px;
+    }
+    .sd-hierarchy-step-icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.95rem;
+        margin-bottom: 0.65rem;
+        flex-shrink: 0;
+    }
+    .sd-hierarchy-step--primary .sd-hierarchy-step-icon,
+    .sd-hierarchy-step--sub .sd-hierarchy-step-icon {
+        background: rgba(124, 79, 212, 0.14);
+        color: var(--sd-accent);
+    }
+    .sd-hierarchy-step--micro .sd-hierarchy-step-icon,
+    .sd-hierarchy-step--servicename .sd-hierarchy-step-icon {
+        background: rgba(255, 255, 255, 0.22);
+        color: #fff;
+    }
+    .sd-hierarchy-step-tier {
+        opacity: 0.92;
+        margin-bottom: 0.35rem;
+    }
+    .sd-hierarchy-step-name {
+        line-height: 1.35;
+        margin-bottom: 0.5rem;
+        word-break: break-word;
+        flex-grow: 1;
+    }
+    .sd-hierarchy-step--micro .sd-hierarchy-step-tier,
+    .sd-hierarchy-step--servicename .sd-hierarchy-step-tier {
+        color: rgba(255, 255, 255, 0.82);
+        text-transform: uppercase;
+    }
+    .sd-hierarchy-step--micro .sd-hierarchy-step-name,
+    .sd-hierarchy-step--servicename .sd-hierarchy-step-name {
+        color: #fff;
+        font-weight: 700;
+    }
+    .sd-hierarchy-step-code {
+        font-size: 0.72rem;
+        font-family: 'Consolas', 'Segoe UI', monospace;
+        font-weight: 500;
+        padding: 0.3rem 0.55rem;
+        border-radius: 6px;
+        align-self: flex-start;
+        margin-top: auto;
+    }
+    .sd-hierarchy-step--primary .sd-hierarchy-step-code,
+    .sd-hierarchy-step--sub .sd-hierarchy-step-code {
+        background: rgba(124, 79, 212, 0.12);
+        color: var(--sd-accent-muted);
+    }
+    .sd-hierarchy-step--micro .sd-hierarchy-step-code,
+    .sd-hierarchy-step--servicename .sd-hierarchy-step-code {
+        background: rgba(0, 0, 0, 0.15);
+        color: #fff;
+    }
+    .sd-hierarchy-arrow {
+        flex: 0 0 28px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #b39ae6;
+        font-size: 0.85rem;
+        padding-top: 2rem;
+    }
+    @media (max-width: 992px) {
+        .sd-hierarchy-track {
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        .sd-hierarchy-step {
+            min-width: 100%;
+        }
+        .sd-hierarchy-arrow {
+            flex: 0 0 auto;
+            padding: 0;
+            transform: rotate(90deg);
+        }
+    }
+    /* جدول Delivery Items - ظاهر جدول با UI/UX بهتر */
+    .sd-table-wrap {
+        overflow-x: auto;
+        border-radius: 10px;
+        border: 1px solid #dee2e6;
+        background: #fff;
+        box-shadow: 0 1px 3px rgba(0,0,0,.06);
+    }
+    .sd-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 0;
+    }
+    .sd-table thead th {
+        background: #f1f5f9;
+        font-size: var(--sd-label-size);
+        font-weight: var(--sd-label-weight);
+        letter-spacing: var(--sd-label-tracking);
+        text-transform: uppercase;
+        color: var(--sd-label-color);
+        padding: 0.75rem 1rem;
+        text-align: left;
+        border: 1px solid #e2e8f0;
+        border-top: none;
+        border-bottom: 2px solid #cbd5e1;
+        white-space: nowrap;
+    }
+    .sd-table thead th:first-child { border-left: none; }
+    .sd-table thead th:last-child { border-right: none; }
+    .sd-table tbody td {
+        padding: 0.75rem 1rem;
+        font-size: var(--sd-value-size);
+        font-weight: var(--sd-value-weight);
+        color: var(--sd-value-color);
+        border: 1px solid #e2e8f0;
+        border-top: none;
+        vertical-align: middle;
+    }
+    .sd-table tbody td.delivery-value-cell {
+        font-family: 'Consolas', 'Segoe UI', monospace;
+        font-size: 0.8125rem;
+        color: #334155;
+    }
+    .sd-table tbody tr td:first-child { border-left: none; }
+    .sd-table tbody tr td:last-child { border-right: none; }
+    .sd-table tbody tr:hover td { background: #f8f9fa; }
+    .sd-table tbody tr:last-child td { border-bottom: none; }
+    .sd-table .empty-row td {
+        padding: 2.5rem 1rem;
+        text-align: center;
+        color: #6c757d;
+        font-size: 0.875rem;
+        border-left: none;
+        border-right: none;
+        background: #fafbfc;
+    }
+    .sd-table .empty-row:hover td { background: #fafbfc; }
+    .sd-table tbody tr:not(.empty-row) + tr.empty-row td,
+    .sd-table tbody tr.empty-row + tr:not(.empty-row) td { border-top: 1px solid #e9ecef; }
+    .sd-btn-add {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        border: 1px dashed #dee2e6;
+        background: #f8f9fa;
+        color: #0d6efd;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: all .2s;
+    }
+    .sd-btn-add:hover {
+        background: #e7f1ff;
+        border-color: #0d6efd;
+        color: #0d6efd;
+    }
+    .sd-btn-add.btn-link {
+        border: 0;
+        background: transparent;
+    }
+    .sd-delivery-toolbar {
+        display: flex;
+        align-items: center;
+        margin-top: 0.5rem;
+    }
+    .sd-btn-add-item {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.5rem 1rem;
+        font-size: 0.875rem;
+        font-weight: 500;
+        color: #0d6efd;
+        background: #e7f1ff;
+        border: 1px solid #0d6efd;
+        border-radius: 8px;
+        transition: background .2s, color .2s;
+    }
+    .sd-btn-add-item:hover {
+        background: #0d6efd;
+        color: #fff;
+    }
+    .sd-btn-add-item i { font-size: 0.875rem; }
+    .sd-submit-wrap {
+        text-align: center;
+    }
+    .sd-submit-wrap #btnDeliverySubmit {
+        min-width: 280px;
+    }
+    .sd-details-panel {
+        min-height: 240px;
+        direction: ltr;
+        text-align: left;
+    }
+    .sd-details-panel form,
+    .sd-details-panel table,
+    .sd-details-panel .table { direction: ltr; text-align: left; }
+    .sd-empty-state {
+        text-align: center;
+        padding: 3rem 1.5rem;
+        color: #6c757d;
+        font-size: 0.9375rem;
+    }
+    .sd-empty-state .icon-placeholder {
+        font-size: 2.5rem;
+        color: #ced4da;
+        margin-bottom: 0.75rem;
+    }
+    .tree-container { max-height: 0; overflow: hidden; }
+    .tree-node { padding: 6px 10px; margin: 2px 0; border-radius: 6px; cursor: pointer; border: 1px solid #eee; background: #fff; }
+    .tree-node:hover { background: #f5f5f5; }
+    .tree-children { display: none; }
+    .tree-children.expanded { display: block; }
+    .tree-node.has-children::before { content: '▶'; margin-left: 6px; font-size: 10px; }
+    .tree-node.has-children.expanded::before { transform: rotate(90deg); }
+    .tree-node.highlighted { box-shadow: 0 0 0 2px rgba(13,110,253,.3); }
+    /* مودال افزودن آیتم تحویل - فرم چندمرحله‌ای */
+    #deliveryItemModal .modal-content {
+        border: 0;
+        border-radius: 16px;
+        box-shadow: 0 20px 60px rgba(0,0,0,.12);
+        overflow: hidden;
+    }
+    #deliveryItemModal .modal-header {
+        padding: 1.25rem 1.5rem;
+        border-bottom: 1px solid #e9ecef;
+        background: #fff;
+    }
+    #deliveryItemModal .modal-title {
+        font-size: 1.125rem;
+        font-weight: 600;
+        color: #1a1d21;
+    }
+    .di-step-bar {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 1.5rem;
+        padding: 0.75rem 1.5rem;
+        border-bottom: 1px solid #e9ecef;
+        background: #fafbfc;
+    }
+    .di-step {
+        font-size: 0.8125rem;
+        font-weight: 500;
+        color: #0d6efd;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+    }
+    .di-step::before {
+        content: '';
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #0d6efd;
+    }
+    .di-form-body { padding: 1.5rem; }
+    .di-section {
+        margin-bottom: 1.5rem;
+    }
+    .di-section:last-child { margin-bottom: 0; }
+    .di-section-title {
+        font-size: 0.8125rem;
+        font-weight: 600;
+        color: #495057;
+        margin-bottom: 0.5rem;
+        display: block;
+    }
+    .di-section-hint {
+        font-size: 0.8125rem;
+        color: #6c757d;
+        margin-bottom: 0.75rem;
+        line-height: 1.4;
+    }
+    .di-type-select {
+        width: 100%;
+        border: 1px solid #dee2e6;
+        border-radius: 10px;
+        padding: 0.65rem 1rem;
+        font-size: 0.9375rem;
+        background: #fff;
+        transition: border-color .2s, box-shadow .2s;
+    }
+    .di-type-select:focus {
+        border-color: #0d6efd;
+        box-shadow: 0 0 0 3px rgba(13,110,253,.12);
+        outline: 0;
+    }
+    .di-value-wrap {
+        position: relative;
+    }
+    .di-value-input {
+        width: 100%;
+        border: 1px solid #dee2e6;
+        border-radius: 10px;
+        padding: 0.75rem 1rem;
+        font-size: 0.9375rem;
+        min-height: 80px;
+        resize: vertical;
+        transition: border-color .2s, box-shadow .2s;
+    }
+    .di-value-input::placeholder { color: #adb5bd; }
+    .di-value-input:focus {
+        border-color: #0d6efd;
+        box-shadow: 0 0 0 3px rgba(13,110,253,.12);
+        outline: 0;
+    }
+    .di-qty-preview {
+        font-size: 0.8125rem;
+        color: #6c757d;
+        margin-top: 0.5rem;
+        display: flex;
+        align-items: center;
+        gap: 0.35rem;
+    }
+    .di-qty-preview strong { color: #0d6efd; }
+    #deliveryItemModal .modal-footer {
+        padding: 1rem 1.5rem;
+        border-top: 1px solid #e9ecef;
+        background: #f8f9fa;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+    #deliveryItemModal .modal-footer .footer-left {
+        display: flex;
+        gap: 0.5rem;
+    }
+    #deliveryItemModal .modal-footer .footer-right {
+        display: flex;
+        gap: 0.5rem;
+    }
+    #deliveryItemModal .btn-reset {
+        background: transparent;
+        color: #6c757d;
+        border: 1px solid #dee2e6;
+        padding: 0.5rem 1rem;
+        border-radius: 8px;
+        font-size: 0.875rem;
+    }
+    #deliveryItemModal .btn-reset:hover {
+        background: #f8f9fa;
+        color: #495057;
+        border-color: #adb5bd;
+    }
+    #deliveryItemModal .btn-primary {
+        background: #0d6efd;
+        border: 0;
+        padding: 0.5rem 1.25rem;
+        border-radius: 8px;
+        font-weight: 500;
+        font-size: 0.875rem;
+    }
+    #deliveryItemModal .btn-primary:hover { background: #0b5ed7; }
+    #deliveryItemModal .btn-secondary {
+        background: #fff;
+        color: #495057;
+        border: 1px solid #dee2e6;
+        padding: 0.5rem 1rem;
+        border-radius: 8px;
+        font-size: 0.875rem;
+    }
+    #deliveryItemModal .btn-secondary:hover { background: #f8f9fa; }
+    /* Add Item modal: دکمه بستن در طرف مقابل عنوان و قرمز */
+    #addItemMagicDataModal .modal-content {
+        border: 0;
+        border-radius: 16px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.12);
+        overflow: hidden;
+    }
+    #addItemMagicDataModal .modal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1.15rem 1.35rem;
+        border-bottom: 1px solid #e9ecef;
+        background: #fff;
+    }
+    #addItemMagicDataModal .modal-header .btn-close {
+        margin: 0;
+        order: 2;
+        color: #dc3545;
+        opacity: 1;
+        filter: none;
+    }
+    #addItemMagicDataModal .modal-header .btn-close:hover {
+        color: #bb2d3b;
+        opacity: 1;
+    }
+    #addItemMagicDataModal .modal-title {
+        order: 1;
+        flex: 1;
+        font-size: 1.0625rem;
+        font-weight: 600;
+        color: #1a1d21;
+    }
+    #addItemMagicDataModal .additem-filter-row input { min-width: 80px; }
+    #addItemMagicDataModal #addItemMagicDataGlobalSearchWrap {
+        display: block !important;
+    }
+    #addItemMagicDataModal .additem-search-panel {
+        background: #fff;
+        border: 1px solid #e9ecef;
+        border-radius: 12px;
+        padding: 1rem 1.15rem;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+        transition: background 0.2s, border-color 0.2s;
+    }
+    #addItemMagicDataModal .additem-search-panel.is-inactive {
+        background: #fafbfc;
+        border-color: #e9ecef;
+    }
+    #addItemMagicDataModal .additem-search-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        margin-bottom: 0.65rem;
+    }
+    #addItemMagicDataModal .additem-search-label {
+        font-size: 0.8125rem;
+        font-weight: 600;
+        color: #495057;
+        margin: 0;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+    }
+    #addItemMagicDataModal .additem-search-label i {
+        color: #0d6efd;
+        font-size: 0.75rem;
+    }
+    #addItemMagicDataModal .additem-search-badge {
+        font-size: 0.6875rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: #0d6efd;
+        background: #e7f1ff;
+        border: 1px solid rgba(13, 110, 253, 0.18);
+        border-radius: 999px;
+        padding: 0.2rem 0.55rem;
+        white-space: nowrap;
+    }
+    #addItemMagicDataModal .additem-search-input-wrap {
+        position: relative;
+        display: flex;
+        align-items: center;
+    }
+    #addItemMagicDataModal .additem-search-input {
+        width: 100%;
+        border: 1px solid #dee2e6;
+        border-radius: 10px;
+        padding: 0.625rem 2.75rem 0.625rem 1rem;
+        font-size: 0.9375rem;
+        background: #fff;
+        color: #1a1d21;
+        transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+    }
+    #addItemMagicDataModal .additem-search-input::placeholder {
+        color: #adb5bd;
+    }
+    #addItemMagicDataModal .additem-search-input:disabled {
+        background: #f8f9fa;
+        color: #adb5bd;
+        cursor: not-allowed;
+    }
+    #addItemMagicDataModal .additem-search-input:focus {
+        border-color: #0d6efd;
+        box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.12);
+        outline: 0;
+    }
+    #addItemMagicDataModal .additem-search-clear-btn {
+        position: absolute;
+        right: 0.35rem;
+        top: 50%;
+        transform: translateY(-50%);
+        border: 0;
+        background: transparent;
+        color: #6c757d;
+        width: 2rem;
+        height: 2rem;
+        border-radius: 8px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: background 0.15s, color 0.15s;
+    }
+    #addItemMagicDataModal .additem-search-clear-btn:not(:disabled):hover {
+        background: #f1f3f5;
+        color: #495057;
+    }
+    #addItemMagicDataModal .additem-search-clear-btn:disabled {
+        opacity: 0.35;
+        cursor: not-allowed;
+    }
+    #addItemMagicDataModal .additem-table-hint {
+        font-size: 0.8125rem;
+        color: #6c757d;
+        margin: 0.65rem 0 0;
+        line-height: 1.45;
+    }
+    #addItemMagicDataModal .modal-body {
+        overflow-x: hidden;
+        min-width: 0;
+        padding: 1.25rem 1.35rem;
+    }
+    #addItemMagicDataModal .modal-body > .mb-3 > .form-label {
+        font-size: 0.8125rem;
+        font-weight: 600;
+        color: #495057;
+        margin-bottom: 0.4rem;
+    }
+    #addItemMagicDataModal .modal-body > .mb-3 > .form-select {
+        border-radius: 10px;
+        border-color: #dee2e6;
+        font-size: 0.9375rem;
+        padding: 0.625rem 1rem;
+    }
+    #addItemMagicDataModal .modal-body > .mb-3 > .form-select:focus {
+        border-color: #0d6efd;
+        box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.12);
+    }
+    #addItemMagicDataModal .modal-footer {
+        padding: 0.9rem 1.35rem;
+        border-top: 1px solid #e9ecef;
+        background: #f8f9fa;
+    }
+    /* محدود کردن عرض ناحیه جدول تا اسکرول افقی پایین جدول ظاهر شود */
+    #addItemMagicDataModal #addItemMagicDataTableWrap {
+        display: none;
+        width: 100%;
+        max-width: 100%;
+        max-height: 60vh;
+        overflow: auto;
+        -webkit-overflow-scrolling: touch;
+        overflow-anchor: none;
+    }
+    #addItemMagicDataModal #addItemMagicDataTableWrap.is-visible {
+        display: block !important;
+    }
+    #addItemMagicDataModal #addItemMagicDataTbody { overflow-anchor: none; }
+    #addItemMagicDataModal .additem-row-selected { background-color: rgba(13, 110, 253, 0.15) !important; }
+    #addItemMagicDataModal .additem-row { cursor: pointer; }
+    #addItemMagicDataModal .additem-row-delivered {
+        cursor: not-allowed !important;
+        background-color: #f1f5f9 !important;
+        color: #64748b;
+        opacity: 0.85;
+    }
+    #addItemMagicDataModal .additem-row-delivered td {
+        color: #64748b;
+    }
+    #addItemMagicDataModal .additem-delivered-badge {
+        display: inline-block;
+        margin-left: 0.35rem;
+        padding: 0.1rem 0.4rem;
+        font-size: 0.68rem;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        color: #9a3412;
+        background: #ffedd5;
+        border: 1px solid #fdba74;
+        border-radius: 0.25rem;
+        vertical-align: middle;
+        white-space: nowrap;
+    }
+    #addItemMagicDataModal .additem-row-delivered .additem-row-cb {
+        pointer-events: none;
+        opacity: 0.45;
+    }
+    /* جدول Magic Data: مرتب و تراز شده، از رکورد اول؛ اسکرول افقی با عرض جدول */
+    #addItemMagicDataDataTable {
+        table-layout: auto;
+        width: max-content;
+        min-width: 100%;
+        border-collapse: separate;
+        border-spacing: 0;
+        margin-bottom: 0;
+    }
+    #addItemMagicDataDataTable thead tr:first-child th {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        background: #f8f9fa;
+        box-shadow: 0 1px 0 #dee2e6;
+    }
+    #addItemMagicDataDataTable thead tr.additem-filter-row th {
+        position: sticky;
+        top: 2.5rem;
+        z-index: 3;
+        background: #fff;
+        box-shadow: 0 1px 0 #dee2e6;
+    }
+    #addItemMagicDataDataTable thead th {
+        vertical-align: middle;
+        text-align: left;
+        padding: 0.5rem 0.75rem;
+        white-space: nowrap;
+        background: #f8f9fa;
+    }
+    #addItemMagicDataDataTable tbody td {
+        vertical-align: middle;
+        text-align: left;
+        padding: 0.5rem 0.75rem;
+        word-break: break-word;
+    }
+    #addItemMagicDataDataTable thead th:first-child {
+        width: 70px;
+        text-align: center;
+    }
+    #addItemMagicDataDataTable tbody td:first-child {
+        text-align: center;
+    }
+    #relationsModal .modal-content,
+    #relationsModal form,
+    #relationsModal .form-control,
+    #relationsModal .form-label,
+    #relationsModal .modal-header,
+    #relationsModal .modal-body,
+    #relationsModal .modal-footer,
+    #relationsModal .row,
+    #relationsModal .col-md-6,
+    #relationsModal small { direction: ltr; text-align: left; }
+
+    /* —— UX بهبود یافته: هدر، مراحل، راهنما —— */
+    .sd-page-header {
+        margin-bottom: 1.5rem;
+        padding-bottom: 1rem;
+        border-bottom: 1px solid #e9ecef;
+    }
+    .sd-page-subtitle {
+        font-size: 0.9rem;
+        color: #6c757d;
+        margin: 0;
+        max-width: 42rem;
+        line-height: 1.55;
+    }
+    .sd-workflow {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 0.5rem;
+        list-style: none;
+        margin: 0;
+        padding: 0;
+    }
+    @media (max-width: 900px) {
+        .sd-workflow { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 480px) {
+        .sd-workflow { grid-template-columns: 1fr; }
+    }
+    .sd-workflow-item {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.65rem;
+        padding: 0.75rem 0.85rem;
+        background: #f8f9fa;
+        border: 1px solid #e9ecef;
+        border-radius: 10px;
+        font-size: 0.8125rem;
+        color: #495057;
+        line-height: 1.4;
+    }
+    .sd-workflow-item.is-active {
+        font-weight: 500;
+    }
+    .sd-workflow-item.is-done {
+        opacity: 0.92;
+    }
+    #wfStep1.is-active { background: #eff6ff; border-color: #bfdbfe; color: #1e40af; }
+    #wfStep1.is-active .sd-workflow-num { background: #2563eb; color: #fff; }
+    #wfStep1.is-done { background: #eff6ff; border-color: #dbeafe; color: #1d4ed8; }
+    #wfStep1.is-done .sd-workflow-num { background: #2563eb; color: #fff; }
+    #wfStep2.is-active { background: #f0fdfa; border-color: #99f6e4; color: #0f766e; }
+    #wfStep2.is-active .sd-workflow-num { background: #0d9488; color: #fff; }
+    #wfStep2.is-done { background: #f0fdfa; border-color: #ccfbf1; color: #115e59; }
+    #wfStep2.is-done .sd-workflow-num { background: #0d9488; color: #fff; }
+    #wfStep3.is-active { background: #fffbeb; border-color: #fde68a; color: #b45309; }
+    #wfStep3.is-active .sd-workflow-num { background: #d97706; color: #fff; }
+    #wfStep3.is-done { background: #fffbeb; border-color: #fef3c7; color: #92400e; }
+    #wfStep3.is-done .sd-workflow-num { background: #d97706; color: #fff; }
+    #wfStep4.is-active { background: #ecfdf5; border-color: #a7f3d0; color: #047857; }
+    #wfStep4.is-active .sd-workflow-num { background: #059669; color: #fff; }
+    #wfStep4.is-done { background: #ecfdf5; border-color: #d1fae5; color: #065f46; }
+    #wfStep4.is-done .sd-workflow-num { background: #059669; color: #fff; }
+    .sd-workflow-num {
+        flex-shrink: 0;
+        width: 1.65rem;
+        height: 1.65rem;
+        border-radius: 50%;
+        background: #dee2e6;
+        color: #495057;
+        font-weight: 700;
+        font-size: 0.75rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .sd-workflow-label { font-weight: 600; display: block; margin-bottom: 0.15rem; }
+    .sd-items-summary {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.75rem 1.25rem;
+        padding: 0.75rem 1rem;
+        border-radius: 10px;
+        font-size: var(--sd-label-size);
+        margin-bottom: 0.75rem;
+    }
+    .sd-items-summary .sd-summary-divider {
+        color: #cbd5e1;
+        user-select: none;
+    }
+    .sd-empty-state-inline {
+        text-align: center;
+        padding: 2rem 1rem;
+    }
+    .sd-empty-state-inline i {
+        font-size: 2rem;
+        color: #c4b0e8;
+        margin-bottom: 0.5rem;
+        display: block;
+    }
+    .sd-empty-state-inline p { margin: 0 0 0.75rem; color: #6c757d; font-size: 0.875rem; }
+    .sd-ticket-ids-wrap {
+        background: #fafbfc;
+        border: 1px dashed #dee2e6;
+        border-radius: 10px;
+        padding: 0.85rem 1rem;
+    }
+    .sd-ticket-ids-wrap .sd-meta-label { margin-bottom: 0.35rem; }
+    .sd-sticky-submit {
+        position: sticky;
+        bottom: 0;
+        z-index: 100;
+        margin: 0 -1.5rem -5.5rem;
+        padding: 1rem 1.5rem 1.25rem;
+        background: linear-gradient(to top, #fff 85%, rgba(255,255,255,0));
+        border-top: 1px solid #e9ecef;
+        box-shadow: 0 -4px 20px rgba(0,0,0,.06);
+    }
+    .sd-sticky-submit-inner {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        max-width: 100%;
+    }
+    .sd-sticky-submit-hint {
+        font-size: 0.8125rem;
+        color: #6c757d;
+        margin: 0;
+        max-width: 28rem;
+        line-height: 1.45;
+    }
+    .sd-sticky-submit-hint strong { color: #1a1d21; }
+    .sd-submit-wrap {
+        text-align: right;
+        margin: 0;
+        flex-shrink: 0;
+    }
+    .sd-submit-wrap #btnDeliverySubmit {
+        min-width: 200px;
+        box-shadow: 0 4px 14px rgba(5, 150, 105, 0.35);
+    }
+    .sd-meta-label {
+        font-size: 0.8125rem;
+        letter-spacing: 0.01em;
+    }
+    .sd-section--story-preview .form-check-label {
+        color: var(--sd-value-color);
+        font-weight: 500;
+    }
+    .sd-section--story .sd-section-badge {
+        font-size: 0.75rem;
+        font-weight: 600;
+        padding: 0.35em 0.65em;
+        border-radius: 6px;
+        color: #fff;
+        background: var(--sd-story-accent);
+    }
+    .sd-delivery-meta-grid .form-control,
+    .sd-delivery-meta-grid .form-select {
+        border-radius: 8px;
+    }
+    .sd-section--story-service .sd-info-grid {
+        background: var(--sd-story-bg);
+        border-color: var(--sd-story-border);
+    }
+    .sd-section--story-details .sd-ticket-ids-wrap,
+    .sd-section--story-items .sd-ticket-ids-wrap {
+        background: var(--sd-story-bg);
+        border-color: var(--sd-story-border);
+    }
+    .sd-table .delivery-actions-cell .btn { margin-inline-end: 0.25rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div id="serviceDeliveryPage" class="sd-page" data-filter-final-code="{{ filter_final_code|default:'' }}">
+        <header class="sd-page-header">
+            <h1 class="sd-page-title"><i class="fas fa-truck-loading me-2 text-primary" aria-hidden="true"></i>Service Delivery</h1>
+            <p class="sd-page-subtitle">Review the service, add delivery items, complete delivery details, then submit.</p>
+            <ol class="sd-workflow" aria-label="Delivery workflow">
+                <li class="sd-workflow-item is-active" id="wfStep1"><span class="sd-workflow-num">1</span><span><span class="sd-workflow-label">Service</span>Review info</span></li>
+                <li class="sd-workflow-item" id="wfStep2"><span class="sd-workflow-num">2</span><span><span class="sd-workflow-label">Items</span>Add resources</span></li>
+                <li class="sd-workflow-item" id="wfStep3"><span class="sd-workflow-num">3</span><span><span class="sd-workflow-label">Details</span>Who, type &amp; date</span></li>
+                <li class="sd-workflow-item" id="wfStep4"><span class="sd-workflow-num">4</span><span><span class="sd-workflow-label">Review</span>Preview &amp; submit</span></li>
+            </ol>
+        </header>
+
+        <div id="serviceTree" style="display: none;" aria-hidden="true"></div>
+
+        <section class="sd-section sd-section--story sd-section--story-service" id="section-service-info-delivery">
+            <h2 class="sd-section-title">
+                <span class="sd-section-title-label"><i class="fas fa-info-circle" aria-hidden="true"></i>Service Info</span>
+                {% if service_name_display %}
+                <span class="sd-service-name-header">{{ service_name_display }}</span>
+                {% endif %}
+                {% if filter_final_code %}
+                <span class="sd-service-code-chip">{{ filter_final_code }}</span>
+                {% endif %}
+            </h2>
+            <div class="sd-section-body">
+                {% if service_info %}
+                <div class="sd-info-grid">
+                    <div class="sd-info-item">
+                        <span class="sd-info-label">Service Level:</span>
+                        <span class="sd-info-value">{{ service_info.service_support_level|default:"—" }}</span>
+                    </div>
+                    <div class="sd-info-item">
+                        <span class="sd-info-label">Service Priority:</span>
+                        <span class="sd-info-value">{{ service_info.service_priority|default:"—" }}</span>
+                    </div>
+                    <div class="sd-info-item">
+                        <span class="sd-info-label">Service Target:</span>
+                        <span class="sd-info-value">{{ service_info.service_target|default:"—" }}</span>
+                    </div>
+                    <div class="sd-info-item">
+                        <span class="sd-info-label">Service Zone:</span>
+                        <span class="sd-info-value">{{ service_info.service_zone|default:"—" }}</span>
+                    </div>
+                    <div class="sd-info-item">
+                        <span class="sd-info-label">Service Scope:</span>
+                        <span class="sd-info-value">{{ service_info.service_scope|default:"—" }}</span>
+                    </div>
+                    <div class="sd-info-item sd-info-item-full">
+                        <span class="sd-info-label">Service Description:</span>
+                        <span class="sd-info-value auto-dir">{{ service_info.service_description|default:"—" }}</span>
+                    </div>
+                </div>
+                {% if service_tracker %}
+                <div class="sd-hierarchy" role="list" aria-label="Service hierarchy">
+                    <div class="sd-hierarchy-heading">Service hierarchy</div>
+                    <div class="sd-hierarchy-track">
+                        {% for step in service_tracker %}
+                        <div class="sd-hierarchy-step sd-hierarchy-step--{{ step.tier }} {{ step.state }}" role="listitem">
+                            <div class="sd-hierarchy-step-inner">
+                                <span class="sd-hierarchy-step-icon" aria-hidden="true" title="{{ step.title }}">
+                                    {% if step.tier == 'primary' %}<i class="fas fa-cubes" aria-hidden="true"></i>
+                                    {% elif step.tier == 'sub' %}<i class="fas fa-code-branch" aria-hidden="true"></i>
+                                    {% elif step.tier == 'micro' %}<i class="fas fa-microchip" aria-hidden="true"></i>
+                                    {% else %}<i class="fas fa-fingerprint" aria-hidden="true"></i>{% endif %}
+                                </span>
+                                <div class="sd-hierarchy-step-tier">{{ step.title }}</div>
+                                <div class="sd-hierarchy-step-name">{{ step.name }}</div>
+                                {% if step.code %}<div class="sd-hierarchy-step-code">{{ step.code }}</div>{% endif %}
+                            </div>
+                        </div>
+                        {% if not forloop.last %}
+                        <div class="sd-hierarchy-arrow" aria-hidden="true"><i class="fas fa-chevron-right"></i></div>
+                        {% endif %}
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+                {% else %}
+                <div class="sd-empty-state-inline">
+                    <i class="fas fa-hand-pointer" aria-hidden="true"></i>
+                    <p>No service selected yet.</p>
+                    <a href="{% url 'my_projects' %}" class="btn btn-sm btn-outline-primary"><i class="fas fa-list me-1" aria-hidden="true"></i>Browse services</a>
+                </div>
+                {% endif %}
+            </div>
+        </section>
+        
+        <section class="sd-section sd-section--story sd-section--story-items sd-section-delivery-items" id="section-delivery-items">
+            <h2 class="sd-section-title">
+                <span class="sd-section-title-label"><i class="fas fa-boxes me-1" aria-hidden="true"></i>Delivery Items</span>
+                <span class="badge ms-auto sd-section-badge" id="deliveryItemsCountBadge">0 items</span>
+            </h2>
+            <div class="sd-section-body">
+                <div class="sd-items-summary" id="deliveryItemsSummary">
+                    <span class="sd-summary-stat"><span class="sd-field-label"><i class="fas fa-server me-1" aria-hidden="true"></i>Physical</span><strong class="sd-field-value" id="summaryQtyPhm">0</strong></span>
+                    <span class="sd-summary-stat"><span class="sd-field-label"><i class="fas fa-cloud me-1" aria-hidden="true"></i>Virtual</span><strong class="sd-field-value" id="summaryQtyVm">0</strong></span>
+                    <span class="sd-summary-divider" aria-hidden="true">|</span>
+                    <span class="sd-summary-stat"><span class="sd-field-label">Total IDs</span><strong class="sd-field-value" id="summaryQtyTotal">0</strong></span>
+                </div>
+                <input type="hidden" id="deliveryFinalCode" value="{{ filter_final_code|default:'' }}">
+                <div class="sd-table-wrap mb-2">
+                    <table class="sd-table" id="deliveryItemTable">
+                        <thead>
+                            <tr>
+                                <th style="width: 70px;">#</th>
+                                <th>Type</th>
+                                <th style="width: 80px;">Qty</th>
+                                <th>IDs</th>
+                                <th style="width: 120px;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="deliveryItemTableBody">
+                            <tr id="deliveryItemEmptyRow" class="empty-row">
+                                <td colspan="5">
+                                    <div class="sd-empty-state-inline py-3">
+                                        <i class="fas fa-inbox" aria-hidden="true"></i>
+                                        <p class="mb-0">No items yet. Use <strong>Add Item</strong> below to select from Magic Data.</p>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="sd-delivery-toolbar">
+                    <button type="button" class="sd-btn-add-item" id="btnAddDeliveryItem" title="Add from Magic Data">
+                        <i class="fas fa-plus me-1" aria-hidden="true"></i>Add Item
+                    </button>
+                </div>
+                <div class="sd-ticket-ids-wrap mt-3">
+                    <label for="SDM_Ticket_Id" class="sd-meta-label">SDM Ticket ID <span class="text-danger">*</span></label>
+                    <input type="text" id="SDM_Ticket_Id" class="form-control" placeholder="MCI-VMR-20260000-00000" required>
+                    <div class="form-text small">Required. Example format: MCI-VMR-20260000-00000 (comma-separated if multiple).</div>
+                </div>
+            </div>
+        </section>
+
+        <section class="sd-section sd-section--story sd-section--story-details" id="section-delivery-meta">
+            <h2 class="sd-section-title">
+                <span class="sd-section-title-label"><i class="fas fa-clipboard-list me-1" aria-hidden="true"></i>Delivery Details</span>
+            </h2>
+            <div class="sd-section-body sd-delivery-meta-grid">
+                <div class="sd-meta-row">
+                    <label for="deliveryDeliveredBy" class="sd-meta-label">Delivered By</label>
+                    <div class="sd-delivered-by-wrap">
+                        <select id="deliveryDeliveredBy" class="form-select sd-delivered-by-select">
+                            <option value="">— Select or add name —</option>
+                            <option value="__custom__">— Enter custom name —</option>
+                        </select>
+                        <div class="sd-custom-name-inline mt-1" id="customNameInline" style="display: none;">
+                            <input type="text" id="deliveryDeliveredByCustom" class="form-control" placeholder="Full name">
+                        </div>
+                    </div>
+                </div>
+                <div class="sd-meta-row">
+                    <label for="deliveryType" class="sd-meta-label">Delivery Type</label>
+                    <select id="deliveryType" class="form-select">
+                        <option value="">— Select —</option>
+                        <option value="permanent">Permanent</option>
+                        <option value="temporary">Temporary</option>
+                        <option value="communication">Communication</option>
+                    </select>
+                </div>
+                <div class="sd-meta-row">
+                    <label for="deliveryDate" class="sd-meta-label">Delivery Date</label>
+                    <div class="sd-date-flex" id="deliveryDateWrap">
+                        <div class="input-group">
+                            <input type="text" id="deliveryDate" class="form-control no-auto-dir"
+                                   data-no-auto-dir inputmode="numeric" autocomplete="off" dir="ltr"
+                                   placeholder="DD/MM/YYYY" title="Delivery Date"
+                                   value="{{ app_today_jalali_dmy|default:'' }}">
+                            <button type="button" class="btn btn-outline-secondary" id="deliveryDateTodayBtn"
+                                    title="Set today" aria-label="Set today date">
+                                <i class="fas fa-calendar-day"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <p class="sd-field-hint mb-0">Shamsi format — paste or copy e.g. <code dir="ltr">22/06/1405</code></p>
+                </div>
+                <div class="sd-meta-row">
+                    <label for="deliveryDepartment" class="sd-meta-label">Department</label>
+                    <input type="text" id="deliveryDepartment" class="form-control" placeholder="Enter department name…">
+                </div>
+                <div class="sd-meta-row sd-meta-row-full">
+                    <label for="deliveryDescription" class="sd-meta-label">Delivery Description</label>
+                    <textarea id="deliveryDescription" class="form-control" rows="4" placeholder="Optional notes about this delivery…"></textarea>
+                </div>
+            </div>
+        </section>
+
+        <section class="sd-section sd-section--story sd-section--story-preview sd-section-delivery-status" id="section-delivery-status">
+            <h2 class="sd-section-title">
+                <span class="sd-section-title-label"><i class="fas fa-file-alt me-1" aria-hidden="true"></i>Delivery Preview</span>
+            </h2>
+            <div class="sd-section-body">
+                <div class="sd-status-source mb-3">
+                    <label class="sd-meta-label d-block mb-2">Preview text</label>
+                    <div class="form-check form-check-inline">
+                        <input class="form-check-input" type="radio" name="deliveryStatusSource" id="deliveryStatusSourceSystem" value="system" checked>
+                        <label class="form-check-label" for="deliveryStatusSourceSystem">System-generated</label>
+                    </div>
+                    <div class="form-check form-check-inline">
+                        <input class="form-check-input" type="radio" name="deliveryStatusSource" id="deliveryStatusSourceMine" value="mine">
+                        <label class="form-check-label" for="deliveryStatusSourceMine">Use Delivery Description</label>
+                    </div>
+                </div>
+                <div id="deliveryStatusContent" class="sd-delivery-status-content">
+                    <p id="deliveryStatusText" class="sd-delivery-status-text mb-0">Select a service and add delivery items to see the preview.</p>
+                </div>
+            </div>
+        </section>
+
+        <div class="sd-sticky-submit">
+            <div class="sd-sticky-submit-inner">
+                <p class="sd-sticky-submit-hint mb-0" id="submitHintText">
+                    <i class="fas fa-info-circle me-1" aria-hidden="true"></i>
+                    Review items and delivery details, then submit to save.
+                </p>
+                <div class="sd-submit-wrap">
+                    <button type="button" class="btn btn-success btn-lg" id="btnDeliverySubmit" title="Submit delivery">
+                        <i class="fas fa-paper-plane me-1" aria-hidden="true"></i>Submit Delivery
+                    </button>
+                </div>
+            </div>
+        </div>
+</div>
+
+<!-- Modal افزودن Delivery Item - فرم با نوار مراحل و بخش‌بندی واضح -->
+<div class="modal fade" id="deliveryItemModal" tabindex="-1" aria-labelledby="deliveryItemModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 520px;">
+        <div class="modal-content" style="direction: ltr; text-align: left;">
+            <div class="modal-header">
+                <h5 class="modal-title" id="deliveryItemModalLabel"><i class="fas fa-plus-circle me-2 text-primary" aria-hidden="true"></i>Add Delivery Item</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="di-step-bar">
+                <span class="di-step active">Select type</span>
+                <span class="di-step active">Enter IDs</span>
+            </div>
+            <div class="di-form-body">
+                <form id="deliveryItemForm">
+                    {% csrf_token %}
+                    <div class="di-section">
+                        <span class="di-section-title">Item type (Mediator table)</span>
+                        <p class="di-section-hint">Choose one of the resource types below.</p>
+                        <select class="di-type-select" id="deliveryItemType" name="type" required>
+                            <option value="">— Select type —</option>
+                            {% for value, label in delivery_item_types %}
+                            <option value="{{ value }}">{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="di-section">
+                        <span class="di-section-title">Value (IDs)</span>
+                        <p class="di-section-hint">Comma-separated IDs. Quantity is calculated automatically.</p>
+                        <div class="di-value-wrap">
+                            <textarea class="di-value-input" id="deliveryItemValue" name="value" placeholder="e.g. 1234, 1455, 2366" rows="3"></textarea>
+                            <div class="di-qty-preview" id="deliveryItemQtyPreview">
+                                <i class="fas fa-hashtag" aria-hidden="true"></i>
+                                <span>Count: <strong id="deliveryItemQtyNum">0</strong> ID(s)</span>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <div class="footer-left">
+                    <button type="button" class="btn btn-reset" id="deliveryItemFormReset"><i class="fas fa-eraser me-1" aria-hidden="true"></i>Clear</button>
+                </div>
+                <div class="footer-right">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" id="deliveryItemFormSubmit"><i class="fas fa-check me-1" aria-hidden="true"></i>Add</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Item Modal: Magic Data table selector + data grid with per-column filter (all English) -->
+<div class="modal fade" id="addItemMagicDataModal" tabindex="-1" aria-labelledby="addItemMagicDataModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content" style="direction: ltr; text-align: left;">
+            <div class="modal-header">
+                <h5 class="modal-title" id="addItemMagicDataModalLabel"><i class="fas fa-database me-2 text-primary"></i>Add Item</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label for="addItemMagicDataTableSelect" class="form-label">Magic Data Table</label>
+                    <select class="form-select" id="addItemMagicDataTableSelect">
+                        <option value="">— Select a table —</option>
+                    </select>
+                </div>
+                <div class="additem-search-panel mb-3" id="addItemMagicDataGlobalSearchWrap">
+                    <div class="additem-search-header">
+                        <label for="addItemMagicDataGlobalSearch" class="additem-search-label">
+                            <i class="fas fa-search" aria-hidden="true"></i> Search all columns
+                        </label>
+                        <span class="additem-search-badge">Magic search</span>
+                    </div>
+                    <div class="additem-search-input-wrap">
+                        <input type="search" class="additem-search-input" id="addItemMagicDataGlobalSearch"
+                               placeholder="Select a Magic Data table to enable search" autocomplete="off" disabled>
+                        <button type="button" class="additem-search-clear-btn" id="addItemMagicDataGlobalSearchClear"
+                                title="Clear search" aria-label="Clear search" disabled>
+                            <i class="fas fa-times" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                    <p class="additem-table-hint" id="addItemMagicDataTableInfo">Select a table to browse rows. Use search or column filters to narrow results.</p>
+                    <div class="d-flex align-items-center justify-content-between mt-2 gap-2 flex-wrap">
+                        <span class="badge bg-primary" id="addItemSelectedCountBadge" style="display:none;">0 selected</span>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" id="addItemClearSelectionBtn" style="display:none;">Clear selection</button>
+                    </div>
+                </div>
+                <div id="addItemMagicDataTableWrap">
+                    <table class="table table-bordered table-sm" id="addItemMagicDataDataTable">
+                        <thead id="addItemMagicDataThead"></thead>
+                        <tbody id="addItemMagicDataTbody"></tbody>
+                    </table>
+                </div>
+                <div id="addItemMagicDataEmpty" class="text-muted py-4 text-center">Select a Magic Data table to view data.</div>
+                <div id="addItemMagicDataLoading" class="text-muted py-4 text-center" style="display: none;"><i class="fas fa-spinner fa-spin me-1"></i>Loading...</div>
+                <div id="addItemMagicDataError" class="alert alert-danger py-2" style="display: none;"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" id="addItemMagicDataBtnAdd"><i class="fas fa-plus me-1"></i>Add</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Delivery Item Value (inline modal) -->
+<div class="modal fade" id="editDeliveryItemModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="direction: ltr; text-align: left;">
+            <div class="modal-header">
+                <h5 class="modal-title">Edit Value</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <label for="editDeliveryItemValue" class="form-label">Value (comma-separated IDs)</label>
+                <textarea class="form-control" id="editDeliveryItemValue" rows="4"></textarea>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="editDeliveryItemSave"><i class="fas fa-check me-1"></i>Save</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit table relations modal -->
+<div class="modal fade" id="relationsModal" tabindex="-1" aria-labelledby="relationsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content" style="direction: ltr; text-align: left;">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title" id="relationsModalLabel">
+                    <i class="fas fa-edit me-2" aria-hidden="true"></i>Edit Table Relations
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="relationsForm">
+                    {% csrf_token %}
+                    <input type="hidden" id="relationsFinalCode" name="final_code">
+                    
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2" aria-hidden="true"></i>
+                        <strong>Service Delivery Code:</strong> <span id="serviceDeliveryCodeDisplay" class="badge bg-success">Generating…</span>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="irm_phm_id" class="form-label">Physical Machine ID:</label>
+                            <input type="text" class="form-control" id="irm_phm_id" name="irm_phm_id" placeholder="e.g. 1234, 1455, 2366">
+                            <small class="form-text text-muted">Comma-separated IDs</small>
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label for="irm_vm_id" class="form-label">Virtual Machine ID:</label>
+                            <input type="text" class="form-control" id="irm_vm_id" name="irm_vm_id" placeholder="e.g. 1234, 1455, 2366">
+                            <small class="form-text text-muted">Comma-separated IDs</small>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="rack_dataset_id" class="form-label">Rack_DataSet_ID:</label>
+                            <input type="text" class="form-control" id="rack_dataset_id" name="rack_dataset_id" placeholder="e.g. 1234, 1455, 2366">
+                            <small class="form-text text-muted">Comma-separated IDs</small>
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label for="rackunit_id" class="form-label">RackUnit_ID:</label>
+                            <input type="text" class="form-control" id="rackunit_id" name="rackunit_id" placeholder="123, 486, 789">
+                            <small class="form-text text-muted">Comma-separated IDs</small>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="vdi_id" class="form-label">VDI_ID:</label>
+                            <input type="text" class="form-control" id="vdi_id" name="vdi_id" placeholder="e.g. 1234, 1455, 2366">
+                            <small class="form-text text-muted">Comma-separated IDs</small>
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label for="nr_id" class="form-label">NR_ID:</label>
+                            <input type="text" class="form-control" id="nr_id" name="nr_id" placeholder="e.g. 1234, 1455, 2366">
+                            <small class="form-text text-muted">Comma-separated IDs</small>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="network_id" class="form-label">Network_ID:</label>
+                            <input type="text" class="form-control" id="network_id" name="network_id" placeholder="e.g. 1234, 1455, 2366">
+                            <small class="form-text text-muted">Comma-separated IDs</small>
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label for="dcim" class="form-label">DCIM:</label>
+                            <input type="text" class="form-control" id="dcim" name="dcim" placeholder="e.g. 1234, 1455, 2366">
+                            <small class="form-text text-muted">Comma-separated IDs</small>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <!-- PRJ_SDM_Key is catalog-only (manual). Delivery must not set CodeProj.prj_sdm_key. -->
+                            <input type="hidden" id="sdm_key" name="sdm_key" value="">
+                            <small class="form-text text-muted">Comma-separated keys</small>
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label for="service_description_id" class="form-label">ServiceDescription_ID:</label>
+                            <input type="text" class="form-control" id="service_description_id" name="service_description_id" placeholder="123, 486, 789">
+                            <small class="form-text text-muted">Comma-separated IDs</small>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="ipbb_ipam" class="form-label">IPBB_iPAM:</label>
+                            <input type="text" class="form-control" id="ipbb_ipam" name="ipbb_ipam" placeholder="e.g. 1234, 1455, 2366">
+                            <small class="form-text text-muted">Comma-separated IDs</small>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="saveRelationsBtn">
+                    <i class="fas fa-save me-2" aria-hidden="true"></i>Save
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit vendor modal -->
+<div class="modal fade" id="vendorModal" tabindex="-1" aria-labelledby="vendorModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content" style="direction: ltr; text-align: left;">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title" id="vendorModalLabel">
+                    <i class="fas fa-edit me-2" aria-hidden="true"></i>Edit Service Vendor
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="vendorForm">
+                    {% csrf_token %}
+                    <input type="hidden" id="vendorFinalCode" name="final_code">
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="vendor_id" class="form-label">
+                                <i class="fas fa-id-badge me-1 text-primary" aria-hidden="true"></i>Vendor ID
+                            </label>
+                            <input type="text" class="form-control" id="vendor_id" name="vendor_id" placeholder="Vendor ID">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="vendor_company_name" class="form-label">
+                                <i class="fas fa-building me-1 text-info" aria-hidden="true"></i>Company Name
+                            </label>
+                            <input type="text" class="form-control" id="vendor_company_name" name="vendor_company_name" placeholder="Vendor company name">
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="vendor_company_address" class="form-label">
+                            <i class="fas fa-map-marker-alt me-1 text-danger" aria-hidden="true"></i>Company Address
+                        </label>
+                        <textarea class="form-control" id="vendor_company_address" name="vendor_company_address" rows="2" placeholder="Full company address…"></textarea>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="vendor_company_phone" class="form-label">
+                                <i class="fas fa-phone me-1 text-success" aria-hidden="true"></i>Company Phone
+                            </label>
+                            <input type="tel" class="form-control" id="vendor_company_phone" name="vendor_company_phone" placeholder="e.g. +1 555 0100">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="vendor_project_manager_name" class="form-label">
+                                <i class="fas fa-user-tie me-1 text-warning" aria-hidden="true"></i>Project Manager Name
+                            </label>
+                            <input type="text" class="form-control" id="vendor_project_manager_name" name="vendor_project_manager_name" placeholder="Full name">
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="vendor_project_manager_phone" class="form-label">
+                            <i class="fas fa-mobile-alt me-1 text-primary" aria-hidden="true"></i>Project Manager Phone
+                        </label>
+                        <input type="tel" class="form-control" id="vendor_project_manager_phone" name="vendor_project_manager_phone" placeholder="e.g. +1 555 0199">
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-success" id="saveVendorBtn">
+                    <i class="fas fa-save me-2" aria-hidden="true"></i>Save
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Submit Delivery result popup -->
+<div class="modal fade" id="deliveryResultModal" tabindex="-1" aria-labelledby="deliveryResultModalLabel" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 480px;">
+        <div class="modal-content" style="direction: ltr; text-align: left;">
+            <div class="modal-header" id="deliveryResultModalHeader">
+                <h5 class="modal-title" id="deliveryResultModalLabel">
+                    <i class="fas fa-check-circle me-2" id="deliveryResultIcon" aria-hidden="true"></i>
+                    <span id="deliveryResultTitle">Delivery result</span>
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close" id="deliveryResultCloseX"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-3" id="deliveryResultMessage" style="white-space: pre-wrap;"></p>
+                <div id="deliveryResultCodeWrap" class="border rounded p-3 bg-light text-center" hidden>
+                    <div class="text-muted small mb-1">Service Delivery Code</div>
+                    <div class="fs-3 fw-bold font-monospace text-success" id="deliveryResultCode">—</div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal" id="deliveryResultStayBtn">Stay on page</button>
+                <a href="{% url 'my_projects' %}" class="btn btn-primary" id="deliveryResultGoProjectsBtn" hidden>
+                    <i class="fas fa-folder-open me-1" aria-hidden="true"></i>My Projects
+                </a>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" id="deliveryResultCloseBtn" hidden>Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Manage service owners modal -->
+<div class="modal fade" id="ownersModal" tabindex="-1" aria-labelledby="ownersModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content" style="direction: ltr; text-align: left;">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title" id="ownersModalLabel">
+                    <i class="fas fa-user-tie me-2" aria-hidden="true"></i>Manage Service Owners
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="ownersFinalCode" name="final_code">
+                <div id="ownersListContainer">
+                    <div class="text-center">
+                        <i class="fas fa-spinner fa-spin fa-2x" aria-hidden="true"></i>
+                        <p class="mt-2">Loading…</p>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'services/js/service_delivery_date.js' %}"></script>
+<script>
+var deliveryItemTypeLabels = {
+    {% for value, label in delivery_item_types %}'{{ value|escapejs }}': '{{ label|escapejs }}'{% if not forloop.last %}, {% endif %}{% endfor %}
+};
+</script>
+<script>
+$(document).ready(function() {
+    console.log('Document ready - Service Delivery Page');
+    
+    let treeData = [];
+    let currentSearchQuery = '';
+    var deliveryUsersList = [];
+    var deliveryCustomNamesList = [];
+
+    // ========================================
+    // Delivery Info: Delivered By, Type, Date
+    // ========================================
+    var currentUserId = {% if request.user.is_authenticated %}{{ request.user.id }}{% else %}0{% endif %};
+    function buildDeliveredBySelect() {
+        var $sel = $('#deliveryDeliveredBy');
+        $sel.empty();
+        $sel.append($('<option>').attr('value', '').text('— Select or add name —'));
+        deliveryUsersList.forEach(function(u) {
+            $sel.append($('<option>').attr('value', String(u.id)).text(u.full_name || 'User #' + u.id));
+        });
+        deliveryCustomNamesList.forEach(function(c) {
+            $sel.append($('<option>').attr('value', 'c-' + c.id).text(c.full_name || c.name || ''));
+        });
+        $sel.append($('<option>').attr('value', '__custom__').text('— Enter custom name —'));
+    }
+    function setDeliveredByDefault() {
+        if (!currentUserId) return;
+        var $sel = $('#deliveryDeliveredBy');
+        if ($sel.find('option[value="' + currentUserId + '"]').length)
+            $sel.val(String(currentUserId));
+    }
+    $.get('{% url "ajax_delivery_users_list" %}').done(function(res) {
+        if (res.success) {
+            deliveryUsersList = Array.isArray(res.users) ? res.users : [];
+            deliveryCustomNamesList = Array.isArray(res.custom_names) ? res.custom_names : [];
+            buildDeliveredBySelect();
+            setDeliveredByDefault();
+        }
+    }).fail(function() {
+        deliveryUsersList = [];
+        deliveryCustomNamesList = [];
+        buildDeliveredBySelect();
+    });
+    $('#deliveryDeliveredBy').on('change', function() {
+        var v = $(this).val();
+        if (v === '__custom__') {
+            $('#customNameInline').show();
+            $('#deliveryDeliveredByCustom').val('').focus();
+        } else {
+            $('#customNameInline').hide();
+        }
+    });
+
+    // ========================================
+    // Delivery Item: باز کردن مودال و افزودن ردیف
+    // ========================================
+    var deliveryItemRowIndex = 0;
+    function updateDeliveryItemQtyPreview() {
+        var valueStr = ($('#deliveryItemValue').val() || '').trim();
+        var ids = valueStr ? valueStr.split(',').map(function(s) { return s.trim(); }).filter(Boolean) : [];
+        $('#deliveryItemQtyNum').text(ids.length);
+    }
+    function openDeliveryItemModal() {
+        $('#deliveryItemType').val('');
+        $('#deliveryItemValue').val('');
+        $('#deliveryItemQtyNum').text('0');
+        var modal = new bootstrap.Modal(document.getElementById('deliveryItemModal'));
+        modal.show();
+    }
+    function addDeliveryItemRow(typeKey, valueStr, tableName) {
+        var ids = valueStr ? valueStr.split(',').map(function(s) { return s.trim(); }).filter(Boolean) : [];
+        var qty = ids.length;
+        var typeDisplay = (tableName && tableName.trim()) ? tableName.trim() : (deliveryItemTypeLabels[typeKey] || typeKey);
+        deliveryItemRowIndex += 1;
+        var rowNum = deliveryItemRowIndex;
+        $('#deliveryItemEmptyRow').hide();
+        var tr = $('<tr data-type="' + (typeKey || '').replace(/"/g, '&quot;') + '" data-value="' + (valueStr || '').replace(/"/g, '&quot;') + '" data-table-name="' + (tableName || '').replace(/"/g, '&quot;') + '">');
+        tr.append('<td>' + rowNum + '</td>');
+        tr.append('<td>' + typeDisplay.replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</td>');
+        tr.append('<td>' + qty + '</td>');
+        tr.append('<td class="text-break delivery-value-cell">' + (valueStr || '—').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</td>');
+        tr.append('<td class="delivery-actions-cell"><button type="button" class="btn btn-sm btn-outline-primary delivery-btn-edit" title="Edit"><i class="fas fa-edit"></i></button> <button type="button" class="btn btn-sm btn-outline-danger delivery-btn-delete" title="Delete"><i class="fas fa-trash"></i></button></td>');
+        $('#deliveryItemTableBody').append(tr);
+        tr.find('.delivery-btn-delete').on('click', function(e) { e.preventDefault(); e.stopPropagation(); tr.remove(); if ($('#deliveryItemTableBody tr:not(.empty-row)').length === 0) $('#deliveryItemEmptyRow').show(); updateDeliveryStatus(); updateDeliverySummary(); updateWorkflowSteps(); });
+        tr.find('.delivery-btn-edit').on('click', function(e) { e.preventDefault(); e.stopPropagation(); openEditDeliveryItemModal(tr); });
+        updateDeliveryStatus();
+    }
+    var editDeliveryItemTr = null;
+    function openEditDeliveryItemModal(tr) {
+        editDeliveryItemTr = tr;
+        var val = tr.attr('data-value') || '';
+        $('#editDeliveryItemValue').val(val);
+        var modal = new bootstrap.Modal(document.getElementById('editDeliveryItemModal'));
+        modal.show();
+    }
+    $('#editDeliveryItemSave').on('click', function() {
+        if (!editDeliveryItemTr || !editDeliveryItemTr.length) return;
+        var valueStr = ($('#editDeliveryItemValue').val() || '').trim();
+        var ids = valueStr ? valueStr.split(',').map(function(s) { return s.trim(); }).filter(Boolean) : [];
+        editDeliveryItemTr.attr('data-value', valueStr);
+        editDeliveryItemTr.find('.delivery-value-cell').text(valueStr || '—');
+        editDeliveryItemTr.find('td:eq(2)').text(ids.length);
+        bootstrap.Modal.getInstance(document.getElementById('editDeliveryItemModal')).hide();
+        editDeliveryItemTr = null;
+        updateDeliveryStatus();
+    });
+
+    var currentServiceDeliveryCode = '';
+
+    function updateDeliverySummary() {
+        var rows = $('#deliveryItemTableBody tr:not(.empty-row)');
+        var rowCount = rows.length;
+        var qtyPhysical = 0, qtyVm = 0, qtyTotal = 0;
+        rows.each(function() {
+            var typeKey = ($(this).attr('data-type') || '').trim();
+            var qty = parseInt($(this).find('td:eq(2)').text(), 10) || 0;
+            qtyTotal += qty;
+            if (typeKey === 'irm_phm_id') qtyPhysical += qty;
+            else if (typeKey === 'irm_vm_id') qtyVm += qty;
+        });
+        var ticketRaw = ($('#SDM_Ticket_Id').val() || '').trim();
+        if (ticketRaw) {
+            qtyTotal += ticketRaw.split(',').map(function(s) { return s.trim(); }).filter(Boolean).length;
+        }
+        $('#summaryQtyPhm').text(qtyPhysical);
+        $('#summaryQtyVm').text(qtyVm);
+        $('#summaryQtyTotal').text(qtyTotal);
+        $('#deliveryItemsCountBadge').text(rowCount === 0 ? '0 items' : rowCount + (rowCount === 1 ? ' item' : ' items'));
+    }
+
+    function updateWorkflowSteps() {
+        var finalCode = ($('#deliveryFinalCode').val() || '').trim();
+        var hasService = !!finalCode || !!($('#serviceDeliveryPage').data('filter-final-code') || '').toString().trim();
+        var rows = $('#deliveryItemTableBody tr:not(.empty-row)');
+        var hasItems = rows.length > 0 && !!($('#SDM_Ticket_Id').val() || '').trim();
+        var hasMeta = !!(window.ServiceDeliveryDate && ServiceDeliveryDate.isValid()) &&
+            !!($('#deliveryType').val() || '').trim() &&
+            (!!($('#deliveryDeliveredBy').val() || '').trim() && $('#deliveryDeliveredBy').val() !== '__custom__' ||
+                !!($('#deliveryDeliveredByCustom').val() || '').trim());
+        var steps = [
+            { id: '#wfStep1', done: hasService },
+            { id: '#wfStep2', done: hasItems },
+            { id: '#wfStep3', done: hasMeta },
+            { id: '#wfStep4', done: hasService && hasItems }
+        ];
+        var activeIdx = 0;
+        if (hasService && hasItems && hasMeta) activeIdx = 3;
+        else if (hasService && hasItems) activeIdx = 2;
+        else if (hasService) activeIdx = 1;
+        steps.forEach(function(step, i) {
+            var $el = $(step.id);
+            $el.removeClass('is-active is-done');
+            if (step.done && i < activeIdx) $el.addClass('is-done');
+            else if (i === activeIdx) $el.addClass('is-active');
+        });
+        var $hint = $('#submitHintText');
+        if (!hasService) {
+            $hint.html('<i class="fas fa-info-circle me-1" aria-hidden="true"></i>Select a service from <a href="{% url "my_projects" %}">My Projects</a> first.');
+        } else if (!hasItems) {
+            $hint.html('<i class="fas fa-info-circle me-1" aria-hidden="true"></i>Service selected. Add at least one delivery item.');
+        } else if (!hasMeta) {
+            $hint.html('<i class="fas fa-info-circle me-1" aria-hidden="true"></i>Complete Delivered By, Delivery Type, and Delivery Date.');
+        } else {
+            $hint.html('<i class="fas fa-check-circle me-1 text-success" aria-hidden="true"></i>Ready to submit. Click <strong>Submit Delivery</strong> to save.');
+        }
+    }
+
+    function updateDeliveryStatus() {
+        var $content = $('#deliveryStatusContent');
+        var $el = $('#deliveryStatusText');
+        if (!$content.length || !$el.length) return;
+        var source = $('input[name="deliveryStatusSource"]:checked').val() || 'system';
+        if (source === 'mine') {
+            var desc = ($('#deliveryDescription').val() || '').trim();
+            if (desc) {
+                $el.html(desc.replace(/\n/g, '<br>')).show();
+            } else {
+                $el.html('<span class="text-muted">Enter text in the Delivery Description field above.</span>').show();
+            }
+            updateDeliverySummary();
+            updateWorkflowSteps();
+            return;
+        }
+        var finalCode = ($('#deliveryFinalCode').val() || '').trim();
+        var rows = $('#deliveryItemTableBody tr:not(.empty-row)');
+        var qtyPhysical = 0, qtyVm = 0;
+        rows.each(function() {
+            var typeKey = ($(this).attr('data-type') || '').trim();
+            var qty = parseInt($(this).find('td:eq(2)').text(), 10) || 0;
+            if (typeKey === 'irm_phm_id') qtyPhysical += qty;
+            else if (typeKey === 'irm_vm_id') qtyVm += qty;
+        });
+        var dateStr = ($('#deliveryDate').val() || '').trim() || '—';
+        var codeC = (typeof currentServiceDeliveryCode !== 'undefined' && currentServiceDeliveryCode) ? currentServiceDeliveryCode : '—';
+        if (!finalCode) {
+            $el.html('Select a service and add delivery items to see the preview.').show();
+            updateDeliverySummary();
+            updateWorkflowSteps();
+            return;
+        }
+        var msg = 'Dear colleagues,<br>' + qtyPhysical + ' physical server(s) and ' + qtyVm + ' virtual server(s) with delivery code ' + codeC + ' were delivered on ' + dateStr + ' for service ' + finalCode + '.<br>Thank you.';
+        $el.html(msg).show();
+        updateDeliverySummary();
+        updateWorkflowSteps();
+    }
+    if (window.ServiceDeliveryDate) {
+        ServiceDeliveryDate.init({ defaultJalali: '{{ app_today_jalali_dmy|default:""|escapejs }}' });
+    }
+    $('input[name="deliveryStatusSource"]').on('change', function() { updateDeliveryStatus(); });
+    $('#deliveryDescription').on('input change', function() { if ($('input[name="deliveryStatusSource"]:checked').val() === 'mine') updateDeliveryStatus(); });
+    $('#deliveryDate, #deliveryType, #deliveryDeliveredBy, #deliveryDeliveredByCustom, #deliveryDepartment, #SDM_Ticket_Id').on('change input', function() {
+        if ($('input[name="deliveryStatusSource"]:checked').val() === 'system') updateDeliveryStatus();
+        else { updateDeliverySummary(); updateWorkflowSteps(); }
+    });
+
+    // Add Item: open Magic Data modal (new popup with table selector + filterable grid + row selection)
+    // Mapping: Magic Data table name -> backend typeKey (from server magicdata_constants.py)
+    var magicDataTableToTypeKey = {{ magicdata_table_type_map_json|default:"{}"|safe }};
+    var addItemMagicDataColumns = [];
+    var addItemMagicDataRows = [];
+    var addItemMagicDataCurrentTableName = '';
+    var addItemMagicDataCurrentTableId = null;
+    var addItemMagicDataCurrentDbAlias = '';
+    var addItemMagicDataCurrentTypeKey = '';
+    var addItemMagicDataCurrentIdColumn = 'ID_Main';
+    /** Persist selected rows across search/filter reloads: key -> { id, row } */
+    var addItemSelectedMap = {};
+    /** IDs already delivered (any user) or already staged in this delivery form */
+    var addItemDeliveredIdSet = {};
+    function addItemSelectionKey(idVal) {
+        var s = String(idVal == null ? '' : idVal).trim();
+        if (s.length > 2 && s.slice(-2) === '.0' && /^-?\d+\.0$/.test(s)) {
+            s = s.slice(0, -2);
+        }
+        return s;
+    }
+    function rowHasServiceDeliveryId(row) {
+        if (!row) return false;
+        var keys = Object.keys(row);
+        for (var i = 0; i < keys.length; i++) {
+            var kl = String(keys[i]).toLowerCase().replace(/_/g, '');
+            if (kl === 'servicedeliveryid') {
+                if (addItemSelectionKey(row[keys[i]])) return true;
+            }
+        }
+        return false;
+    }
+    function getStagedDeliveryItemIds(typeKey) {
+        var out = {};
+        typeKey = String(typeKey || '').trim();
+        if (!typeKey) return out;
+        $('#deliveryItemTableBody tr').each(function() {
+            var rowType = String($(this).attr('data-type') || '').trim();
+            if (rowType !== typeKey) return;
+            var valueStr = String($(this).attr('data-value') || '').trim();
+            if (!valueStr) return;
+            valueStr.split(/[,;]+/).forEach(function(part) {
+                var id = addItemSelectionKey(part);
+                if (id) out[id] = true;
+            });
+        });
+        return out;
+    }
+    function isAddItemIdBlocked(idVal) {
+        var key = addItemSelectionKey(idVal);
+        if (!key) return false;
+        return !!addItemDeliveredIdSet[key];
+    }
+    function buildAddItemBlockedIdSet(serverDeliveredIds, typeKey, rows) {
+        var blocked = {};
+        (serverDeliveredIds || []).forEach(function(id) {
+            var key = addItemSelectionKey(id);
+            if (key) blocked[key] = true;
+        });
+        var staged = getStagedDeliveryItemIds(typeKey);
+        Object.keys(staged).forEach(function(id) { blocked[id] = true; });
+        var idColumn = addItemMagicDataCurrentIdColumn || 'ID_Main';
+        (rows || []).forEach(function(row) {
+            if (!rowHasServiceDeliveryId(row)) return;
+            var id = addItemSelectionKey(row[idColumn]);
+            if (!id) {
+                var keys = Object.keys(row);
+                for (var i = 0; i < keys.length; i++) {
+                    var kl = String(keys[i]).toLowerCase();
+                    if (kl === 'id_main' || kl === 'id') {
+                        id = addItemSelectionKey(row[keys[i]]);
+                        if (id) break;
+                    }
+                }
+            }
+            if (id) blocked[id] = true;
+        });
+        return blocked;
+    }
+    function updateAddItemSelectedBadge() {
+        var n = Object.keys(addItemSelectedMap).length;
+        var $badge = $('#addItemSelectedCountBadge');
+        var $clear = $('#addItemClearSelectionBtn');
+        if (n > 0) {
+            $badge.text(n + ' selected').show();
+            $clear.show();
+        } else {
+            $badge.hide().text('0 selected');
+            $clear.hide();
+        }
+    }
+    function clearAddItemSelection() {
+        addItemSelectedMap = {};
+        $('#addItemMagicDataTbody tr.additem-row').each(function() {
+            var $tr = $(this);
+            $tr.removeClass('additem-row-selected');
+            $tr.find('.additem-row-cb').prop('checked', false);
+        });
+        updateAddItemSelectedBadge();
+    }
+    function setAddItemRowSelected($tr, $cb, selected) {
+        if ($tr.hasClass('additem-row-delivered') || $cb.prop('disabled')) {
+            $cb.prop('checked', false);
+            $tr.removeClass('additem-row-selected');
+            return;
+        }
+        var row = $tr.data('row') || {};
+        var idColumn = addItemMagicDataCurrentIdColumn || 'ID_Main';
+        var idVal = addItemSelectionKey(row[idColumn]);
+        if (idVal && isAddItemIdBlocked(idVal)) {
+            $cb.prop('checked', false).prop('disabled', true);
+            $tr.removeClass('additem-row-selected').addClass('additem-row-delivered');
+            delete addItemSelectedMap[idVal];
+            updateAddItemSelectedBadge();
+            return;
+        }
+        if (!idVal) {
+            if (selected) {
+                $('#addItemMagicDataError').show().text('Selected row has no ' + idColumn + ' value.').delay(3000).fadeOut();
+            }
+            $cb.prop('checked', false);
+            $tr.removeClass('additem-row-selected');
+            return;
+        }
+        $cb.prop('checked', !!selected);
+        $tr.toggleClass('additem-row-selected', !!selected);
+        if (selected) {
+            addItemSelectedMap[idVal] = { id: idVal, row: row };
+        } else {
+            delete addItemSelectedMap[idVal];
+        }
+        updateAddItemSelectedBadge();
+    }
+    function resolveMagicDataTypeKey(tableName) {
+        if (!tableName) return '';
+        if (magicDataTableToTypeKey[tableName]) return magicDataTableToTypeKey[tableName];
+        var norm = String(tableName).trim().toLowerCase();
+        for (var key in magicDataTableToTypeKey) {
+            if (key.toLowerCase() === norm) return magicDataTableToTypeKey[key];
+        }
+        return '';
+    }
+    function getSelectedMagicDataTableMeta() {
+        var $opt = $('#addItemMagicDataTableSelect option:selected');
+        if (!$opt.length || !$opt.val()) {
+            return { tableName: '', typeKey: '', idColumn: 'ID_Main' };
+        }
+        return {
+            tableName: String($opt.attr('data-table-name') || '').trim(),
+            typeKey: String($opt.attr('data-delivery-type-key') || '').trim(),
+            idColumn: String($opt.attr('data-id-column') || 'ID_Main').trim()
+        };
+    }
+    function resolveAddItemMagicDataTypeKey(tableName, explicitTypeKey) {
+        var typeKey = String(explicitTypeKey || '').trim();
+        if (typeKey) return typeKey;
+        var meta = getSelectedMagicDataTableMeta();
+        if (meta.typeKey) return meta.typeKey;
+        tableName = String(tableName || meta.tableName || addItemMagicDataCurrentTableName || '').trim();
+        return resolveMagicDataTypeKey(tableName);
+    }
+    var addItemFilterTimer = null;
+    var addItemDataWasFiltered = false;
+    function setAddItemMagicDataSearchActive(active) {
+        var $panel = $('#addItemMagicDataGlobalSearchWrap');
+        var $input = $('#addItemMagicDataGlobalSearch');
+        var $clear = $('#addItemMagicDataGlobalSearchClear');
+        $panel.toggleClass('is-inactive', !active);
+        if (active) {
+            $input.prop('disabled', false).attr('placeholder', 'Search by IP, ID, name, or any field value…');
+            $clear.prop('disabled', false);
+        } else {
+            $input.prop('disabled', true).val('').attr('placeholder', 'Select a Magic Data table to enable search');
+            $clear.prop('disabled', true);
+        }
+    }
+    function addItemHasServerFilters() {
+        if (($('#addItemMagicDataGlobalSearch').val() || '').trim()) return true;
+        var hasCol = false;
+        $('.additem-filter-row input').each(function() {
+            var idx = parseInt($(this).data('col-index'), 10);
+            if (idx >= 0 && ($(this).val() || '').trim()) hasCol = true;
+        });
+        return hasCol;
+    }
+    function updateAddItemMagicDataTableInfo(res) {
+        var info = $('#addItemMagicDataTableInfo');
+        var countMsg = ((res.row_count || (res.rows || []).length) || 0).toLocaleString('en-US') + ' row(s)';
+        var globalQ = ($('#addItemMagicDataGlobalSearch').val() || '').trim();
+        if (res.has_filters) {
+            if (globalQ) {
+                info.text('Showing ' + countMsg + ' matching "' + globalQ + '". Refine with column filters or clear search.');
+            } else {
+                info.text('Showing ' + countMsg + ' matching your filters. Clear filters to browse again.');
+            }
+        } else {
+            info.text('Showing up to ' + countMsg + '. Use search or column filters to find specific rows.');
+        }
+    }
+    function reloadAddItemTableData() {
+        var tableId = addItemMagicDataCurrentTableId;
+        if (!tableId) return;
+        var params = { table_id: tableId, limit: 500 };
+        var globalQ = ($('#addItemMagicDataGlobalSearch').val() || '').trim();
+        if (globalQ) params.search = globalQ;
+        $('.additem-filter-row input').each(function() {
+            var idx = parseInt($(this).data('col-index'), 10);
+            var val = ($(this).val() || '').trim();
+            if (idx >= 0 && val && addItemMagicDataColumns[idx]) {
+                params['filter_' + addItemMagicDataColumns[idx]] = val;
+            }
+        });
+        addItemDataWasFiltered = !!(globalQ || Object.keys(params).some(function(k) { return k.indexOf('filter_') === 0; }));
+        $('#addItemMagicDataLoading').show();
+        $.get('{% url "ajax_delivery_magicdata_table_data" %}', params).done(function(res) {
+            $('#addItemMagicDataLoading').hide();
+            if (res.success) {
+                if (res.delivery_type_key) {
+                    addItemMagicDataCurrentTypeKey = resolveAddItemMagicDataTypeKey(
+                        addItemMagicDataCurrentTableName,
+                        res.delivery_type_key
+                    );
+                }
+                if (res.id_column) {
+                    addItemMagicDataCurrentIdColumn = res.id_column;
+                }
+                buildAddItemMagicDataGrid(res.columns || [], res.rows || [], res.column_labels || {}, res.delivered_ids || []);
+                updateAddItemMagicDataTableInfo(res);
+            } else {
+                $('#addItemMagicDataError').show().text(res.message || 'Failed to load table data.');
+            }
+        }).fail(function() {
+            $('#addItemMagicDataLoading').hide();
+            $('#addItemMagicDataError').show().text('Failed to load table data.');
+        });
+    }
+    function applyAddItemMagicDataFilters() {
+        if (addItemHasServerFilters()) {
+            clearTimeout(addItemFilterTimer);
+            addItemFilterTimer = setTimeout(reloadAddItemTableData, 350);
+            return;
+        }
+        if (addItemDataWasFiltered) {
+            clearTimeout(addItemFilterTimer);
+            addItemFilterTimer = setTimeout(reloadAddItemTableData, 350);
+            return;
+        }
+        var $wrap = $('#addItemMagicDataTableWrap');
+        var scrollLeft = $wrap.scrollLeft();
+        var scrollTop = $wrap.scrollTop();
+        var active = document.activeElement;
+        var $tbody = $('#addItemMagicDataTbody');
+        var filters = [];
+        $('.additem-filter-row input').each(function() { filters.push($(this).val().toLowerCase().trim()); });
+        $tbody.find('tr').each(function() {
+            var $tr = $(this);
+            var row = $tr.data('row');
+            var show = true;
+            addItemMagicDataColumns.forEach(function(col, idx) {
+                if (!show) return;
+                var f = filters[idx + 1];
+                if (!f) return;
+                var cellVal = (row[col] === undefined || row[col] === null ? '' : String(row[col])).toLowerCase();
+                if (cellVal.indexOf(f) === -1) show = false;
+            });
+            $tr.toggle(show);
+        });
+        $wrap.scrollLeft(scrollLeft);
+        $wrap.scrollTop(scrollTop);
+        if (active && active.classList && active.classList.contains('additem-col-filter')) {
+            try { active.focus({ preventScroll: true }); } catch (e) { active.focus(); }
+        }
+    }
+    function showAddItemMagicDataTableWrap(show) {
+        var $wrap = $('#addItemMagicDataTableWrap');
+        if (show) {
+            $wrap.addClass('is-visible').css('display', 'block');
+        } else {
+            $wrap.removeClass('is-visible').css('display', 'none');
+        }
+    }
+    function openAddItemMagicDataModal() {
+        $('#addItemMagicDataTableSelect').val('');
+        setAddItemMagicDataSearchActive(false);
+        $('#addItemMagicDataTableInfo').text('Select a table to browse rows. Use search or column filters to narrow results.');
+        addItemDataWasFiltered = false;
+        clearAddItemSelection();
+        showAddItemMagicDataTableWrap(false);
+        addItemMagicDataCurrentTypeKey = '';
+        addItemMagicDataCurrentIdColumn = 'ID_Main';
+        $('#addItemMagicDataEmpty').show();
+        $('#addItemMagicDataLoading').hide();
+        $('#addItemMagicDataError').hide().text('');
+        addItemMagicDataCurrentTableName = '';
+        addItemMagicDataCurrentTableId = null;
+        addItemMagicDataCurrentDbAlias = '';
+        var modal = new bootstrap.Modal(document.getElementById('addItemMagicDataModal'));
+        modal.show();
+        loadAddItemMagicDataTablesList();
+    }
+    function loadAddItemMagicDataTablesList() {
+        $.get('{% url "ajax_delivery_magicdata_tables_list" %}').done(function(res) {
+            var $sel = $('#addItemMagicDataTableSelect');
+            $sel.find('option:not(:first)').remove();
+            if (res.success && res.tables && res.tables.length) {
+                res.tables.forEach(function(t) {
+                    $sel.append($('<option>')
+                        .attr('value', String(t.id))
+                        .attr('data-table-name', t.table_name)
+                        .attr('data-db-alias', t.db_alias || 'magicdata')
+                        .attr('data-delivery-type-key', t.delivery_type_key || '')
+                        .attr('data-id-column', t.id_column || 'ID_Main')
+                        .text(t.option_label || t.display_name || t.table_name));
+                });
+                $('#addItemMagicDataError').hide();
+            } else {
+                $('#addItemMagicDataError').show().text(res.message || 'No Magic Data tables configured.');
+            }
+        }).fail(function(xhr) {
+            var msg = 'Failed to load Magic Data tables list.';
+            if (xhr && xhr.responseJSON && xhr.responseJSON.message) msg = xhr.responseJSON.message;
+            $('#addItemMagicDataError').show().text(msg);
+            $('#addItemMagicDataEmpty').hide();
+            $('#addItemMagicDataLoading').hide();
+            showAddItemMagicDataTableWrap(false);
+        });
+    }
+    function buildAddItemMagicDataGrid(columns, rows, columnLabels, deliveredIds) {
+        addItemMagicDataColumns = columns;
+        addItemMagicDataRows = rows;
+        columnLabels = columnLabels || {};
+        if (!addItemMagicDataCurrentTypeKey) {
+            addItemMagicDataCurrentTypeKey = resolveMagicDataTypeKey(addItemMagicDataCurrentTableName);
+        }
+        addItemDeliveredIdSet = buildAddItemBlockedIdSet(
+            deliveredIds || [],
+            addItemMagicDataCurrentTypeKey,
+            rows || []
+        );
+        var savedColFilters = {};
+        $('.additem-filter-row input').each(function() {
+            var idx = parseInt($(this).data('col-index'), 10);
+            if (!isNaN(idx)) savedColFilters[idx] = $(this).val();
+        });
+        var $thead = $('#addItemMagicDataThead');
+        var $tbody = $('#addItemMagicDataTbody');
+        $thead.empty();
+        $tbody.empty();
+        if (!columns.length) {
+            $tbody.append($('<tr>').append($('<td colspan="99" class="text-muted text-center py-3">').text('No columns found for this table.')));
+            showAddItemMagicDataTableWrap(true);
+            setAddItemMagicDataSearchActive(true);
+            $('#addItemMagicDataEmpty').hide();
+            $('#addItemMagicDataLoading').hide();
+            $('#addItemMagicDataError').hide();
+            return;
+        }
+        function makeFilterInput(colIndex) {
+            var $input = $('<input type="text" class="form-control form-control-sm additem-col-filter">')
+                .attr('placeholder', 'Filter').attr('data-col-index', colIndex).attr('autocomplete', 'off');
+            if (savedColFilters[colIndex] !== undefined) $input.val(savedColFilters[colIndex]);
+            return $input;
+        }
+        var trHead = $('<tr>');
+        var trFilter = $('<tr class="additem-filter-row">');
+        trHead.append($('<th>').text('Select'));
+        trFilter.append($('<th>').append(makeFilterInput(-1)));
+        columns.forEach(function(col, idx) {
+            var label = columnLabels[col] || col;
+            trHead.append($('<th>').text(label));
+            trFilter.append($('<th>').append(makeFilterInput(idx)));
+        });
+        $thead.append(trHead).append(trFilter);
+        rows.forEach(function(row) {
+            var idColumn = addItemMagicDataCurrentIdColumn || 'ID_Main';
+            var idVal = addItemSelectionKey(row[idColumn]);
+            if (!idVal) {
+                Object.keys(row).forEach(function(k) {
+                    if (idVal) return;
+                    var kl = String(k).toLowerCase();
+                    if (kl === 'id_main' || kl === String(idColumn).toLowerCase()) {
+                        idVal = addItemSelectionKey(row[k]);
+                    }
+                });
+            }
+            var isDelivered = !!(idVal && isAddItemIdBlocked(idVal)) || rowHasServiceDeliveryId(row);
+            if (isDelivered && idVal) {
+                addItemDeliveredIdSet[idVal] = true;
+            }
+            var tr = $('<tr class="additem-row">');
+            if (isDelivered) {
+                tr.addClass('additem-row-delivered');
+                tr.attr('title', 'Already delivered — cannot select again');
+            }
+            var $cb = $('<input type="checkbox" class="form-check-input additem-row-cb">');
+            if (isDelivered) {
+                $cb.prop('disabled', true).prop('checked', false);
+            }
+            var $selectCell = $('<td>').append($cb);
+            if (isDelivered) {
+                $selectCell.append($('<span class="additem-delivered-badge">').text('Delivered'));
+            }
+            tr.append($selectCell);
+            columns.forEach(function(col) {
+                var val = row[col];
+                tr.append($('<td>').text(val === undefined || val === null ? '' : val));
+            });
+            tr.data('row', row);
+            if (isDelivered) {
+                if (idVal) delete addItemSelectedMap[idVal];
+            } else if (idVal && addItemSelectedMap[idVal]) {
+                $cb.prop('checked', true);
+                tr.addClass('additem-row-selected');
+                addItemSelectedMap[idVal].row = row;
+            }
+            tr.on('click', function(e) {
+                if (tr.hasClass('additem-row-delivered')) return;
+                if ($(e.target).closest('input[type="checkbox"]').length) return;
+                setAddItemRowSelected(tr, $cb, !$cb.prop('checked'));
+            });
+            $cb.on('click', function(e) { e.stopPropagation(); });
+            $cb.on('change', function() {
+                setAddItemRowSelected(tr, $cb, $cb.prop('checked'));
+            });
+            $tbody.append(tr);
+        });
+        showAddItemMagicDataTableWrap(true);
+        var $wrap = $('#addItemMagicDataTableWrap');
+        $wrap.scrollLeft(0).scrollTop(0);
+        $('#addItemMagicDataEmpty').hide();
+        $('#addItemMagicDataLoading').hide();
+        $('#addItemMagicDataError').hide();
+        setAddItemMagicDataSearchActive(true);
+        updateAddItemSelectedBadge();
+        $('#addItemMagicDataDataTable').off('input', '.additem-filter-row input').on('input', '.additem-filter-row input', function() {
+            applyAddItemMagicDataFilters();
+        });
+    }
+    $('#addItemClearSelectionBtn').on('click', function() {
+        clearAddItemSelection();
+    });
+    $('#addItemMagicDataGlobalSearch').on('input', function() {
+        applyAddItemMagicDataFilters();
+    });
+    $('#addItemMagicDataGlobalSearchClear').on('click', function() {
+        $('#addItemMagicDataGlobalSearch').val('');
+        applyAddItemMagicDataFilters();
+    });
+    $('#addItemMagicDataTableSelect').on('change', function() {
+        var $opt = $(this).find('option:selected');
+        var tableId = $(this).val();
+        var tableName = String($opt.attr('data-table-name') || '').trim();
+        addItemDataWasFiltered = false;
+        clearAddItemSelection();
+        addItemMagicDataCurrentTableId = tableId ? parseInt(tableId, 10) : null;
+        addItemMagicDataCurrentTableName = tableName;
+        addItemMagicDataCurrentDbAlias = String($opt.attr('data-db-alias') || 'magicdata').trim();
+        showAddItemMagicDataTableWrap(false);
+        $('#addItemMagicDataError').hide();
+        addItemMagicDataCurrentTypeKey = resolveAddItemMagicDataTypeKey(tableName, $opt.attr('data-delivery-type-key') || '');
+        addItemMagicDataCurrentIdColumn = String($opt.attr('data-id-column') || 'ID_Main').trim();
+        if (!tableId) {
+            $('#addItemMagicDataEmpty').show();
+            $('#addItemMagicDataLoading').hide();
+            setAddItemMagicDataSearchActive(false);
+            return;
+        }
+        setAddItemMagicDataSearchActive(true);
+        $('#addItemMagicDataGlobalSearch').val('');
+        $('#addItemMagicDataEmpty').hide();
+        $('#addItemMagicDataLoading').show();
+        $.get('{% url "ajax_delivery_magicdata_table_data" %}', { table_id: tableId }).done(function(res) {
+            $('#addItemMagicDataLoading').hide();
+            if (res.success) {
+                if (res.table_name) {
+                    addItemMagicDataCurrentTableName = res.table_name;
+                }
+                addItemMagicDataCurrentTypeKey = resolveAddItemMagicDataTypeKey(
+                    addItemMagicDataCurrentTableName,
+                    res.delivery_type_key || addItemMagicDataCurrentTypeKey
+                );
+                if (res.id_column) {
+                    addItemMagicDataCurrentIdColumn = res.id_column;
+                }
+                buildAddItemMagicDataGrid(res.columns || [], res.rows || [], res.column_labels || {}, res.delivered_ids || []);
+                updateAddItemMagicDataTableInfo(res);
+            } else {
+                $('#addItemMagicDataError').show().text(res.message || 'Failed to load table data.');
+            }
+        }).fail(function() {
+            $('#addItemMagicDataLoading').hide();
+            $('#addItemMagicDataError').show().text('Failed to load table data.');
+        });
+    });
+    $('#addItemMagicDataBtnAdd').on('click', function() {
+        var meta = getSelectedMagicDataTableMeta();
+        var tableName = addItemMagicDataCurrentTableName || meta.tableName;
+        var selectedIds = Object.keys(addItemSelectedMap);
+        if (!selectedIds.length) {
+            $('#addItemMagicDataError').show().text('Select at least one row.').delay(3000).fadeOut();
+            return;
+        }
+        var tn = (tableName || '').toLowerCase();
+        var idColumn = addItemMagicDataCurrentIdColumn || meta.idColumn || ((tn === 'irm_physical' || tn === 'irm_vm') ? 'ID_Main' : 'ID');
+        var typeKey = resolveAddItemMagicDataTypeKey(tableName, addItemMagicDataCurrentTypeKey);
+        if (!typeKey) {
+            $('#addItemMagicDataError').show().text(
+                'Table "' + (tableName || '?') + '" is not linked to a delivery item type. ' +
+                'Open MagicData → Fields for this table and set "Delivery item type (Mediator)", then save.'
+            ).delay(6000).fadeOut();
+            return;
+        }
+        var ids = selectedIds.filter(function(id) { return !isAddItemIdBlocked(id); });
+        if (!ids.length) {
+            $('#addItemMagicDataError').show().text(
+                selectedIds.length
+                    ? 'Selected rows were already delivered and cannot be added again.'
+                    : ('Selected rows have no ' + idColumn + ' value.')
+            ).delay(4000).fadeOut();
+            return;
+        }
+        var valueStr = ids.join(', ');
+        addDeliveryItemRow(typeKey, valueStr, tableName);
+        clearAddItemSelection();
+        bootstrap.Modal.getInstance(document.getElementById('addItemMagicDataModal')).hide();
+    });
+    $('#addItemMagicDataModal').on('show.bs.modal', function() {
+        $('#addItemMagicDataTableWrap').scrollTop(0);
+    });
+    $('#btnAddDeliveryItem').on('click', function(e) { e.preventDefault(); openAddItemMagicDataModal(); });
+    $('#deliveryItemValue').on('input paste', function() { updateDeliveryItemQtyPreview(); });
+    $('#deliveryItemFormReset').on('click', function() {
+        $('#deliveryItemType').val('');
+        $('#deliveryItemValue').val('');
+        $('#deliveryItemQtyNum').text('0');
+    });
+    $('#deliveryItemFormSubmit').on('click', function() {
+        var typeKey = $('#deliveryItemType').val();
+        var valueStr = ($('#deliveryItemValue').val() || '').trim();
+        if (!typeKey) {
+            $('#deliveryItemType').focus();
+            return;
+        }
+        addDeliveryItemRow(typeKey, valueStr);
+        bootstrap.Modal.getInstance(document.getElementById('deliveryItemModal')).hide();
+    });
+    // وقتی از لیست سرویس‌ها با یک سرویس خاص وارد شده‌ایم (فیلتر شده)
+    const initialFilterFinalCode = ($('#serviceDeliveryPage').data('filter-final-code') || '').toString().trim();
+    if (initialFilterFinalCode) {
+        $('#deliveryFinalCode').val(initialFilterFinalCode);
+        if (typeof updateDeliveryStatus === 'function') updateDeliveryStatus();
+    } else {
+        updateWorkflowSteps();
+    }
+    
+    // ========================================
+    // بارگذاری درختواره
+    // ========================================
+    function loadTree(searchQuery = '') {
+        console.log('loadTree called with searchQuery:', searchQuery);
+        currentSearchQuery = searchQuery;
+        
+        const treeUrl = '{% url "get_service_tree_ajax" %}';
+        const $serviceTree = $('#serviceTree');
+        
+        if ($serviceTree.length === 0) {
+            console.error('loadTree: #serviceTree element not found');
+            return;
+        }
+        
+        // نمایش loading
+        $serviceTree.html('<div class="loading text-center p-4"><i class="fas fa-spinner fa-spin fa-2x"></i><p class="mt-2">در حال بارگذاری...</p></div>');
+        
+        $.get(treeUrl, {search: searchQuery || ''}, function(response) {
+            console.log('Tree AJAX Response:', response);
+            
+            if (response && response.success) {
+                treeData = response.data || [];
+                
+                // به‌روزرسانی counter تعداد کل سرویس‌ها
+                if (response.total_before_dedup !== undefined) {
+                    const totalCount = response.total_before_dedup; // تعداد کل CodeProj های فعال (قبل از deduplication) - مبنای اصلی
+                    const totalAfterDedup = response.total_services_count || totalCount; // بعد از deduplication
+                    const displayedCount = response.displayed_count || 0;
+                    const skippedCount = response.skipped_count || 0;
+                    
+                    let counterHtml = '<i class="fas fa-server me-2"></i>تعداد کل سرویس‌های موجود در سامانه: <strong>' + totalCount.toLocaleString('fa-IR') + '</strong>';
+                    if (totalAfterDedup !== totalCount) {
+                        counterHtml += ' <span class="badge bg-secondary ms-2" title="تعداد بعد از حذف تکراری">بعد از حذف تکراری: ' + totalAfterDedup.toLocaleString('fa-IR') + '</span>';
+                    }
+                    counterHtml += ' <span class="badge bg-success ms-2">نمایش داده شده: ' + displayedCount.toLocaleString('fa-IR') + '</span>';
+                    
+                    if (skippedCount > 0) {
+                        counterHtml += ' <span class="badge bg-warning ms-2" title="سرویس‌هایی که به دلیل مشکل در داده‌ها نمایش داده نشدند">رد شده: ' + skippedCount.toLocaleString('fa-IR') + '</span>';
+                    }
+                    
+                    $('#totalServicesCounter').html(counterHtml);
+                    
+                    // نمایش هشدار اگر سرویس‌هایی skip شده‌اند
+                    if (skippedCount > 0 && response.skipped_info) {
+                        const skippedInfo = response.skipped_info;
+                        let warningMsg = 'توجه: ' + skippedCount.toLocaleString('fa-IR') + ' سرویس به دلیل مشکل در داده‌ها نمایش داده نشد. ';
+                        if (skippedInfo.service_not_found > 0) {
+                            warningMsg += skippedInfo.service_not_found + ' سرویس: Service یافت نشد. ';
+                        }
+                        if (skippedInfo.subservice_not_found > 0) {
+                            warningMsg += skippedInfo.subservice_not_found + ' سرویس: SubService یافت نشد. ';
+                        }
+                        if (skippedInfo.no_service > 0) {
+                            warningMsg += skippedInfo.no_service + ' سرویس: service_id ندارد. ';
+                        }
+                        if (skippedInfo.no_subservice > 0) {
+                            warningMsg += skippedInfo.no_subservice + ' سرویس: subservice_id ندارد.';
+                        }
+                        
+                        // نمایش هشدار در بالای صفحه
+                        if ($('#skippedServicesWarning').length === 0) {
+                            const warningHtml = '<div id="skippedServicesWarning" class="alert alert-warning alert-dismissible fade show mt-2" style="direction: rtl; text-align: right;">' +
+                                '<i class="fas fa-exclamation-triangle me-2"></i>' +
+                                '<strong>هشدار:</strong> ' + warningMsg +
+                                '<button type="button" class="btn-close" data-bs-dismiss="alert"></button>' +
+                                '</div>';
+                            $('.sd-page-title').first().after(warningHtml);
+                        } else {
+                            $('#skippedServicesWarning').html(
+                                '<i class="fas fa-exclamation-triangle me-2"></i>' +
+                                '<strong>هشدار:</strong> ' + warningMsg +
+                                '<button type="button" class="btn-close" data-bs-dismiss="alert"></button>'
+                            ).removeClass('d-none').addClass('show');
+                        }
+                    } else {
+                        // حذف هشدار اگر همه سرویس‌ها نمایش داده شدند
+                        $('#skippedServicesWarning').remove();
+                    }
+                }
+                
+                // رندر درختواره (درخت مخفی است؛ فقط برای بارگذاری جزئیات وقتی فیلتر داریم)
+                if (treeData && Array.isArray(treeData) && treeData.length > 0) {
+                    renderTree(treeData, searchQuery);
+                    // در حالت فیلتر شده، همان سرویس را انتخاب و جزئیات را بارگذاری کن
+                    if (initialFilterFinalCode) {
+                        const $node = $('.tree-node[data-final-code="' + initialFilterFinalCode.replace(/"/g, '\\"') + '"]').first();
+                        if ($node.length) {
+                            $node.trigger('click');
+                        } else {
+                            loadAllDetails(initialFilterFinalCode);
+                        }
+                    }
+                } else {
+                    if (initialFilterFinalCode) {
+                        loadAllDetails(initialFilterFinalCode);
+                    }
+                    if (searchQuery) {
+                        $serviceTree.html(
+                            '<div class="alert alert-warning text-center">' +
+                            '<i class="fas fa-search fa-3x mb-3 text-muted"></i>' +
+                            '<h5>هیچ نتیجه‌ای یافت نشد</h5>' +
+                            '<p>برای عبارت "<strong>' + searchQuery + '</strong>" نتیجه‌ای پیدا نشد.</p>' +
+                            '</div>'
+                        );
+                    } else {
+                        $serviceTree.html('<div class="alert alert-info text-center">هیچ سرویسی در سیستم ثبت نشده است</div>');
+                    }
+                }
+            } else {
+                const errorMsg = (response && response.message) ? response.message : 'خطای نامشخص';
+                $serviceTree.html('<div class="alert alert-danger"><i class="fas fa-times-circle me-2"></i>' + errorMsg + '</div>');
+            }
+        }).fail(function(xhr, status, error) {
+            console.error('AJAX Error:', status, error);
+            console.error('Response Text:', xhr.responseText);
+            let errorMsg = 'خطا در ارتباط با سرور';
+            if (xhr.responseJSON && xhr.responseJSON.message) {
+                errorMsg = xhr.responseJSON.message;
+            } else if (xhr.responseText) {
+                try {
+                    const response = JSON.parse(xhr.responseText);
+                    if (response.message) {
+                        errorMsg = response.message;
+                    }
+                } catch (e) {
+                    errorMsg = 'خطا در ارتباط با سرور: ' + status;
+                }
+            }
+            $serviceTree.html('<div class="alert alert-danger"><i class="fas fa-times-circle me-2"></i>' + errorMsg + '</div>');
+        });
+    }
+    
+    // ========================================
+    // رندر کردن درختواره
+    // ========================================
+    function renderTree(data, searchQuery = '', parentElement = null) {
+        if (!data || !Array.isArray(data)) return;
+        
+        if (parentElement === null) {
+            parentElement = $('#serviceTree');
+            if (parentElement.length === 0) return;
+            parentElement.empty();
+        }
+        
+        data.forEach(function(node) {
+            if (!node || typeof node !== 'object') return;
+            
+            const nodeElement = $('<div>')
+                .addClass('tree-node')
+                .addClass(node.type || 'unknown')
+                .attr('data-id', node.id || '')
+                .attr('data-type', node.type || 'unknown');
+            
+            if (node.final_code) {
+                nodeElement.attr('data-final-code', node.final_code);
+            }
+            
+            // اضافه کردن کلاس highlighted
+            if (node.highlighted) {
+                nodeElement.addClass('highlighted');
+            }
+            
+            nodeElement.html(node.text || '');
+            
+            const hasChildren = node.children && Array.isArray(node.children) && node.children.length > 0;
+            const shouldAutoExpand = searchQuery && (node.highlighted || hasHighlightedChild(node));
+            
+            if (hasChildren) {
+                nodeElement.addClass('has-children');
+                if (shouldAutoExpand) {
+                    nodeElement.addClass('expanded');
+                } else {
+                    nodeElement.addClass('collapsed');
+                }
+            }
+            
+            parentElement.append(nodeElement);
+            
+            if (hasChildren) {
+                const childrenContainer = $('<div>')
+                    .addClass('tree-children')
+                    .attr('data-parent', node.id || '');
+                
+                if (shouldAutoExpand) {
+                    childrenContainer.addClass('expanded');
+                }
+                
+                parentElement.append(childrenContainer);
+                renderTree(node.children, searchQuery, childrenContainer);
+            }
+        });
+    }
+    
+    // بررسی آیا نود دارای فرزند highlight شده است
+    function hasHighlightedChild(node) {
+        if (!node.children || !Array.isArray(node.children)) return false;
+        
+        for (let child of node.children) {
+            if (child.highlighted) return true;
+            if (hasHighlightedChild(child)) return true;
+        }
+        return false;
+    }
+    
+    // ========================================
+    // مدیریت کلیک روی نودها
+    // ========================================
+    $(document).on('click', '.tree-node', function(e) {
+        e.stopPropagation();
+        
+        const $node = $(this);
+        const nodeType = $node.data('type') || '';
+        const nodeId = $node.data('id') || '';
+        const finalCode = $node.data('final-code') || extractFinalCodeFromId(nodeId);
+        
+        console.log('Node clicked:', {nodeType, nodeId, finalCode});
+        
+        // اگر نود servicename است - نمایش تمام جزئیات
+        if (nodeType === 'servicename') {
+            if (finalCode) {
+                // باز کردن children
+                if ($node.hasClass('has-children') && $node.hasClass('collapsed')) {
+                    const $children = $('.tree-children[data-parent="' + nodeId + '"]');
+                    $node.removeClass('collapsed').addClass('expanded');
+                    $children.addClass('expanded');
+                }
+                // نمایش تمام جزئیات (relations, catalog, owners, vendor)
+                loadAllDetails(finalCode);
+            }
+            return;
+        }
+        
+        // اگر نود از نوع details است (relations, catalog, owners, vendor)
+        if (['relations', 'catalog', 'owners', 'vendor'].includes(nodeType)) {
+            if (finalCode) {
+                // فقط آن بخش خاص را نمایش بده
+                loadDetails(finalCode, nodeType);
+            }
+            return;
+        }
+        
+        // expand/collapse برای سایر نودها
+        if ($node.hasClass('has-children')) {
+            const $children = $('.tree-children[data-parent="' + nodeId + '"]');
+            
+            if ($node.hasClass('collapsed')) {
+                $node.removeClass('collapsed').addClass('expanded');
+                $children.addClass('expanded');
+            } else {
+                $node.removeClass('expanded').addClass('collapsed');
+                $children.removeClass('expanded');
+            }
+        }
+    });
+    
+    // استخراج final_code از nodeId
+    function extractFinalCodeFromId(nodeId) {
+        if (!nodeId) return '';
+        const match = nodeId.match(/_(.+)$/);
+        return match ? match[1] : '';
+    }
+    
+    // ========================================
+    // بارگذاری تمام جزئیات (برای serviceName)
+    // ========================================
+    function loadAllDetails(finalCode) {
+        console.log('loadAllDetails called:', {finalCode});
+        $('#deliveryFinalCode').val(finalCode || '');
+        
+        const $detailsPanel = $('#detailsPanel');
+        
+        if ($detailsPanel.length === 0) {
+            console.error('Details panel element not found');
+            return;
+        }
+        
+        // آپدیت کد نهایی
+        $('#detailsFinalCode').text(finalCode);
+        
+        // نمایش loading
+        $detailsPanel.html('<div class="text-center p-4"><i class="fas fa-spinner fa-spin fa-2x"></i><p class="mt-2">در حال بارگذاری...</p></div>');
+        
+        // درخواست AJAX برای تمام بخش‌ها
+        const url = '{% url "get_service_details_delivery_ajax" %}';
+        const detailTypes = ['relations', 'catalog', 'owners', 'vendor'];
+        
+        // ایجاد Promise برای هر بخش
+        const relationsPromise = $.get(url, {final_code: finalCode, type: 'relations'});
+        const catalogPromise = $.get(url, {final_code: finalCode, type: 'catalog'});
+        const ownersPromise = $.get(url, {final_code: finalCode, type: 'owners'});
+        const vendorPromise = $.get(url, {final_code: finalCode, type: 'vendor'});
+        
+        // انتظار برای تمام درخواست‌ها
+        $.when(relationsPromise, catalogPromise, ownersPromise, vendorPromise).done(
+            function(relationsResponse, catalogResponse, ownersResponse, vendorResponse) {
+                let html = '';
+                
+                console.log('Relations Response:', relationsResponse);
+                console.log('Catalog Response:', catalogResponse);
+                console.log('Owners Response:', ownersResponse);
+                console.log('Vendor Response:', vendorResponse);
+                
+                // Relations - jQuery $.when response format: [data, textStatus, jqXHR]
+                const relationsData = Array.isArray(relationsResponse) ? relationsResponse[0] : relationsResponse;
+                console.log('Relations Data Full:', relationsData);
+                if (relationsData && relationsData.success && relationsData.data) {
+                    console.log('Relations Data.relations:', relationsData.data.relations);
+                    if (relationsData.data.relations && relationsData.data.relations.service_delivery_code) {
+                        currentServiceDeliveryCode = String(relationsData.data.relations.service_delivery_code).trim();
+                    }
+                    html += '<div class="mb-4"><div class="d-flex justify-content-between align-items-center mb-3"><h5 class="border-bottom pb-2 mb-0"><i class="fas fa-link me-2 text-primary"></i>ارتباط جداول</h5><button class="btn btn-sm btn-primary" onclick="openRelationsModal(\'' + finalCode + '\')"><i class="fas fa-edit me-1"></i>ویرایش</button></div>';
+                    html += renderDetailsSection(relationsData.data, 'relations');
+                    html += '</div>';
+                }
+                
+                // Catalog
+                const catalogData = Array.isArray(catalogResponse) ? catalogResponse[0] : catalogResponse;
+                if (catalogData && catalogData.success && catalogData.data) {
+                    html += '<div class="mb-4"><div class="d-flex justify-content-between align-items-center mb-3"><h5 class="border-bottom pb-2 mb-0"><i class="fas fa-book me-2 text-info"></i>کاتالوگ سرویس</h5><a href="{% url "edit_catalog" "PLACEHOLDER" %}" class="btn btn-sm btn-info" onclick="event.preventDefault(); window.location.href=this.href.replace(\'PLACEHOLDER\', \'' + finalCode + '\')"><i class="fas fa-edit me-1"></i>ویرایش</a></div>';
+                    html += renderDetailsSection(catalogData.data, 'catalog');
+                    html += '</div>';
+                }
+                
+                // Owners
+                const ownersData = Array.isArray(ownersResponse) ? ownersResponse[0] : ownersResponse;
+                if (ownersData && ownersData.success && ownersData.data) {
+                    html += '<div class="mb-4"><div class="d-flex justify-content-between align-items-center mb-3"><h5 class="border-bottom pb-2 mb-0"><i class="fas fa-user-tie me-2 text-success"></i>مالکان سرویس</h5><a href="{% url "edit_catalog" "PLACEHOLDER" %}" class="btn btn-sm btn-success" onclick="event.preventDefault(); window.location.href=this.href.replace(\'PLACEHOLDER\', \'' + finalCode + '\')"><i class="fas fa-edit me-1"></i>ویرایش</a></div>';
+                    html += renderDetailsSection(ownersData.data, 'owners');
+                    html += '</div>';
+                }
+                
+                // Vendor
+                const vendorData = Array.isArray(vendorResponse) ? vendorResponse[0] : vendorResponse;
+                if (vendorData && vendorData.success && vendorData.data) {
+                    html += '<div class="mb-4"><div class="d-flex justify-content-between align-items-center mb-3"><h5 class="border-bottom pb-2 mb-0"><i class="fas fa-building me-2 text-warning"></i>اطلاعات Vendor</h5><button class="btn btn-sm btn-warning" onclick="openVendorModal(\'' + finalCode + '\')"><i class="fas fa-edit me-1"></i>ویرایش</button></div>';
+                    html += renderDetailsSection(vendorData.data, 'vendor');
+                    html += '</div>';
+                }
+                
+                if (html === '') {
+                    html = '<div class="alert alert-info">اطلاعاتی ثبت نشده است</div>';
+                }
+                
+                $detailsPanel.html(html);
+                if (typeof updateDeliveryStatus === 'function') updateDeliveryStatus();
+            }
+        ).fail(function() {
+            console.error('Error loading details');
+            $detailsPanel.html('<div class="alert alert-danger">خطا در بارگذاری اطلاعات</div>');
+        });
+    }
+    
+    // ========================================
+    // بارگذاری جزئیات (برای یک بخش خاص)
+    // ========================================
+    function loadDetails(finalCode, detailType) {
+        console.log('loadDetails called:', {finalCode, detailType});
+        
+        const $detailsPanel = $('#detailsPanel');
+        
+        if ($detailsPanel.length === 0) {
+            console.error('Details panel element not found');
+            return;
+        }
+        
+        // آپدیت کد نهایی
+        $('#detailsFinalCode').text(finalCode);
+        
+        // نمایش loading
+        $detailsPanel.html('<div class="text-center p-4"><i class="fas fa-spinner fa-spin fa-2x"></i><p class="mt-2">در حال بارگذاری...</p></div>');
+        
+        // درخواست AJAX
+        const url = '{% url "get_service_details_delivery_ajax" %}';
+        
+        $.get(url, {final_code: finalCode, type: detailType}, function(response) {
+            console.log('Details Response:', response);
+            
+            if (response && response.success) {
+                const titles = {
+                    'relations': 'ارتباط جداول',
+                    'catalog': 'کاتالوگ سرویس',
+                    'owners': 'مالکان سرویس',
+                    'vendor': 'اطلاعات Vendor'
+                };
+                let html = '<div class="d-flex justify-content-between align-items-center mb-3">';
+                html += '<h5 class="border-bottom pb-2 mb-0">' + (titles[detailType] || 'جزئیات') + '</h5>';
+                
+                // دکمه ویرایش
+                if (detailType === 'relations') {
+                    html += '<button class="btn btn-sm btn-primary" onclick="openRelationsModal(\'' + finalCode + '\')"><i class="fas fa-edit me-1"></i>ویرایش</button>';
+                } else if (detailType === 'catalog' || detailType === 'owners') {
+                    html += '<a href="{% url "edit_catalog" "PLACEHOLDER" %}" class="btn btn-sm btn-info" onclick="event.preventDefault(); window.location.href=this.href.replace(\'PLACEHOLDER\', \'' + finalCode + '\')"><i class="fas fa-edit me-1"></i>ویرایش</a>';
+                } else if (detailType === 'vendor') {
+                    html += '<button class="btn btn-sm btn-warning" onclick="openVendorModal(\'' + finalCode + '\')"><i class="fas fa-edit me-1"></i>ویرایش</button>';
+                }
+                
+                html += '</div>';
+                html += renderDetailsSection(response.data, detailType);
+                $detailsPanel.html(html);
+            } else {
+                const msg = response.message || 'خطا در دریافت اطلاعات';
+                $detailsPanel.html('<div class="alert alert-warning">' + msg + '</div>');
+            }
+        }).fail(function(xhr, status, error) {
+            console.error('Details AJAX Error:', status, error);
+            $detailsPanel.html('<div class="alert alert-danger">خطا در ارتباط با سرور</div>');
+        });
+    }
+    
+    // ========================================
+    // رندر کردن بخش جزئیات
+    // ========================================
+    function renderDetailsSection(data, detailType) {
+        if (!data) {
+            return '<div class="alert alert-info">اطلاعاتی ثبت نشده است</div>';
+        }
+        
+        let html = '';
+        
+        // ========================================
+        // Relations
+        // ========================================
+        if (detailType === 'relations') {
+            const relations = data.relations || {};
+            console.log('renderDetailsSection - relations data:', relations);
+            console.log('renderDetailsSection - service_delivery_code:', relations.service_delivery_code);
+            
+            html = '<div class="table-responsive"><table class="table table-sm table-bordered">';
+            html += '<thead class="table-light"><tr><th width="40%">فیلد</th><th>مقدار</th></tr></thead><tbody>';
+            
+            const fieldLabels = {
+                'irm_phm_id': 'Physical Machine ID',
+                'irm_vm_id': 'Virtual Machine ID',
+                'rack_dataset_id': 'Rack DataSet ID',
+                'rackunit_id': 'RackUnit ID',
+                'vdi_id': 'VDI ID',
+                'nr_id': 'NR ID',
+                'network_id': 'Network ID',
+                'dcim': 'DCIM',
+                'prj_sdm_key': 'PRJ SDM Key',
+                'service_description_id': 'Service Description ID',
+                'ipbb_ipam': 'IPBB iPAM',
+                'vendor_id': 'Vendor ID',
+            };
+            
+            for (const [key, label] of Object.entries(fieldLabels)) {
+                const value = relations[key];
+                console.log(`renderDetailsSection - Field: ${key}, Value:`, value, 'Type:', typeof value);
+                
+                // نمایش فیلد فقط اگر مقدار داشته باشد
+                if (value && String(value).trim()) {
+                    const displayValue = String(value).trim();
+                    html += '<tr><td class="fw-bold">' + label + '</td><td>' + displayValue + '</td></tr>';
+                }
+            }
+            
+            html += '</tbody></table></div>';
+        }
+        
+        // ========================================
+        // Catalog
+        // ========================================
+        else if (detailType === 'catalog') {
+            const catalog = data.catalog || {};
+            
+            html = '<div class="table-responsive"><table class="table table-sm table-bordered">';
+            html += '<thead class="table-light"><tr><th width="35%">فیلد</th><th>مقدار</th></tr></thead><tbody>';
+            
+            // نمایش تمام فیلدها، حتی اگر خالی باشند
+            const fields = [
+                ['حالت سرویس', catalog.service_mode || '-'],
+                ['نوع سرویس', catalog.service_type || '-'],
+                ['Service Scope', catalog.service_scope || '-'],
+                ['Service Availability', catalog.service_availability || '-'],
+                ['اولویت سرویس', catalog.service_priority || '-'],
+                ['Service Support Level', catalog.service_support_level || '-'],
+                ['منطقه سرویس', catalog.service_zone || '-'],
+                ['وضعیت سرویس', catalog.service_status || '-'],
+                ['Service Infra Model', catalog.service_infra_model || '-'],
+                ['5G Ready Services', catalog.mgn_service_level || '-'],
+                ['هدف سرویس', catalog.service_target || '-'],
+                ['Throughput', catalog.throughput_size ? (catalog.throughput_size + ' ' + (catalog.throughput_unit || '')) : '-'],
+                ['شرح سرویس', catalog.service_description || '-'],
+            ];
+            
+            for (const [label, value] of fields) {
+                html += '<tr><td class="fw-bold">' + label + '</td><td>' + value + '</td></tr>';
+            }
+            
+            html += '</tbody></table></div>';
+        }
+        
+        // ========================================
+        // Owners
+        // ========================================
+        else if (detailType === 'owners') {
+            const owners = data.owners;
+            
+            if (!owners || owners.length === 0) {
+                return '<div class="alert alert-info">مالکی ثبت نشده است</div>';
+            }
+            
+            html = '';
+            
+            owners.forEach(function(owner, index) {
+                html += '<div class="card mb-3">';
+                html += '<div class="card-header py-2 bg-primary text-white"><i class="fas fa-user me-2"></i>' + (owner.owner_name || owner.email || 'مالک ' + (index + 1)) + '</div>';
+                html += '<div class="card-body p-2">';
+                html += '<table class="table table-sm mb-0">';
+                
+                const fields = [
+                    ['نوع مالک', owner.owner_type],
+                    ['ایمیل', owner.email],
+                    ['موبایل', owner.cell_phone],
+                    ['آدرس', owner.location_address],
+                    ['بخش', owner.department],
+                ];
+                
+                for (const [label, value] of fields) {
+                    if (value) {
+                        html += '<tr><td class="fw-bold" width="30%">' + label + '</td><td>' + value + '</td></tr>';
+                    }
+                }
+                
+                html += '</table></div></div>';
+            });
+        }
+        
+        // ========================================
+        // Vendor
+        // ========================================
+        else if (detailType === 'vendor') {
+            const vendor = data.vendor;
+            
+            if (!vendor) {
+                return '<div class="alert alert-info">Vendor ثبت نشده است</div>';
+            }
+            
+            html = '<div class="table-responsive"><table class="table table-sm table-bordered">';
+            html += '<thead class="table-light"><tr><th width="35%">فیلد</th><th>مقدار</th></tr></thead><tbody>';
+            
+            const fields = [
+                ['Vendor ID', vendor.vendor_id],
+                ['نام شرکت', vendor.company_name],
+                ['آدرس شرکت', vendor.company_address],
+                ['تلفن شرکت', vendor.company_phone],
+                ['نام مدیر پروژه', vendor.project_manager_name],
+                ['تلفن مدیر پروژه', vendor.project_manager_phone],
+            ];
+            
+            for (const [label, value] of fields) {
+                if (value) {
+                    html += '<tr><td class="fw-bold">' + label + '</td><td>' + value + '</td></tr>';
+                }
+            }
+            
+            html += '</tbody></table></div>';
+        }
+        
+        return html;
+    }
+    
+    // بارگذاری اولیه (در صورت ورود با فیلتر از لیست سرویس‌ها، فقط همان سرویس نمایش داده می‌شود)
+    loadTree(initialFilterFinalCode || '');
+    
+    // ========================================
+    // توابع باز کردن Modal ها
+    // ========================================
+    // ========================================
+    // توابع باز کردن Modal ها (Global)
+    // ========================================
+    window.openRelationsModal = function(finalCode) {
+        // پاک کردن تمام فیلدها - کاربر نباید داده‌های قبلی را ببیند
+        $('#relationsFinalCode').val(finalCode);
+        $('#irm_phm_id').val('');
+        $('#irm_vm_id').val('');
+        $('#rack_dataset_id').val('');
+        $('#rackunit_id').val('');
+        $('#vdi_id').val('');
+        $('#nr_id').val('');
+        $('#network_id').val('');
+        $('#dcim').val('');
+        $('#sdm_key').val('');
+        $('#service_description_id').val('');
+        $('#ipbb_ipam').val('');
+        
+        // فقط ServiceDeliveryCode را نمایش بده
+        const url = '{% url "get_service_details_delivery_ajax" %}';
+        $.get(url, {final_code: finalCode, type: 'relations'}, function(response) {
+            if (response && response.success && response.data) {
+                $('#serviceDeliveryCodeDisplay').text(response.data.service_delivery_code || 'Generating…');
+            } else {
+                $('#serviceDeliveryCodeDisplay').text('Generating…');
+            }
+        }).fail(function() {
+            $('#serviceDeliveryCodeDisplay').text('Generating…');
+        });
+        
+        $('#relationsModal').modal('show');
+    };
+    
+    window.openVendorModal = function(finalCode) {
+        // بارگذاری اطلاعات vendor در modal
+        const url = '{% url "get_service_details_delivery_ajax" %}';
+        $.get(url, {final_code: finalCode, type: 'vendor'}, function(response) {
+            console.log('Vendor modal response:', response);
+            if (response && response.success && response.data) {
+                const vendor = response.data.vendor || {};
+                $('#vendorFinalCode').val(finalCode);
+                $('#vendor_id').val(vendor.vendor_id || '');
+                $('#vendor_company_name').val(vendor.company_name || '');
+                $('#vendor_company_address').val(vendor.company_address || '');
+                $('#vendor_company_phone').val(vendor.company_phone || '');
+                $('#vendor_project_manager_name').val(vendor.project_manager_name || '');
+                $('#vendor_project_manager_phone').val(vendor.project_manager_phone || '');
+                $('#vendorModal').modal('show');
+            } else {
+                alert('خطا در بارگذاری اطلاعات: ' + (response.message || 'خطای نامشخص'));
+            }
+        }).fail(function(xhr, status, error) {
+            console.error('AJAX Error:', status, error);
+            alert('خطا در ارتباط با سرور');
+        });
+    };
+    
+    // ========================================
+    // Submit Delivery Items (build payload from table, call save_table_relations)
+    // ========================================
+    $('#btnDeliverySubmit').on('click', function() {
+        var finalCode = $('#deliveryFinalCode').val();
+        if (!finalCode || !finalCode.trim()) {
+            alert('Please select a service first (from My Projects or the service tree).');
+            return;
+        }
+        var ticketIdsRaw = ($('#SDM_Ticket_Id').val() || '').trim();
+        if (!ticketIdsRaw) {
+            alert('SDM Ticket ID is required. Example: MCI-VMR-20260000-00000');
+            $('#SDM_Ticket_Id').focus();
+            return;
+        }
+        var rows = $('#deliveryItemTableBody tr:not(.empty-row)');
+        var hasTicketIds = ticketIdsRaw.length > 0;
+        if (!rows.length && !hasTicketIds) {
+            alert('No delivery items to submit. Add items and enter SDM Ticket ID.');
+            return;
+        }
+        var aggregated = {};
+        // Item types for Mediator history. sdm_key may carry SDM Ticket IDs for delivery
+        // history only — CodeProj.prj_sdm_key is never updated from this endpoint.
+        var typeKeys = ['irm_phm_id', 'irm_vm_id', 'rack_dataset_id', 'rackunit_id', 'vdi_id', 'nr_id', 'network_id', 'dcim', 'sdm_key', 'service_description_id', 'ipbb_ipam'];
+        typeKeys.forEach(function(k) { aggregated[k] = []; });
+        rows.each(function() {
+            var typeKey = $(this).attr('data-type');
+            var valueStr = ($(this).attr('data-value') || '').trim();
+            if (!typeKey || !valueStr) return;
+            if (typeKey === 'sdm_key') return; // item-type SDM keys no longer flow into PRJ_SDM_Key
+            var parts = valueStr.split(',').map(function(s) { return s.trim(); }).filter(Boolean);
+            if (aggregated[typeKey] !== undefined) aggregated[typeKey] = aggregated[typeKey].concat(parts);
+        });
+        // Ticket IDs → Mediator delivery history only (backend skips CodeProj.prj_sdm_key).
+        var ticketParts = ticketIdsRaw.split(',').map(function(s) { return s.trim(); }).filter(Boolean);
+        if (ticketParts.length) aggregated['sdm_key'] = ticketParts;
+        var deliveredByVal = $('#deliveryDeliveredBy').val();
+        var deliveredById = '';
+        var deliveredByName = '';
+        if (deliveredByVal === '__custom__') {
+            deliveredByName = ($('#deliveryDeliveredByCustom').val() || '').trim();
+        } else if (deliveredByVal && deliveredByVal !== '' && String(deliveredByVal).indexOf('c-') === 0) {
+            deliveredByName = $('#deliveryDeliveredBy option:selected').text().trim();
+        } else if (deliveredByVal && deliveredByVal !== '') {
+            deliveredById = deliveredByVal;
+        }
+        if (!window.ServiceDeliveryDate || !ServiceDeliveryDate.isValid()) {
+            alert('Please enter a valid Delivery Date, e.g. 22/06/1405.');
+            return;
+        }
+        var formData = {
+            final_code: finalCode,
+            csrfmiddlewaretoken: $('input[name="csrfmiddlewaretoken"]').val(),
+            delivery_date: ServiceDeliveryDate.getSubmitValue(),
+            delivery_type: ($('#deliveryType').val() || '').trim(),
+            delivered_by_id: deliveredById,
+            delivered_by_name: deliveredByName,
+            delivery_description: ($('#deliveryDescription').val() || '').trim(),
+            delivery_department: ($('#deliveryDepartment').val() || '').trim()
+        };
+        typeKeys.forEach(function(k) {
+            var arr = aggregated[k] || [];
+            formData[k] = arr.length ? arr.join(', ') : '';
+        });
+        var btn = $(this);
+        var originalHtml = btn.html();
+        btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin me-2"></i>Submitting...');
+
+        function showDeliveryResultPopup(ok, message, deliveryCode) {
+            var $header = $('#deliveryResultModalHeader');
+            var $icon = $('#deliveryResultIcon');
+            var $title = $('#deliveryResultTitle');
+            var $msg = $('#deliveryResultMessage');
+            var $codeWrap = $('#deliveryResultCodeWrap');
+            var $code = $('#deliveryResultCode');
+            var $goProjects = $('#deliveryResultGoProjectsBtn');
+            var $stay = $('#deliveryResultStayBtn');
+            var $closeOnly = $('#deliveryResultCloseBtn');
+
+            var $closeX = $('#deliveryResultCloseX');
+            $header.removeClass('bg-success bg-danger text-white');
+            $icon.removeClass('fa-check-circle fa-times-circle text-success text-danger');
+            $closeX.addClass('btn-close-white');
+            if (ok) {
+                $header.addClass('bg-success text-white');
+                $icon.addClass('fa-check-circle');
+                $title.text('Delivery registered successfully');
+                $msg.text(message || 'Delivery was saved successfully.');
+                $goProjects.prop('hidden', false);
+                $stay.prop('hidden', false);
+                $closeOnly.prop('hidden', true);
+                if (deliveryCode) {
+                    $code.text(String(deliveryCode));
+                    $codeWrap.prop('hidden', false);
+                } else {
+                    $code.text('—');
+                    $codeWrap.prop('hidden', true);
+                }
+            } else {
+                $header.addClass('bg-danger text-white');
+                $icon.addClass('fa-times-circle');
+                $title.text('Delivery failed');
+                $msg.text(message || 'Could not save the delivery.');
+                $codeWrap.prop('hidden', true);
+                $goProjects.prop('hidden', true);
+                $stay.prop('hidden', true);
+                $closeOnly.prop('hidden', false);
+            }
+            var el = document.getElementById('deliveryResultModal');
+            if (window.bootstrap && bootstrap.Modal) {
+                bootstrap.Modal.getOrCreateInstance(el).show();
+            } else if (window.jQuery && $(el).modal) {
+                $(el).modal('show');
+            } else {
+                alert((ok ? 'OK: ' : 'Error: ') + (message || '') + (deliveryCode ? ('\nCode: ' + deliveryCode) : ''));
+            }
+        }
+
+        $.ajax({
+            url: '{% url "save_table_relations_ajax" %}',
+            type: 'POST',
+            data: formData,
+            success: function(response) {
+                btn.prop('disabled', false).html(originalHtml);
+                if (response && response.success) {
+                    showDeliveryResultPopup(
+                        true,
+                        response.message || 'Delivery saved successfully.',
+                        response.service_delivery_code || ''
+                    );
+                    return;
+                }
+                showDeliveryResultPopup(false, (response && response.message) || 'Error saving delivery.');
+            },
+            error: function(xhr) {
+                btn.prop('disabled', false).html(originalHtml);
+                var msg = 'Server error while submitting delivery.';
+                try {
+                    var parsed = xhr.responseJSON || JSON.parse(xhr.responseText || '{}');
+                    if (parsed && parsed.message) msg = parsed.message;
+                } catch (e) {}
+                showDeliveryResultPopup(false, msg);
+            }
+        });
+    });
+
+    // ========================================
+    // ذخیره Relations
+    // ========================================
+    $('#saveRelationsBtn').on('click', function() {
+        const finalCode = $('#relationsFinalCode').val();
+        if (!finalCode) {
+            alert('کد پروژه یافت نشد');
+            return;
+        }
+        
+        const formData = $('#relationsForm').serialize();
+        console.log('DEBUG: Form data being sent:', formData);
+        console.log('DEBUG: Individual field values:');
+        console.log('  irm_phm_id:', $('#irm_phm_id').val());
+        console.log('  irm_vm_id:', $('#irm_vm_id').val());
+        console.log('  rack_dataset_id:', $('#rack_dataset_id').val());
+        console.log('  rackunit_id:', $('#rackunit_id').val());
+        console.log('  vdi_id:', $('#vdi_id').val());
+        console.log('  nr_id:', $('#nr_id').val());
+        console.log('  network_id:', $('#network_id').val());
+        console.log('  dcim:', $('#dcim').val());
+        console.log('  sdm_key:', $('#sdm_key').val());
+        console.log('  service_description_id:', $('#service_description_id').val());
+        console.log('  ipbb_ipam:', $('#ipbb_ipam').val());
+        console.log('  final_code:', $('#relationsFinalCode').val());
+        
+        const btn = $(this);
+        const originalHtml = btn.html();
+        btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin me-2"></i>در حال ذخیره...');
+        
+        $.ajax({
+            url: '{% url "save_table_relations_ajax" %}',
+            type: 'POST',
+            data: formData,
+            success: function(response) {
+                if (response.success) {
+                    $('#relationsModal').modal('hide');
+                    // پاک کردن فرم بعد از ذخیره موفق
+                    $('#relationsForm')[0].reset();
+                    $('#relationsFinalCode').val(finalCode);
+                    // بارگذاری مجدد جزئیات
+                    loadAllDetails(finalCode);
+                    
+                    // نمایش servicedeliveryId جدید در Alert
+                    let message = response.message || 'اطلاعات با موفقیت ذخیره شد';
+                    if (response.service_delivery_code) {
+                        message += '\n\n' + 'کد تحویل سرویس (Service Delivery ID):\n' + response.service_delivery_code;
+                    }
+                    alert(message);
+                } else {
+                    alert(response.message || 'خطا در ذخیره اطلاعات');
+                }
+            },
+            error: function() {
+                alert('خطا در ارتباط با سرور');
+            },
+            complete: function() {
+                btn.prop('disabled', false).html(originalHtml);
+            }
+        });
+    });
+    
+    // ========================================
+    // ذخیره Vendor
+    // ========================================
+    $('#saveVendorBtn').on('click', function() {
+        const finalCode = $('#vendorFinalCode').val();
+        if (!finalCode) {
+            alert('کد پروژه یافت نشد');
+            return;
+        }
+        
+        const formData = $('#vendorForm').serialize();
+        const btn = $(this);
+        const originalHtml = btn.html();
+        btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin me-2"></i>در حال ذخیره...');
+        
+        $.ajax({
+            url: '{% url "save_vendor_ajax" %}',
+            type: 'POST',
+            data: formData,
+            success: function(response) {
+                if (response.success) {
+                    $('#vendorModal').modal('hide');
+                    // بارگذاری مجدد جزئیات
+                    loadAllDetails(finalCode);
+                    alert('اطلاعات با موفقیت ذخیره شد');
+                } else {
+                    alert(response.message || 'خطا در ذخیره اطلاعات');
+                }
+            },
+            error: function() {
+                alert('خطا در ارتباط با سرور');
+            },
+            complete: function() {
+                btn.prop('disabled', false).html(originalHtml);
+            }
+        });
+    });
+});
+</script>
+{% endblock %}
+

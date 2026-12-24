@@ -1,0 +1,12 @@
+# Add these lines into ServiceManager settings.py  CSRF_TRUSTED_ORIGINS list
+# (file on server: C:\NewProject\ServiceManager\ServiceManager\ServiceManager\settings.py)
+# Then recycle the serviceManager IIS app pool.
+
+    'http://infra-ics01',
+    'https://infra-ics01',
+    'http://infra-ics01:8081',
+    'http://127.0.0.1:8081',
+    'http://localhost:8081',
+
+# Optional: soften Django RateLimitMiddleware for LAN ops while testing
+# (in services/middleware.py or via env if supported) — the Landing 429 is separate.

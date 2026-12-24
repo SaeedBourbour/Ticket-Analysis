@@ -1,0 +1,79 @@
+================================================================================
+  Client ERR_CONNECTION_RESET + mCatalog slow — root causes (2026-10-24)
+================================================================================
+
+A) CLIENTS CANNOT OPEN ics-reports.mci.ir
+--------------------------------------------------------------------------------
+From client nslookup (your screenshot):
+
+  ics-reports.mci.ir  ->  10.19.252.106
+
+But the server where VS Code / IIS / Waitress runs is:
+
+  10.19.159.81
+
+So browsers go to the WRONG machine (10.19.252.106). That host resets/refuses
+HTTPS/HTTP. On the real server, localhost works — that is expected.
+
+FIX (network / DNS team — you cannot fix this in Django):
+  1) Point DNS ics-reports.mci.ir  A-record  ->  10.19.159.81
+     OR fix the reverse-proxy / VIP at 10.19.252.106 to forward 80/443
+     to 10.19.159.81 (if that VIP is intentional).
+
+TEMPORARY for one user PC (hosts file, Admin):
+  C:\Windows\System32\drivers\etc\hosts
+    10.19.159.81   ics-reports.mci.ir
+
+Verify on CLIENT (PowerShell, not CMD):
+  Resolve-DnsName ics-reports.mci.ir
+  Test-NetConnection 10.19.159.81 -Port 80
+  Test-NetConnection 10.19.252.106 -Port 80
+
+If 10.19.159.81:80 = True and name still goes to .252.106 → DNS is the bug.
+
+
+B) mCatalog SLOW + "another import is running"
+--------------------------------------------------------------------------------
+Waitress logs show SFTP import stuck in "running" for a long time. That blocks
+scheduled sync and can load the DB / app.
+
+On the SERVER (venv WF, Waitress can stay up):
+
+  cd C:\NewProject\ServiceManager\ServiceManager
+  python manage.py clear_tan_stuck_import --force
+  python manage.py refresh_tan_dashboard_data
+
+Then optional Full sync (off-peak):
+  python manage.py sync_ticket_analysis_new_sftp --full
+
+Dashboards / Power BI must use LIVE / SAMPLE objects only:
+  tan_dashboard_sample / VW_TAN_DASHBOARD_SAMPLE   (~1000 rows — build charts here)
+  tan_all_tickets_live / VW_TAN_ALL_TICKETS_LIVE
+  VW_TAN_BI_*_CURRENT
+NEVER: VW_TAN_ALL_TICKETS (heavy definition — 10–30+ min)
+
+Build the ~1000-row design set (seconds, after live exists):
+  python manage.py refresh_tan_dashboard_sample --rows 1000
+
+Join Wizard without type/date filters used to scan the whole SFTP batch
+(30+ min). Caps are now ~1000 rows / small base scan — always set ticket type
+or date range when building reports.
+
+
+C) How to start for users (on real server 10.19.159.81)
+--------------------------------------------------------------------------------
+  Start-Service W3SVC
+  Start-Website -Name "Default Web Site"
+  cd C:\NewProject\ServiceManager\ServiceManager
+  .\ops\scripts\start_app_backend.ps1   # keep window open
+
+Users reach:
+  http://ics-reports.mci.ir/              (only after DNS points here)
+  http://ics-reports.mci.ir/app/services/
+
+Direct IP test (bypass DNS):
+  http://10.19.159.81/
+  http://10.19.159.81/app/services/
+  (may need Host header or default site binding)
+
+================================================================================

@@ -1,0 +1,45 @@
+Flaticon Free icons — attribution required (https://www.flaticon.com/legal)
+All icon PNG/SVG files below are stored offline under this folder.
+No runtime internet access is required to display them.
+
+operational-layer.png — operational-system by Flaticon
+  https://www.flaticon.com/free-icon/operational-system_7664146
+
+rca-layer.png — research by Flaticon
+  https://www.flaticon.com/free-icon/research_18251255
+
+improvement-layer.png — innovation by Flaticon
+  https://www.flaticon.com/free-icon/innovation_11670294
+
+dashboard.png — data by Flaticon
+  https://www.flaticon.com/free-icon/data_8323511
+
+clear-filter.png — clear-filter by Flaticon
+  https://www.flaticon.com/free-icon/clear-filter_6726569
+
+my-activity.png — account-activity by Flaticon
+  https://www.flaticon.com/free-icon/account-activity_16112415
+
+activity/phone.png — telephone by Freepik / Flaticon
+  https://www.flaticon.com/free-icon/telephone_159832
+  offline CDN snapshot: https://cdn-icons-png.flaticon.com/512/159/159832.png
+
+activity/email.png — mail by Freepik / Flaticon
+  https://www.flaticon.com/free-icon/mail_646094
+  offline CDN snapshot: https://cdn-icons-png.flaticon.com/512/646/646094.png
+
+activity/meeting.png — conversation by Freepik / Flaticon
+  https://www.flaticon.com/free-icon/conversation_3050431
+  offline CDN snapshot: https://cdn-icons-png.flaticon.com/512/3050/3050431.png
+
+activity/escalation.png — assign by Freepik / Flaticon (used for Scalation)
+  https://www.flaticon.com/free-icon/assign_15597693
+  offline CDN snapshot: https://cdn-icons-png.flaticon.com/512/15597/15597693.png
+
+ism/accept.svg, ism/reject.svg, ism/ism-log.svg — styled after Accept/Reject icons (Flaticon search)
+  https://www.flaticon.com/search?word=Accept%20Reject
+
+ism/action.svg — generic ISM action (system palette #263367 / #0095da)
+
+Font Awesome 6 Free — services/webfonts/*.woff2
+  https://fontawesome.com/license/free

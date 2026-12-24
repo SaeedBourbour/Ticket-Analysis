@@ -1,0 +1,51 @@
+================================================================================
+پر شدن درایو D + کرش Waitress (too many file descriptors) — 2026-11-17
+================================================================================
+
+علت:
+  Import گیر می‌کرد → بعد از ~25 دقیقه reclaim → فوراً sync جدید spawn می‌شد
+  → حلقه هر ~15–25 دقیقه → پر شدن SDM_Data روی دیسک + نشت FD →
+  "total open connections reached the connection limit"
+  سپس ValueError: too many file descriptors in select()
+
+last_sync هنوز روی 2026-10-07 مانده یعنی هیچ sync موفقی بعد از آن کامل نشده.
+
+
+A) فوری روی سرور APP (همین الان)
+--------------------------------------------------------------------------------
+1) Waitress را Stop کنید (پنجره start_app_backend را ببندید / process را kill کنید).
+
+2) پاک‌سازی دیسک + قطع حلقه:
+   cd C:\NewProject\ServiceManager\ServiceManager
+   powershell -ExecutionPolicy Bypass -File .\ops\scripts\reclaim_disk_tan_sdm.ps1 -KillOrphanSync -Aggressive
+
+3) اگر هنوز D: پر است و SQL روی همان دیسک است (host 82):
+   .\ops\scripts\fix_wf_log_1tb.ps1
+   یا Management → Run BACKUP + shrink (مسیر backup روی درایوی با فضای آزاد، نه D: پر)
+
+4) Waitress را دوباره Start:
+   .\ops\scripts\start_app_backend.ps1
+
+
+B) فایل‌های کد که باید کپی شوند (این بسته)
+--------------------------------------------------------------------------------
+  services\ticket_analysis_new_import_guard.py   ← cooldown 6h بعد از reclaim
+  services\ticket_analysis_new_sync.py           ← فاصله 90 دقیقه بعد از fail + لاگ subprocess
+  services\ticket_analysis_new_import.py         ← clear cooldown بعد از success
+  services\management\commands\clear_tan_stuck_import.py
+  ops\scripts\reclaim_disk_tan_sdm.ps1
+
+
+C) بعد از deploy — جلوگیری از تکرار
+--------------------------------------------------------------------------------
+- در Management صفحه SFTP: sync_enabled را خاموش کنید
+  و فقط Task Scheduler (run_tan_sftp_cycle.ps1) را نگه دارید.
+- بعد از reclaim خودکار، تا 6 ساعت auto-sync دوباره spawn نمی‌شود.
+- لاگ subprocess: ops\logs\tan_sftp_subprocess_*.log
+
+
+D) اگر فقط نیاز به clear فوری بدون اسکریپت دارید
+--------------------------------------------------------------------------------
+  python manage.py clear_tan_stuck_import --force
+  python -c "..."  (همان cleanup در DEPLOY_OPS_2026-11-07)
+================================================================================

@@ -1,0 +1,75 @@
+================================================================================
+  Healthcheck for Network / VIP / Firewall  (ics-reports / mCatalog)
+  Give this sheet to the network team.
+================================================================================
+
+Application:  ICS Reports / mCatalog (ServiceManager)
+Backend host: 10.19.159.81   (Waitress on 127.0.0.1:8090 behind IIS)
+VIP (example): 10.19.252.106  → should DNAT/forward to 10.19.159.81
+
+--------------------------------------------------------------------------------
+1) Recommended probes (HTTP GET)
+--------------------------------------------------------------------------------
+
+  A) mCatalog (port 8081) — PRIMARY for app access
+     URL:     http://<VIP-or-host>:8081/app/healthz
+     Method:  GET
+     Expect:  HTTP 200
+     Body:    ok
+     Header:  X-Health-Check: mcatalog  (optional match)
+
+  B) Landing / portal (port 80)
+     URL:     http://<VIP-or-host>:80/healthz
+     Method:  GET
+     Expect:  HTTP 200
+     Body:    ok
+
+  C) Same as A via port 80 /app proxy (if ARR /app is enabled)
+     URL:     http://<VIP-or-host>:80/app/healthz
+     Expect:  HTTP 200 , body ok
+
+Aliases (same response):
+  /app/health    /app/readyz
+  /healthz       /health       /readyz   (on :8081 catch-all to Waitress)
+
+--------------------------------------------------------------------------------
+2) Ports that must be open CLIENT → VIP → real server
+--------------------------------------------------------------------------------
+  TCP 80    Landing + /app proxy
+  TCP 443   if HTTPS termination is used (same path /healthz or /app/healthz)
+  TCP 8081  mCatalog (IIS → Waitress)
+
+Do NOT probe Waitress 8090 from the client network (listen is 127.0.0.1 only).
+
+--------------------------------------------------------------------------------
+3) Probe settings (typical LB)
+--------------------------------------------------------------------------------
+  Interval:           5–15 seconds
+  Timeout:            3–5 seconds
+  Healthy threshold:  2
+  Unhealthy threshold: 3
+  Success codes:      200
+  Path match (optional): response body contains "ok"
+
+No authentication, no cookie, no Host special requirement
+(Host header ics-reports.mci.ir or VIP IP both OK if ALLOWED_HOSTS=* on ops).
+
+--------------------------------------------------------------------------------
+4) Verify on the APPLICATION SERVER (10.19.159.81)
+--------------------------------------------------------------------------------
+  curl -s -o - -w "\nHTTP %{http_code}\n" http://127.0.0.1:8090/app/healthz
+  curl -s -o - -w "\nHTTP %{http_code}\n" http://127.0.0.1:8081/app/healthz
+  curl -s -o - -w "\nHTTP %{http_code}\n" http://127.0.0.1/healthz
+  curl -s -o - -w "\nHTTP %{http_code}\n" http://127.0.0.1/app/healthz
+
+Expected each time: body "ok" and HTTP 200.
+
+--------------------------------------------------------------------------------
+5) Verify from a CLIENT (after VIP/ACL open)
+--------------------------------------------------------------------------------
+  Test-NetConnection <VIP> -Port 80
+  Test-NetConnection <VIP> -Port 8081
+  Invoke-WebRequest http://<VIP>:8081/app/healthz -UseBasicParsing
+  Invoke-WebRequest http://<VIP>/healthz -UseBasicParsing
+
+================================================================================

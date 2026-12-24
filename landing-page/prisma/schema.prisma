@@ -1,0 +1,171 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlserver"
+  url      = env("DATABASE_URL")
+}
+
+/// Portal user: local password and/or cached AD profile
+model User {
+  id             String    @id @default(cuid()) @db.NVarChar(32)
+  username       String    @unique @db.NVarChar(128)
+  displayName    String?   @db.NVarChar(200)
+  email          String?   @db.NVarChar(200)
+  department     String?   @db.NVarChar(200)
+  title          String?   @db.NVarChar(200)
+  groupsJson     String    @default("[]") @db.NVarChar(Max)
+  /// local = portal password; ad = Active Directory / LDAP
+  authSource     String    @default("ad") @db.NVarChar(16)
+  passwordHash   String?   @db.NVarChar(512)
+  isAdmin        Boolean   @default(false)
+  isActive       Boolean   @default(true)
+  disabledReason String?   @db.NVarChar(32)
+  failedLogins   Int       @default(0)
+  lockedUntil    DateTime?
+  lastLoginAt    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  auditLogs AuditLog[]
+  sessions  Session[]
+}
+
+model Session {
+  id         String   @id @default(cuid()) @db.NVarChar(32)
+  token      String   @unique @db.NVarChar(64)
+  userId     String   @db.NVarChar(32)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ipAddress  String?  @db.NVarChar(64)
+  userAgent  String?  @db.NVarChar(400)
+  expiresAt  DateTime
+  lastSeenAt DateTime @default(now())
+  createdAt  DateTime @default(now())
+
+  @@index([userId])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid()) @db.NVarChar(32)
+  userId    String?  @db.NVarChar(32)
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  username  String   @db.NVarChar(128)
+  action    String   @db.NVarChar(64)
+  detail    String?  @db.NVarChar(Max)
+  ipAddress String?  @db.NVarChar(64)
+  userAgent String?  @db.NVarChar(400)
+  success   Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@index([username])
+  @@index([action])
+  @@index([createdAt])
+}
+
+model PortalTile {
+  id          String   @id @default(cuid()) @db.NVarChar(32)
+  title       String   @db.NVarChar(200)
+  description String?  @db.NVarChar(Max)
+  href        String   @db.NVarChar(2000)
+  icon        String   @default("LayoutGrid") @db.NVarChar(64)
+  color       String   @default("#0d9488") @db.NVarChar(32)
+  sortOrder   Int      @default(0)
+  isVisible   Boolean  @default(true)
+  openInNew   Boolean  @default(false)
+  roles       String   @default("all") @db.NVarChar(64)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model ApiEndpoint {
+  id          String   @id @default(cuid()) @db.NVarChar(32)
+  name        String   @db.NVarChar(200)
+  slug        String   @unique @db.NVarChar(64)
+  baseUrl     String   @db.NVarChar(2000)
+  method      String   @default("GET") @db.NVarChar(12)
+  headersJson String   @default("{}") @db.NVarChar(Max)
+  authType    String   @default("none") @db.NVarChar(32)
+  authConfig  String   @default("{}") @db.NVarChar(Max)
+  description String?  @db.NVarChar(Max)
+  isActive    Boolean  @default(true)
+  timeoutMs   Int      @default(15000)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model PortalSetting {
+  id        String   @id @default(cuid()) @db.NVarChar(32)
+  key       String   @unique @db.NVarChar(128)
+  value     String   @db.NVarChar(Max)
+  updatedAt DateTime @updatedAt
+}
+
+model DashboardWidget {
+  id         String   @id @default(cuid()) @db.NVarChar(32)
+  title      String   @db.NVarChar(200)
+  type       String   @default("stat") @db.NVarChar(32)
+  configJson String   @default("{}") @db.NVarChar(Max)
+  apiSlug    String?  @db.NVarChar(64)
+  sortOrder  Int      @default(0)
+  isVisible  Boolean  @default(true)
+  roles      String   @default("all") @db.NVarChar(64)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model AdConfig {
+  id           String   @id @default("default") @db.NVarChar(32)
+  enabled      Boolean  @default(true)
+  mockMode     Boolean  @default(true)
+  url          String   @default("ldap://dc.company.local:389") @db.NVarChar(500)
+  baseDn       String   @default("DC=company,DC=local") @db.NVarChar(500)
+  domain       String   @default("COMPANY") @db.NVarChar(128)
+  bindDn       String   @default("") @db.NVarChar(500)
+  bindPassword String   @default("") @db.NVarChar(500)
+  searchFilter String   @default("(sAMAccountName={username})") @db.NVarChar(500)
+  adminGroup   String   @default("PortalAdmins") @db.NVarChar(128)
+  updatedAt    DateTime @updatedAt
+}
+
+model PortalService {
+  id          String   @id @default(cuid()) @db.NVarChar(32)
+  code        String   @unique @db.NVarChar(64)
+  title       String   @db.NVarChar(200)
+  categoryKey String   @default("cat_ticketing") @db.NVarChar(64)
+  description String?  @db.NVarChar(Max)
+  url         String   @default("#") @db.NVarChar(2000)
+  /// app_login = open target app login (no token). portal_sso = append sso_token (when real SSO exists).
+  authMode    String   @default("app_login") @db.NVarChar(32)
+  icon        String   @default("/icons/svc-sdm.png") @db.NVarChar(200)
+  color       String   @default("blue") @db.NVarChar(32)
+  sortOrder   Int      @default(0)
+  isVisible   Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model AccessGrant {
+  id            String   @id @default(cuid()) @db.NVarChar(32)
+  resourceType  String   @db.NVarChar(32)
+  resourceKey   String   @db.NVarChar(128)
+  principalType String   @db.NVarChar(16)
+  principal     String   @db.NVarChar(200)
+  allow         Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([resourceType, resourceKey, principalType, principal])
+  @@index([resourceType, resourceKey])
+  @@index([principalType, principal])
+}
+
+model SecurityPolicy {
+  id              String @id @default("default") @db.NVarChar(32)
+  idleMinutes     Int    @default(30)
+  absoluteHours   Int    @default(12)
+  maxSessions     Int    @default(3)
+  maxFailedLogins Int    @default(5)
+  lockoutMinutes  Int    @default(15)
+  unusedUserDays  Int    @default(90)
+}

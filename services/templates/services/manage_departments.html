@@ -1,0 +1,229 @@
+{% extends 'services/base.html' %}
+{% load static dict_filters %}
+
+{% block title %}مدیریت دپارتمان‌ها{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'services/css/admin_mgmt.css' %}?v=20261114c">
+<link rel="stylesheet" href="{% static 'services/css/vis-network.min.css' %}">
+<link rel="stylesheet" href="{% static 'services/css/select2.min.css' %}">
+<link rel="stylesheet" href="{% static 'services/css/select2-bootstrap-5-theme.min.css' %}">
+<link rel="stylesheet" href="{% static 'services/css/manage_departments.css' %}?v=20261129a">
+<style>
+  /* Select2 inside department edit modal — searchable parent unit */
+  #departmentModal .select2-container { width: 100% !important; }
+  #departmentModal .select2-container--bootstrap-5 .select2-selection {
+    min-height: 38px;
+    border-radius: 0.375rem;
+  }
+  #departmentModal .select2-dropdown {
+    z-index: 2000;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="mgmt-page dept-org">
+    {% include 'services/admin_mgmt_nav.html' %}
+
+    <header class="mgmt-page__header">
+        <div>
+            <h1 class="mgmt-page__title"><i class="fas fa-project-diagram me-2 text-primary"></i>گراف سازمانی</h1>
+            <p class="mgmt-page__subtitle">
+                دریل‌داون سطح‌به‌سطح، یا نمای کلی کامل از همه زیرمجموعه‌ها. در هر نما عنوان واحد فعلی نمایش داده می‌شود.
+            </p>
+        </div>
+        <div class="mgmt-page__actions">
+            <button type="button" class="btn btn-outline-secondary" id="btnGraphOverview" title="بازگشت به سطح ریشه (دریل‌داون)">
+                <i class="fas fa-th-large me-1"></i>سطح ریشه
+            </button>
+            <button type="button" class="btn btn-outline-primary" id="btnGraphFull" title="نمایش همه زیرمجموعه‌ها در یک نما">
+                <i class="fas fa-sitemap me-1"></i>نمای کلی کامل
+            </button>
+            <button type="button" class="btn btn-outline-secondary" id="btnGraphFit">
+                <i class="fas fa-compress-arrows-alt me-1"></i>Fit
+            </button>
+            <button type="button" class="btn btn-primary" id="btnAddRoot">
+                <i class="fas fa-plus me-1"></i>واحد ریشه
+            </button>
+        </div>
+    </header>
+
+    <div class="card mgmt-page__card mb-3">
+        <div class="card-body py-2 dept-legend">
+            <span class="dept-role-badge dept-role-badge--ceo">مدیریت عامل</span>
+            <span class="dept-role-badge dept-role-badge--deputy">معاونت</span>
+            <span class="dept-role-badge dept-role-badge--senior">مدیریت ارشد</span>
+            <span class="dept-role-badge dept-role-badge--manager">مدیریت</span>
+            <span class="dept-role-badge dept-role-badge--senior-expert">کارشناس ارشد</span>
+            <span class="dept-role-badge dept-role-badge--expert">کارشناس</span>
+            <span class="mx-1 text-muted">·</span>
+            <span class="text-muted small">کلیک = دریل‌داون · دابل‌کلیک = ویرایش / حذف</span>
+        </div>
+    </div>
+
+    <div class="card mgmt-page__card">
+        <div class="card-body">
+            <div class="dept-toolbar">
+                <div class="dept-toolbar__left flex-grow-1">
+                    <nav id="deptBreadcrumb" class="dept-breadcrumb" aria-label="مسیر دریل‌داون">
+                        <button type="button" class="dept-crumb is-active" data-focus="overview">سطح ریشه</button>
+                    </nav>
+                </div>
+                <div class="dept-toolbar__right d-flex align-items-center gap-2 flex-wrap">
+                    <div class="dept-stats" id="deptStats" aria-live="polite"></div>
+                </div>
+            </div>
+
+            <div class="dept-search-panel">
+                <div class="dept-search-wrap">
+                    <label class="visually-hidden" for="deptUserSearch">جستجوی کاربر در گراف سازمانی</label>
+                    <div class="dept-search-field">
+                        <span class="dept-search-field__icon" aria-hidden="true"><i class="fas fa-search"></i></span>
+                        <input type="search" class="dept-search-field__input" id="deptUserSearch"
+                               placeholder="جستجوی کاربر: نام، یوزرنیم، موبایل یا مسیر واحد…"
+                               autocomplete="off"
+                               spellcheck="false">
+                        <button type="button" class="dept-search-field__clear" id="deptUserSearchClear" hidden aria-label="پاک کردن جستجو">
+                            <i class="fas fa-times"></i>
+                        </button>
+                        <kbd class="dept-search-field__hint">Enter</kbd>
+                    </div>
+                    <div id="deptUserSearchResults" class="dept-search-results" hidden role="listbox" aria-label="نتایج جستجو"></div>
+                </div>
+            </div>
+
+            <div id="deptUnitTitle" class="dept-unit-title" aria-live="polite">
+                <span class="dept-unit-title__label">واحد فعلی</span>
+                <strong class="dept-unit-title__name" id="deptUnitTitleName">—</strong>
+            </div>
+
+            <div id="treeLoading" class="text-center py-5 text-muted">
+                <div class="spinner-border text-primary mb-2" role="status"></div>
+                <p class="mb-0">در حال بارگذاری گراف سازمانی…</p>
+            </div>
+            <div id="treeWrap" style="display: none;">
+                <div id="orgGraphContainer" class="dept-graph-canvas"></div>
+                <div id="treeEmpty" class="dept-empty-hero" style="display: none;">
+                    <i class="fas fa-folder-open d-block"></i>
+                    <p class="mb-0">هنوز واحدی نیست. «واحد ریشه» را بزنید.</p>
+                </div>
+                <div class="dept-graph-hint" id="deptGraphHint">
+                    روی یک واحد کلیک کنید تا فقط زیرمجموعه‌های مستقیم همان سطح را ببینید.
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
+
+<div class="modal fade" id="departmentModal" tabindex="-1" aria-labelledby="departmentModalTitle">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header border-0 pb-0 align-items-start">
+                <h5 class="modal-title" id="departmentModalTitle">افزودن واحد</h5>
+                <div class="d-flex align-items-center gap-2 ms-auto">
+                    <button type="button" class="btn btn-sm btn-danger" id="deptModalDeleteHeader"
+                            style="display:none !important;" title="حذف این واحد">
+                        <i class="fas fa-trash me-1"></i>حذف
+                    </button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+            </div>
+            <div class="modal-body pt-3">
+                <input type="hidden" id="deptId" value="">
+                <input type="hidden" id="deptParentId" value="">
+                <div id="deptDeletePanel" class="dept-delete-panel" style="display:none;" hidden>
+                    <div class="dept-delete-panel__text">
+                        <strong>حذف واحد</strong>
+                        <span>این واحد (و در صورت وجود، زیرمجموعه‌هایش) از گراف سازمانی حذف می‌شود.</span>
+                    </div>
+                    <button type="button" class="btn btn-danger" id="deptModalDelete">
+                        <i class="fas fa-trash me-1"></i>حذف این واحد
+                    </button>
+                </div>
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <label for="deptCode" class="form-label">کد / شماره</label>
+                        <input type="text" class="form-control" id="deptCode" maxlength="50">
+                    </div>
+                    <div class="col-md-5">
+                        <label for="deptName" class="form-label">نام اداره / واحد (فارسی) <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="deptName" required placeholder="مثال: مدیریت مالی">
+                    </div>
+                    <div class="col-md-4">
+                        <label for="deptNameEn" class="form-label">نام اداره / واحد (English)</label>
+                        <input type="text" class="form-control" id="deptNameEn" maxlength="255" placeholder="e.g. Finance Management" dir="ltr">
+                    </div>
+                    <div class="col-12" id="deptParentWrap">
+                        <label for="deptParentSelect" class="form-label">واحد بالاسری (از واحدهای موجود)</label>
+                        <select class="form-select" id="deptParentSelect" data-placeholder="جستجوی واحد بالاسری…">
+                            <option value="">— بدون بالاسری (ریشه / کلاستر جدید) —</option>
+                        </select>
+                        <div class="form-text">قابل جستجو است — نام فارسی/انگلیسی یا مسیر سازمانی را تایپ کنید. مثلاً برای «مدیریت مالی» معاونت مربوطه را انتخاب کنید.</div>
+                    </div>
+                    <div class="col-12">
+                        <div class="p-3 rounded-3" style="background:#f8fafc;border:1px solid #e2e8f0;">
+                            <div class="fw-semibold small text-muted mb-2">مشخصات مسئول این سطح</div>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label for="deptPersonFullName" class="form-label">نام و نام خانوادگی</label>
+                                    <input type="text" class="form-control" id="deptPersonFullName" maxlength="255">
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="deptPersonUsername" class="form-label">Username</label>
+                                    <input type="text" class="form-control" id="deptPersonUsername" maxlength="150">
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="deptPersonMobile" class="form-label">شماره همراه</label>
+                                    <input type="text" class="form-control" id="deptPersonMobile" maxlength="20">
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="deptBuilding" class="form-label">ساختمان</label>
+                                    <input type="text" class="form-control" id="deptBuilding" maxlength="255">
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="deptRole" class="form-label">سمت</label>
+                                    <select class="form-select" id="deptRole">
+                                        <option value="">— انتخاب سمت —</option>
+                                        {% for role in department_role_choices %}
+                                        <option value="{{ role.value }}">{{ role.label }}</option>
+                                        {% empty %}
+                                        <option value="ceo">مدیریت عامل</option>
+                                        <option value="deputy">معاونت</option>
+                                        <option value="senior_manager">مدیریت ارشد</option>
+                                        <option value="manager">مدیریت</option>
+                                        <option value="senior_expert">کارشناس ارشد</option>
+                                        <option value="expert">کارشناس</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer border-0 pt-0 d-flex flex-wrap gap-2 align-items-center justify-content-between">
+                <button type="button" class="btn btn-outline-primary" id="deptModalAddChild" style="display:none;">
+                    <i class="fas fa-plus me-1"></i>افزودن زیرمجموعه
+                </button>
+                <div class="d-flex flex-wrap gap-2 ms-auto">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">انصراف</button>
+                    <button type="button" class="btn btn-primary px-4" id="deptModalSave">
+                        <i class="fas fa-check me-1"></i>ذخیره
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{{ manage_departments_client_config|json_script:"manage-departments-config" }}
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'services/js/vis-network.min.js' %}"></script>
+<script src="{% static 'services/js/select2.min.js' %}"></script>
+<script src="{% static 'services/js/manage_departments.js' %}?v=20261129a"></script>
+{% endblock %}

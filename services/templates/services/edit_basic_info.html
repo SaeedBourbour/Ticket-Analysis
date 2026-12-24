@@ -1,0 +1,623 @@
+{% extends 'services/base.html' %}
+{% load static %}
+{% load dict_filters %}
+
+{% block title %}Service Code — {{ project.final_code }}{% endblock %}
+
+{% block extra_css %}
+<style>
+.sc-page {
+    --sc-navy: #263367;
+    --sc-accent: #f97316;
+    --sc-surface: #f8fafc;
+    --sc-border: #e2e8f0;
+    --sc-muted: #64748b;
+}
+.sc-page .page-header-strip {
+    background: var(--aura-surface-100, #f1f5f9);
+    border-bottom: 1px solid var(--aura-surface-300, #cbd5e1);
+}
+.sc-card {
+    background: #fff;
+    border: 1px solid var(--sc-border);
+    border-radius: 8px;
+    overflow: hidden;
+}
+.sc-card .sc-card-head {
+    background: var(--sc-navy);
+    color: #fff;
+    padding: 0.75rem 1rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+.sc-card .sc-card-head.sub { background: #334155; }
+.sc-card .sc-card-head.micro { background: #475569; }
+.sc-card .sc-card-head.name { background: var(--sc-navy); }
+.sc-card .sc-card-body { padding: 1rem; }
+.sc-status {
+    background: linear-gradient(135deg, #eef2ff 0%, #f8fafc 100%);
+    border: 1px solid var(--sc-border);
+    border-left: 4px solid var(--sc-navy);
+    border-radius: 8px;
+    padding: 1rem 1.15rem;
+}
+.sc-code-badge {
+    font-family: Consolas, 'Courier New', monospace;
+    font-size: 1.05rem;
+    letter-spacing: 0.04em;
+    background: #0f172a;
+    color: #fff;
+    padding: 0.35rem 0.65rem;
+    border-radius: 6px;
+}
+.sc-code-preview {
+    border: 1px dashed #94a3b8;
+    border-radius: 8px;
+    padding: 0.85rem 1rem;
+    background: #f1f5f9;
+}
+.sc-code-preview.is-change {
+    border-color: var(--sc-accent);
+    background: #fff7ed;
+}
+.sc-code-preview .parts span {
+    display: inline-block;
+    font-family: Consolas, 'Courier New', monospace;
+    font-weight: 700;
+    padding: 0.2rem 0.45rem;
+    margin: 0 0.15rem;
+    border-radius: 4px;
+    background: #fff;
+    border: 1px solid #cbd5e1;
+}
+.sc-code-preview .parts .ppp { color: #1d4ed8; }
+.sc-code-preview .parts .ssss { color: #0f766e; }
+.sc-code-preview .parts .mm { color: #c2410c; }
+.sc-confirm {
+    border: 1px solid #fbbf24;
+    background: #fffbeb;
+    border-radius: 8px;
+}
+.sc-confirm.is-ok {
+    border-color: #86efac;
+    background: #f0fdf4;
+}
+.btn-aura-primary {
+    background: var(--sc-navy);
+    border: 1px solid var(--sc-navy);
+    color: #fff;
+}
+.btn-aura-primary:hover:not(:disabled) {
+    background: #1e293b;
+    border-color: #1e293b;
+    color: #fff;
+}
+.btn-aura-primary:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+.edit-form .alert { margin-bottom: 0; }
+#serviceEditForm, #subserviceEditForm, #microserviceEditForm {
+    position: relative;
+    z-index: 2;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="sc-page m-2 rounded-3 border border-1 d-flex flex-column gap-2">
+    <div class="page-header-strip d-flex justify-content-between align-items-center p-3 rounded-top-3">
+        <h3 class="d-flex align-items-baseline gap-2 m-0">
+            <i class="fas fa-hashtag" style="color: var(--aura-primary-color, #263367);"></i>
+            <span>Service Code</span>
+        </h3>
+        <a href="{% url 'my_projects' %}" class="btn btn-sm btn-outline-secondary">
+            <i class="fas fa-arrow-left me-1"></i>Back to Service List
+            </a>
+        </div>
+
+    <div class="d-flex flex-column gap-3 px-3 pb-3">
+        <div class="sc-status">
+            <div class="d-flex flex-wrap align-items-center gap-3 mb-2">
+                <div>
+                    <div class="text-muted small text-uppercase">Current code</div>
+                    <span class="sc-code-badge" id="currentCodeBadge">{{ project.final_code }}</span>
+                </div>
+                {% if current_service_name %}
+                <div>
+                    <div class="text-muted small text-uppercase">ServiceName</div>
+                    <strong>{{ current_service_name }}</strong>
+                </div>
+                {% elif project|get_service_name %}
+                <div>
+                    <div class="text-muted small text-uppercase">ServiceName</div>
+                    <strong>{{ project|get_service_name }}</strong>
+                </div>
+                {% endif %}
+            </div>
+            <div class="text-muted small">
+                Current path:
+                <strong>{{ project.service.service_name }}</strong>
+                → <strong>{{ project.subservice.subservice_name }}</strong>
+                → <strong>{% if project.microservice %}{{ project.microservice.microservice_name|default:"(unnamed micro)" }}{% else %}(no micro){% endif %}</strong>
+            </div>
+            <div class="mt-2 small text-muted">
+                Coding standard: <code>PPP</code> (Primary 3) + <code>SSSS</code> (Sub 4) + <code>MM</code> (instance 00–99).
+                Moving Primary or Sub allocates a new code; the previous code is freed.
+            </div>
+        </div>
+
+        <form method="post" id="mainEditForm" novalidate>
+            {% csrf_token %}
+
+            <div class="sc-card mb-3">
+                <div class="sc-card-head"><i class="fas fa-layer-group"></i>Primary Service</div>
+                <div class="sc-card-body">
+                    <label class="form-label" for="service">Select Primary Service <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <select class="form-select" id="service" name="service" required>
+                            <option value="">Select…</option>
+                                    {% for service in services %}
+                                        <option value="{{ service.service_id }}" 
+                                                data-name="{{ service.service_name }}"
+                                                {% if service.service_id == project.service.service_id %}selected{% endif %}>
+                                            {{ service.service_name }} ({{ service.service_id }})
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                        <button type="button" class="btn btn-outline-secondary" id="editServiceBtn" title="Rename Primary">
+                            <i class="fas fa-pen"></i>
+                                </button>
+                            </div>
+                    <div id="serviceEditForm" class="edit-form mt-3" style="display:none;">
+                        <div class="alert alert-warning">
+                            <div class="row g-2 align-items-end">
+                                <div class="col-md-8">
+                                    <label class="form-label">New Primary name</label>
+                                    <input type="text" class="form-control" id="newServiceName" placeholder="Primary Service name">
+                                </div>
+                                <div class="col-md-4 d-flex gap-2">
+                                    <button type="button" class="btn btn-success" id="saveServiceBtn">Save</button>
+                                    <button type="button" class="btn btn-secondary" id="cancelServiceBtn">Cancel</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sc-card mb-3">
+                <div class="sc-card-head sub"><i class="fas fa-sitemap"></i>Sub Service</div>
+                <div class="sc-card-body">
+                    <label class="form-label" for="subservice">Select Sub Service <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <select class="form-select" id="subservice" name="subservice" required>
+                            <option value="">Select Primary first…</option>
+                                </select>
+                        <button type="button" class="btn btn-outline-secondary" id="editSubserviceBtn" title="Rename Sub">
+                            <i class="fas fa-pen"></i>
+                                </button>
+                    </div>
+                    <div id="subserviceEditForm" class="edit-form mt-3" style="display:none;">
+                        <div class="alert alert-warning">
+                            <div class="row g-2 align-items-end">
+                                <div class="col-md-8">
+                                    <label class="form-label">New Sub Service name</label>
+                                    <input type="text" class="form-control" id="newSubserviceName" placeholder="Sub Service name">
+                                </div>
+                                <div class="col-md-4 d-flex gap-2">
+                                    <button type="button" class="btn btn-success" id="saveSubserviceBtn">Save</button>
+                                    <button type="button" class="btn btn-secondary" id="cancelSubserviceBtn">Cancel</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sc-card mb-3">
+                <div class="sc-card-head micro"><i class="fas fa-puzzle-piece"></i>Micro Service <span class="fw-normal opacity-75">(optional)</span></div>
+                <div class="sc-card-body">
+                    <label class="form-label" for="microservice">Select Micro Service</label>
+                            <div class="input-group">
+                                <select class="form-select" id="microservice" name="microservice">
+                            <option value="">No Micro Service</option>
+                                </select>
+                        <button type="button" class="btn btn-outline-secondary" id="editMicroserviceBtn" title="Rename Micro">
+                            <i class="fas fa-pen"></i>
+                                </button>
+                    </div>
+                    <div id="microserviceEditForm" class="edit-form mt-3" style="display:none;">
+                        <div class="alert alert-warning">
+                            <div class="row g-2 align-items-end">
+                                <div class="col-md-8">
+                                    <label class="form-label">New Micro Service name</label>
+                                    <input type="text" class="form-control" id="newMicroserviceName" placeholder="Micro Service name">
+                                </div>
+                                <div class="col-md-4 d-flex gap-2">
+                                    <button type="button" class="btn btn-success" id="saveMicroserviceBtn">Save</button>
+                                    <button type="button" class="btn btn-secondary" id="cancelMicroserviceBtn">Cancel</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sc-code-preview mb-3" id="codePreviewBox">
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                    <div>
+                        <div class="text-muted small text-uppercase mb-1">Resulting service code</div>
+                        <div class="parts" id="codePreviewParts">
+                            <span class="ppp" id="partPpp">---</span>
+                            <span class="ssss" id="partSsss">----</span>
+                            <span class="mm" id="partMm">--</span>
+                        </div>
+                        <div class="mt-2">
+                            <strong id="codePreviewFull" class="sc-code-badge">{{ project.final_code }}</strong>
+                        </div>
+                    </div>
+                    <div class="small text-muted" style="max-width: 28rem;" id="codePreviewMsg">
+                        Select Primary and Sub to preview the code.
+                    </div>
+                </div>
+            </div>
+
+            <div class="sc-card mb-3">
+                <div class="sc-card-head name"><i class="fas fa-tag"></i>ServiceName</div>
+                <div class="sc-card-body">
+                    <label class="form-label fw-bold" for="service_name_display">
+                        ServiceName <span class="text-danger">*</span>
+                            </label>
+                    <div class="card border mb-2">
+                                <div class="card-body p-2">
+                                    <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="checkbox" id="include_primary_service">
+                                <label class="form-check-label" for="include_primary_service">Primary name</label>
+                                    </div>
+                                    <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="checkbox" id="include_sub_service">
+                                <label class="form-check-label" for="include_sub_service">Sub name</label>
+                            </div>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="checkbox" id="include_micro_service">
+                                <label class="form-check-label" for="include_micro_service">Micro name</label>
+                            </div>
+                        </div>
+                    </div>
+                    <input type="text" class="form-control fw-bold" id="service_name_display" name="service_name"
+                           value="{{ current_service_name|default:'' }}"
+                           placeholder="Enter ServiceName or build from checkboxes" required maxlength="510">
+                    <div class="form-text">Use the checkboxes to compose a name, or type it manually.</div>
+
+                    <div class="row mt-3">
+                        <div class="col-md-6 mb-2">
+                            <label class="form-label" for="sdm_service_name">SDM ServiceName</label>
+                            <input type="text" class="form-control" id="sdm_service_name" name="sdm_service_name"
+                                   value="{{ sdm_service_name|default:'' }}" maxlength="510" autocomplete="off">
+                        </div>
+                        <div class="col-md-6 mb-2">
+                            <label class="form-label" for="irm_service_name">Resource ServiceName</label>
+                            <input type="text" class="form-control" id="irm_service_name" name="irm_service_name"
+                                   value="{{ irm_service_name|default:'' }}" maxlength="510" autocomplete="off">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sc-confirm p-3 mb-3" id="confirmationBox">
+        <div class="form-check">
+            <input class="form-check-input" type="checkbox" id="confirm" name="confirm" value="yes" required>
+            <label class="form-check-label" for="confirm">
+                        <strong>I understand these changes.</strong><br>
+                        <span class="small text-muted">
+                            Changing Primary or Sub Service will assign a new 9-digit code and free the previous code.
+                            Related catalog, owners, vendors, delivery records, and mediator ProjectId rows are retargeted.
+                        </span>
+            </label>
+        </div>
+                <div id="confirmSuccess" class="mt-2" style="display:none;">
+                    <div class="alert alert-success mb-0 py-2">
+                        <i class="fas fa-check-circle me-1"></i>Confirmed — you can save now.
+        </div>
+    </div>
+</div>
+
+            <div class="d-flex justify-content-between gap-2">
+                <a href="{% url 'my_projects' %}" class="btn btn-outline-secondary btn-lg">
+                    <i class="fas fa-times me-1"></i>Cancel
+                </a>
+                <button type="submit" class="btn btn-aura-primary btn-lg" id="finalSubmitBtn" disabled>
+                    <i class="fas fa-lock me-1"></i>Confirm first
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var currentFinalCode = '{{ project.final_code|escapejs }}';
+    var currentServiceId = '{{ project.service.service_id }}';
+    var currentSubserviceId = '{{ project.subservice.subservice_id }}';
+    var currentMicroserviceId = '{% if project.microservice %}{{ project.microservice.microservice_id }}{% endif %}';
+    var previewTimer = null;
+    var isManualTyping = {% if current_service_name %}true{% else %}false{% endif %};
+
+    var $confirm = $('#confirm');
+    var $confirmBox = $('#confirmationBox');
+    var $confirmSuccess = $('#confirmSuccess');
+    var $submitBtn = $('#finalSubmitBtn');
+
+    function setSubmitEnabled(on) {
+        if (on) {
+            $submitBtn.prop('disabled', false).html('<i class="fas fa-save me-1"></i>Save all changes');
+            $confirmBox.addClass('is-ok');
+            $confirmSuccess.show();
+        } else {
+            $submitBtn.prop('disabled', true).html('<i class="fas fa-lock me-1"></i>Confirm first');
+            $confirmBox.removeClass('is-ok');
+            $confirmSuccess.hide();
+        }
+    }
+    $confirm.on('change', function() { setSubmitEnabled(this.checked); });
+
+    function showMessage(message, type) {
+        $('.temp-message').remove();
+        var cls = type === 'error' ? 'danger' : type;
+        var icon = type === 'error' ? 'exclamation-triangle' : (type === 'success' ? 'check-circle' : 'info-circle');
+        var $el = $('<div class="alert alert-' + cls + ' alert-dismissible fade show temp-message position-fixed" style="top:20px;right:20px;z-index:9999;min-width:300px;">')
+            .html('<i class="fas fa-' + icon + ' me-2"></i>' + message +
+                  '<button type="button" class="btn-close" data-bs-dismiss="alert"></button>');
+        $('body').append($el);
+        if (type !== 'error') setTimeout(function() { $el.remove(); }, 4000);
+    }
+
+    function hideAllForms() { $('.edit-form').hide(); }
+    function optionName($opt) {
+        if (!$opt || !$opt.length || !$opt.val()) return '';
+        return String($opt.data('name') || ($opt.text() || '').split(' (')[0]).trim();
+    }
+
+    function updateServiceName() {
+        if (isManualTyping) return;
+        var parts = [];
+        if ($('#include_primary_service').is(':checked')) {
+            var p = optionName($('#service option:selected'));
+            if (p && p !== 'Select…') parts.push(p);
+        }
+        if ($('#include_sub_service').is(':checked')) {
+            var s = optionName($('#subservice option:selected'));
+            if (s && s.indexOf('Select') !== 0) parts.push(s);
+        }
+        if ($('#include_micro_service').is(':checked')) {
+            var m = optionName($('#microservice option:selected'));
+            if (m && m !== 'No Micro Service') parts.push(m);
+        }
+        $('#service_name_display').val(parts.join(' '));
+    }
+    $('#include_primary_service, #include_sub_service, #include_micro_service').on('change', function() {
+        isManualTyping = false;
+        updateServiceName();
+    });
+    $('#service_name_display').on('input', function() { isManualTyping = true; });
+
+    function applyCodePreview(res) {
+        var $box = $('#codePreviewBox');
+        if (!res || !res.success) {
+            $box.removeClass('is-change');
+            $('#codePreviewMsg').text((res && res.message) || 'Unable to preview code.');
+            return;
+        }
+        var code = res.new_code || '';
+        $('#partPpp').text(res.primary || code.slice(0, 3));
+        $('#partSsss').text(res.sub || code.slice(3, 7));
+        $('#partMm').text(res.mm || code.slice(7, 9));
+        $('#codePreviewFull').text(code);
+        $box.toggleClass('is-change', !!res.code_changed);
+        $('#codePreviewMsg').text(res.message || '');
+    }
+
+    function refreshCodePreview() {
+        var sid = $('#service').val();
+        var subid = $('#subservice').val();
+        var mid = $('#microservice').val() || '';
+        if (!sid || !subid) {
+            $('#codePreviewBox').removeClass('is-change');
+            $('#codePreviewMsg').text('Select Primary and Sub to preview the code.');
+            return;
+        }
+        $.get('{% url "preview_move_code_proj" %}', {
+            final_code: currentFinalCode,
+            service_id: sid,
+            subservice_id: subid,
+            microservice_id: mid
+        }).done(applyCodePreview).fail(function() {
+            $('#codePreviewMsg').text('Failed to preview code.');
+        });
+    }
+    function schedulePreview() {
+        clearTimeout(previewTimer);
+        previewTimer = setTimeout(refreshCodePreview, 250);
+    }
+
+    function loadSubservices(serviceId, selectedSub, thenMicro) {
+        if (!serviceId) {
+            $('#subservice').html('<option value="">Select Primary first…</option>');
+            $('#microservice').html('<option value="">No Micro Service</option>');
+            schedulePreview();
+            return;
+        }
+        $.get('{% url "get_subservices" %}', { service_id: serviceId }).done(function(data) {
+            var $sel = $('#subservice').html('<option value="">Select…</option>');
+            (data.subservices || []).forEach(function(sub) {
+                var $o = $('<option>').val(sub.subservice_id).attr('data-name', sub.subservice_name)
+                    .text(sub.subservice_name + ' (' + sub.subservice_id + ')');
+                if (selectedSub && String(sub.subservice_id) === String(selectedSub)) $o.prop('selected', true);
+                $sel.append($o);
+            });
+            if (selectedSub) loadMicroservices(selectedSub, thenMicro);
+            else {
+                $('#microservice').html('<option value="">No Micro Service</option>');
+                schedulePreview();
+            }
+            if (!isManualTyping) updateServiceName();
+        }).fail(function() {
+            showMessage('Failed to load Sub Services.', 'error');
+        });
+    }
+
+    function loadMicroservices(subserviceId, selectedMicro) {
+        if (!subserviceId) {
+            $('#microservice').html('<option value="">No Micro Service</option>');
+            schedulePreview();
+            return;
+        }
+        $.get('{% url "get_microservices" %}', { subservice_id: subserviceId }).done(function(data) {
+            var $sel = $('#microservice').html('<option value="">No Micro Service</option>');
+            (data.microservices || []).forEach(function(micro) {
+                var label = (micro.microservice_name || '(unnamed)') + ' (' + micro.microservice_id + ')';
+                var $o = $('<option>').val(micro.microservice_id)
+                    .attr('data-name', micro.microservice_name || '')
+                    .text(label);
+                if (selectedMicro && String(micro.microservice_id) === String(selectedMicro)) $o.prop('selected', true);
+                $sel.append($o);
+            });
+            schedulePreview();
+            if (!isManualTyping) updateServiceName();
+        }).fail(function() {
+            showMessage('Failed to load Micro Services.', 'error');
+        });
+    }
+
+    $('#service').on('change', function() {
+        loadSubservices($(this).val(), null, null);
+        if (!isManualTyping) updateServiceName();
+    });
+    $('#subservice').on('change', function() {
+        loadMicroservices($(this).val(), null);
+        if (!isManualTyping) updateServiceName();
+    });
+    $('#microservice').on('change', function() {
+        schedulePreview();
+        if (!isManualTyping) updateServiceName();
+    });
+
+    // Rename Primary
+    $('#editServiceBtn').on('click', function(e) {
+        e.preventDefault();
+        var $opt = $('#service option:selected');
+        if (!$opt.val()) return showMessage('Select a Primary Service first.', 'warning');
+            hideAllForms();
+        $('#newServiceName').val(optionName($opt));
+        $('#serviceEditForm').show();
+    });
+    $('#cancelServiceBtn').on('click', function() { $('#serviceEditForm').hide(); });
+    $('#saveServiceBtn').on('click', function() {
+        var name = $('#newServiceName').val().trim();
+        var id = $('#service').val();
+        if (!name) return showMessage('Enter a Primary name.', 'error');
+        var $btn = $(this).prop('disabled', true);
+        $.post('{% url "edit_service_ajax" %}', {
+            service_id: id, service_name: name,
+            csrfmiddlewaretoken: $('[name=csrfmiddlewaretoken]').val()
+        }).done(function(data) {
+            if (data.success) {
+                $('#service option:selected').text(name + ' (' + id + ')').data('name', name);
+                $('#serviceEditForm').hide();
+                showMessage(data.message || 'Saved.', 'success');
+                if (!isManualTyping) updateServiceName();
+            } else showMessage(data.message || 'Error', 'error');
+        }).fail(function() { showMessage('Server error.', 'error'); })
+          .always(function() { $btn.prop('disabled', false); });
+    });
+
+    // Rename Sub
+    $('#editSubserviceBtn').on('click', function(e) {
+        e.preventDefault();
+        var $opt = $('#subservice option:selected');
+        if (!$opt.val()) return showMessage('Select a Sub Service first.', 'warning');
+            hideAllForms();
+        $('#newSubserviceName').val(optionName($opt));
+        $('#subserviceEditForm').show();
+    });
+    $('#cancelSubserviceBtn').on('click', function() { $('#subserviceEditForm').hide(); });
+    $('#saveSubserviceBtn').on('click', function() {
+        var name = $('#newSubserviceName').val().trim();
+        var id = $('#subservice').val();
+        if (!name) return showMessage('Enter a Sub Service name.', 'error');
+        var $btn = $(this).prop('disabled', true);
+        $.post('{% url "edit_subservice_ajax" %}', {
+            subservice_id: id, subservice_name: name, service_id: $('#service').val(),
+            csrfmiddlewaretoken: $('[name=csrfmiddlewaretoken]').val()
+        }).done(function(data) {
+            if (data.success) {
+                $('#subservice option:selected').text(name + ' (' + id + ')').data('name', name);
+                $('#subserviceEditForm').hide();
+                showMessage(data.message || 'Saved.', 'success');
+                if (!isManualTyping) updateServiceName();
+            } else showMessage(data.message || 'Error', 'error');
+        }).fail(function() { showMessage('Server error.', 'error'); })
+          .always(function() { $btn.prop('disabled', false); });
+    });
+
+    // Rename Micro
+    $('#editMicroserviceBtn').on('click', function(e) {
+        e.preventDefault();
+        var $opt = $('#microservice option:selected');
+        if (!$opt.val()) return showMessage('Select a Micro Service first.', 'warning');
+            hideAllForms();
+        $('#newMicroserviceName').val(optionName($opt));
+        $('#microserviceEditForm').show();
+    });
+    $('#cancelMicroserviceBtn').on('click', function() { $('#microserviceEditForm').hide(); });
+    $('#saveMicroserviceBtn').on('click', function() {
+        var name = $('#newMicroserviceName').val().trim();
+        var id = $('#microservice').val();
+        if (!name) return showMessage('Enter a Micro Service name.', 'error');
+        var $btn = $(this).prop('disabled', true);
+        $.post('{% url "edit_microservice_ajax" %}', {
+            microservice_id: id, microservice_name: name, subservice_id: $('#subservice').val(),
+            csrfmiddlewaretoken: $('[name=csrfmiddlewaretoken]').val()
+        }).done(function(data) {
+            if (data.success) {
+                $('#microservice option:selected').text(name + ' (' + id + ')').data('name', name);
+                $('#microserviceEditForm').hide();
+                showMessage(data.message || 'Saved.', 'success');
+                if (!isManualTyping) updateServiceName();
+            } else showMessage(data.message || 'Error', 'error');
+        }).fail(function() { showMessage('Server error.', 'error'); })
+          .always(function() { $btn.prop('disabled', false); });
+    });
+
+    $('#mainEditForm').on('submit', function(e) {
+        if (!$confirm.is(':checked')) {
+        e.preventDefault();
+            showMessage('Please confirm that you understand the changes.', 'warning');
+            return false;
+        }
+        if (!$('#service').val() || !$('#subservice').val()) {
+            e.preventDefault();
+            showMessage('Primary Service and Sub Service are required.', 'error');
+            return false;
+        }
+        if (!$('#service_name_display').val().trim()) {
+            e.preventDefault();
+            showMessage('ServiceName is required.', 'error');
+            $('#service_name_display').focus();
+            return false;
+        }
+        $submitBtn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin me-1"></i>Saving…');
+        return true;
+    });
+
+    if (currentServiceId) {
+        loadSubservices(currentServiceId, currentSubserviceId, currentMicroserviceId || null);
+    }
+});
+</script>
+{% endblock %}

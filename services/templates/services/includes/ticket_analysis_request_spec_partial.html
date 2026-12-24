@@ -1,0 +1,140 @@
+{# Request specification — nested under Ticket identity (VMR / PMR) #}
+{% if subtab.request_spec_fields %}
+<div class="ta-request-spec ta-request-spec--embedded d-none" id="taRequestSpecBlock" aria-labelledby="taRequestSpecTitle">
+    <div class="ta-request-spec__intro" id="taRequestSpecTitle">
+        <span class="ta-request-spec__intro-icon" aria-hidden="true"><i class="fas fa-sliders-h"></i></span>
+        <div>
+            <h5 class="ta-request-spec__intro-title">Request specification</h5>
+            <p class="ta-request-spec__intro-hint">Shown for VMR / PMR tickets. Totals update as you type.</p>
+        </div>
+    </div>
+
+    <div class="ta-field-section__grid ta-request-spec__top-grid">
+        {% for fld in subtab.request_spec_fields %}
+            {% if fld.key == 'request_type' %}
+            <div class="ta-field ta-field--span-6" id="taRequestTypeWrap">
+                <label class="ta-field-label" for="{{ fld.form_name }}">{{ fld.label }}</label>
+                <select class="form-select ta-field-input ta-request-spec-input" id="{{ fld.form_name }}"
+                        name="{{ fld.form_name }}"
+                        data-storage-key="{{ fld.storage_key }}"
+                        data-request-spec-role="request_type"
+                        data-mandatory="0" data-allow-add="0">
+                    <option value=""></option>
+                </select>
+            </div>
+            {% elif fld.key == 'vm_count' %}
+            <div class="ta-field ta-field--span-3 d-none" id="taRequestSpecVmCountWrap" data-vmr-only="1">
+                <label class="ta-field-label" for="{{ fld.form_name }}">{{ fld.label }}</label>
+                <input type="number" class="form-control ta-field-input ta-request-spec-input"
+                       id="{{ fld.form_name }}" name="{{ fld.form_name }}"
+                       data-storage-key="{{ fld.storage_key }}"
+                       data-request-spec-role="vm_count"
+                       placeholder="0" min="0" step="1">
+            </div>
+            {% endif %}
+        {% endfor %}
+    </div>
+
+    <div class="ta-request-spec__details d-none" id="taRequestSpecDetails">
+        <div class="ta-request-spec__resources">
+            {% for fld in subtab.request_spec_fields %}
+                {% if fld.key == 'ram_count' %}
+            <div class="ta-request-spec__resource-card" data-resource="ram">
+                <div class="ta-request-spec__resource-head">
+                    <span class="ta-request-spec__resource-badge">RAM</span>
+                    <output class="ta-request-spec__resource-result" id="taRamRequestDisplay" data-unit="GB">—</output>
+                </div>
+                <div class="ta-request-spec__resource-fields">
+                    <div class="ta-request-spec__resource-field">
+                        <label class="ta-field-label" for="{{ fld.form_name }}">{{ fld.label }}</label>
+                        <input type="number" class="form-control ta-field-input ta-request-spec-input"
+                               id="{{ fld.form_name }}" name="{{ fld.form_name }}"
+                               data-storage-key="{{ fld.storage_key }}"
+                               data-request-spec-role="count" data-resource="ram"
+                               placeholder="0" min="0" step="1">
+                    </div>
+                {% elif fld.key == 'ram_capacity_gb' %}
+                    <div class="ta-request-spec__resource-field">
+                        <label class="ta-field-label" for="{{ fld.form_name }}">{{ fld.label }} <span class="text-muted fw-normal">(GB)</span></label>
+                        <input type="number" class="form-control ta-field-input ta-request-spec-input"
+                               id="{{ fld.form_name }}" name="{{ fld.form_name }}"
+                               data-storage-key="{{ fld.storage_key }}"
+                               data-request-spec-role="capacity" data-resource="ram"
+                               placeholder="0" min="0" step="1">
+                    </div>
+                </div>
+                <p class="ta-request-spec__resource-foot mb-0">RAM Request</p>
+                {% elif fld.key == 'ram_request_gb' %}
+                <input type="hidden" class="ta-request-spec-total-field"
+                       id="{{ fld.form_name }}" name="{{ fld.form_name }}"
+                       data-storage-key="{{ fld.storage_key }}">
+            </div>
+                {% elif fld.key == 'cpu_count' %}
+            <div class="ta-request-spec__resource-card" data-resource="cpu">
+                <div class="ta-request-spec__resource-head">
+                    <span class="ta-request-spec__resource-badge">CPU</span>
+                    <output class="ta-request-spec__resource-result" id="taCpuRequestDisplay" data-unit="Core">—</output>
+                </div>
+                <div class="ta-request-spec__resource-fields">
+                    <div class="ta-request-spec__resource-field">
+                        <label class="ta-field-label" for="{{ fld.form_name }}">{{ fld.label }}</label>
+                        <input type="number" class="form-control ta-field-input ta-request-spec-input"
+                               id="{{ fld.form_name }}" name="{{ fld.form_name }}"
+                               data-storage-key="{{ fld.storage_key }}"
+                               data-request-spec-role="count" data-resource="cpu"
+                               placeholder="0" min="0" step="1">
+                    </div>
+                {% elif fld.key == 'cpu_capacity_core' %}
+                    <div class="ta-request-spec__resource-field">
+                        <label class="ta-field-label" for="{{ fld.form_name }}">{{ fld.label }} <span class="text-muted fw-normal">(Core)</span></label>
+                        <input type="number" class="form-control ta-field-input ta-request-spec-input"
+                               id="{{ fld.form_name }}" name="{{ fld.form_name }}"
+                               data-storage-key="{{ fld.storage_key }}"
+                               data-request-spec-role="capacity" data-resource="cpu"
+                               placeholder="0" min="0" step="1">
+                    </div>
+                </div>
+                <p class="ta-request-spec__resource-foot mb-0">CPU Request</p>
+                {% elif fld.key == 'cpu_request_core' %}
+                <input type="hidden" class="ta-request-spec-total-field"
+                       id="{{ fld.form_name }}" name="{{ fld.form_name }}"
+                       data-storage-key="{{ fld.storage_key }}">
+            </div>
+                {% elif fld.key == 'hdd_count' %}
+            <div class="ta-request-spec__resource-card" data-resource="hdd">
+                <div class="ta-request-spec__resource-head">
+                    <span class="ta-request-spec__resource-badge">HDD</span>
+                    <output class="ta-request-spec__resource-result" id="taHddRequestDisplay" data-unit="TB">—</output>
+                </div>
+                <div class="ta-request-spec__resource-fields">
+                    <div class="ta-request-spec__resource-field">
+                        <label class="ta-field-label" for="{{ fld.form_name }}">{{ fld.label }}</label>
+                        <input type="number" class="form-control ta-field-input ta-request-spec-input"
+                               id="{{ fld.form_name }}" name="{{ fld.form_name }}"
+                               data-storage-key="{{ fld.storage_key }}"
+                               data-request-spec-role="count" data-resource="hdd"
+                               placeholder="0" min="0" step="1">
+                    </div>
+                {% elif fld.key == 'hdd_capacity_tb' %}
+                    <div class="ta-request-spec__resource-field">
+                        <label class="ta-field-label" for="{{ fld.form_name }}">{{ fld.label }} <span class="text-muted fw-normal">(TB)</span></label>
+                        <input type="number" class="form-control ta-field-input ta-request-spec-input"
+                               id="{{ fld.form_name }}" name="{{ fld.form_name }}"
+                               data-storage-key="{{ fld.storage_key }}"
+                               data-request-spec-role="capacity" data-resource="hdd"
+                               data-capacity-float="1"
+                               placeholder="0" min="0" step="any">
+                    </div>
+                </div>
+                <p class="ta-request-spec__resource-foot mb-0">Hard Request</p>
+                {% elif fld.key == 'hdd_request_tb' %}
+                <input type="hidden" class="ta-request-spec-total-field"
+                       id="{{ fld.form_name }}" name="{{ fld.form_name }}"
+                       data-storage-key="{{ fld.storage_key }}">
+            </div>
+                {% endif %}
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endif %}

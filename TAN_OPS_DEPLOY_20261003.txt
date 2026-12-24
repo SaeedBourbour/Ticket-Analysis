@@ -1,0 +1,83 @@
+# Ticket Analysis New — OPS deploy checklist (2026-10-03)
+# Server app root = folder containing manage.py (e.g. C:\NewProject\ServiceManager\ServiceManager)
+# Public URL prefix on ops = /app/services/  (adjust if your IIS mount differs)
+
+# =============================================================================
+# A) WHY "SFTP Data View / Join Wizard" is missing in Management menu
+# =============================================================================
+# The menu link is in services/templates/services/base.html (staff block).
+# If direct URL works but menu does not → base.html on server is OLD → copy base.html + restart + Ctrl+F5.
+#
+# Direct URL (ops):
+#   https://ics-reports.mci.ir/app/services/management/ticket-analysis-new-data-views/
+#
+# Also on SFTP page: button "SFTP Data View / Join Wizard" needs:
+#   services/templates/services/ticket_analysis_new_sftp_management.html
+
+# =============================================================================
+# B) COPY these files (from dev H:\WF_Project_Phaze01\WF_Final\ServiceManager\)
+# =============================================================================
+
+# --- Core SFTP (if not already deployed) ---
+services/models.py
+services/migrations/0092_tan_sftp_import.py
+services/migrations/0093_tan_sftp_password.py
+services/ticket_analysis_new_sftp.py
+services/ticket_analysis_new_import.py
+services/ticket_analysis_new_management.py
+services/ticket_analysis_new_sync.py
+services/ticket_analysis_new_source.py
+services/ticket_analysis_new_cache.py
+services/management/commands/sync_ticket_analysis_new_sftp.py
+services/templates/services/ticket_analysis_new_sftp_management.html
+
+# --- View / Join Wizard (required for wizard page + menu) ---
+services/migrations/0094_tan_data_view.py
+services/ticket_analysis_new_view_engine.py
+services/ticket_analysis_new_view_builder.py
+services/ticket_analysis_new_encoding.py
+services/templates/services/ticket_analysis_new_view_builder.html
+services/urls.py
+services/permissions.py
+services/context_processors.py
+services/views.py
+services/templates/services/base.html
+
+# --- UTF-8 / Persian in CSV preview (overwrites import + sftp if listed above) ---
+# ticket_analysis_new_encoding.py, ticket_analysis_new_import.py, ticket_analysis_new_sftp.py
+# ticket_analysis_new_view_engine.py, ticket_analysis_new_view_builder.py
+
+# --- Settings / deps reference ---
+ServiceManager/settings.py
+requirements.txt
+
+# --- NOT application code (copy separately to Offline-Wheels) ---
+# offline_packages\publish_paramiko_offline_wheels_FULL.zip
+#   → extract to ...\Offline-Wheels\publish_paramiko_offline_wheels\
+#   → must contain tan_sftp_wheels_py310 (or py311/py313) with .whl files
+#   → Verify-Wheels.ps1 then pip install (see README in that folder)
+
+# =============================================================================
+# C) COMMANDS on ops (venv WF = same python as serve.py)
+# =============================================================================
+# cd C:\NewProject\ServiceManager\ServiceManager
+# C:\NewProject\WF\Scripts\python.exe manage.py migrate services 0093 --noinput
+# C:\NewProject\WF\Scripts\python.exe manage.py migrate services 0094 --noinput
+# C:\NewProject\WF\Scripts\python.exe manage.py showmigrations services | findstr 009
+#   Expect [X] 0092, 0093, 0094
+#
+# Paramiko (offline, after FULL zip extract):
+# cd C:\NewProject\ServiceManager\ServiceManager\Offline-Wheels\publish_paramiko_offline_wheels
+# powershell -ExecutionPolicy Bypass -File .\Verify-Wheels.ps1
+# powershell -ExecutionPolicy Bypass -File .\Install-Paramiko-Offline.ps1 -PythonPath "C:\NewProject\WF\Scripts\python.exe"
+#
+# Restart serve.py / IIS app pool → browser Ctrl+F5
+
+# =============================================================================
+# D) VERIFY after deploy
+# =============================================================================
+# [ ] Management → Ticket Analysis New SFTP (existing)
+# [ ] Management → TAN — SFTP View / Join Wizard  OR  button on SFTP page
+# [ ] https://ics-reports.mci.ir/app/services/management/ticket-analysis-new-data-views/  → 200 not 404
+# [ ] SFTP Test connection + table previews (no Paramiko error)
+# [ ] View Page Source on any page: search "tan_view_builder_home" or "View / Join Wizard"

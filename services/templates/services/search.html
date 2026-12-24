@@ -1,0 +1,1359 @@
+{% extends 'services/base.html' %}
+{% load static %}
+{% load dict_filters %}
+{% load shamsi_date %}
+
+{% block title %}جستجو در داده‌ها{% endblock %}
+
+{% block extra_css %}
+<style>
+/* Fluent Design - مشابه داشبورد */
+.search-container {
+    background: #ffffff;
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-bottom: 2rem;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    border: 1px solid #e1e5e9;
+}
+
+.search-box {
+    margin-bottom: 1.25rem;
+}
+
+.search-box .input-group {
+    border-radius: 6px;
+    overflow: hidden;
+    border: 1px solid #e1e5e9;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.search-box .input-group:focus-within {
+    border-color: #0078d4;
+    box-shadow: 0 0 0 1px #0078d4;
+}
+
+.search-box .input-group-text {
+    background: #faf9f8;
+    border: none;
+    color: #605e5c;
+    padding: 0.75rem 1rem;
+}
+
+.search-box .form-control {
+    border: none;
+    padding: 0.75rem 1rem;
+    font-size: 0.9375rem;
+    background: #ffffff;
+    color: #323130;
+}
+
+.search-box .form-control:focus {
+    box-shadow: none;
+    background: #ffffff;
+}
+
+/* کارت‌های آمار */
+.stats-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 1rem;
+    margin-bottom: 2rem;
+}
+
+.stat-card {
+    background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+    border-radius: 12px;
+    padding: 1.5rem;
+    color: white;
+    box-shadow: 0 4px 12px rgba(99, 102, 241, 0.25);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+    overflow: hidden;
+}
+
+.stat-card::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    right: -50%;
+    width: 200%;
+    height: 200%;
+    background: radial-gradient(circle, rgba(255,255,255,0.15) 0%, transparent 70%);
+    animation: pulse 3s ease-in-out infinite;
+}
+
+.stat-card:nth-child(2) {
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.25);
+}
+
+.stat-card:nth-child(3) {
+    background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
+    box-shadow: 0 4px 12px rgba(139, 92, 246, 0.25);
+}
+
+.stat-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 4px 16px rgba(0, 120, 212, 0.3);
+}
+
+.stat-card h3 {
+    font-size: 2.5rem;
+    font-weight: 700;
+    margin: 0;
+    margin-bottom: 0.5rem;
+}
+
+.stat-card p {
+    margin: 0;
+    font-size: 0.9375rem;
+    opacity: 0.9;
+}
+
+.stat-card .stat-title {
+    font-size: 1.125rem;
+    font-weight: 600;
+    margin-top: 0.5rem;
+    opacity: 1;
+}
+
+.stat-card i {
+    position: absolute;
+    top: 1rem;
+    left: 1rem;
+    font-size: 2rem;
+    opacity: 0.3;
+}
+
+@keyframes pulse {
+    0%, 100% { transform: scale(1); opacity: 0.5; }
+    50% { transform: scale(1.1); opacity: 0.8; }
+}
+
+/* نتایج جستجو - نمایش آبشاری */
+.results-container {
+    margin-top: 2rem;
+}
+
+.service-result-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    margin-bottom: 1.5rem;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    animation: slideInUp 0.5s ease-out;
+    animation-fill-mode: both;
+}
+
+.service-result-card:nth-child(1) { animation-delay: 0.1s; }
+.service-result-card:nth-child(2) { animation-delay: 0.2s; }
+.service-result-card:nth-child(3) { animation-delay: 0.3s; }
+.service-result-card:nth-child(4) { animation-delay: 0.4s; }
+.service-result-card:nth-child(n+5) { animation-delay: 0.5s; }
+
+@keyframes slideInUp {
+    from {
+        opacity: 0;
+        transform: translateY(30px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.service-result-card:hover {
+    box-shadow: 0 8px 24px rgba(59, 130, 246, 0.15);
+    transform: translateY(-3px);
+    border-color: #c7d2fe;
+}
+
+.service-header {
+    background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+    color: white;
+    padding: 1.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.3s ease;
+    box-shadow: 0 2px 8px rgba(59, 130, 246, 0.2);
+}
+
+.service-header:hover {
+    background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+    transform: translateY(-1px);
+}
+
+.service-code {
+    font-family: 'Courier New', monospace;
+    font-size: 1.25rem;
+    font-weight: 700;
+    background: rgba(255, 255, 255, 0.2);
+    padding: 0.5rem 1rem;
+    border-radius: 6px;
+    margin-left: 0.5rem;
+}
+
+.service-path-text {
+    font-size: 0.9375rem;
+    opacity: 0.95;
+}
+
+.service-toggle {
+    font-size: 1.25rem;
+    transition: transform 0.3s ease;
+}
+
+.service-toggle.expanded {
+    transform: rotate(180deg);
+}
+
+.service-body {
+    padding: 0;
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.4s ease-out, padding 0.4s ease-out;
+}
+
+.service-body.show {
+    max-height: 5000px;
+    padding: 1.5rem;
+}
+
+.service-body-content {
+    opacity: 0;
+    transition: opacity 0.3s ease 0.1s;
+}
+
+.service-body.show .service-body-content {
+    opacity: 1;
+}
+
+/* بخش‌های اطلاعات */
+.info-section {
+    margin-bottom: 1rem;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #ffffff;
+    transition: all 0.3s ease;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.info-section:hover {
+    box-shadow: 0 4px 12px rgba(99, 102, 241, 0.15);
+    border-color: #c7d2fe;
+}
+
+.info-section:last-child {
+    margin-bottom: 0;
+}
+
+.section-header {
+    background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+    color: white;
+    padding: 1rem 1.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.3s ease;
+    border-bottom: 2px solid #4f46e5;
+    box-shadow: 0 2px 4px rgba(99, 102, 241, 0.15);
+}
+
+.section-header:hover {
+    background: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%);
+    box-shadow: 0 4px 8px rgba(99, 102, 241, 0.25);
+    transform: translateY(-1px);
+}
+
+.section-title {
+    font-size: 1.125rem;
+    font-weight: 600;
+    color: white;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0;
+}
+
+.section-title i {
+    color: rgba(255, 255, 255, 0.95);
+    font-size: 1.25rem;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.1));
+}
+
+.section-toggle {
+    font-size: 1rem;
+    color: white;
+    transition: transform 0.3s ease;
+}
+
+.section-toggle.expanded {
+    transform: rotate(180deg);
+}
+
+.section-content {
+    padding: 0;
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1), padding 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.section-content.show {
+    max-height: 10000px;
+    padding: 1.25rem;
+}
+
+/* جداول اطلاعات */
+.info-table {
+    margin-bottom: 0;
+    font-size: 0.9375rem;
+}
+
+.info-table th {
+    background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+    font-weight: 600;
+    color: white;
+    border: 1px solid #4f46e5;
+    padding: 0.75rem;
+    vertical-align: middle;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+}
+
+.info-table td {
+    border: 1px solid #e2e8f0;
+    padding: 0.75rem;
+    vertical-align: middle;
+    color: #1e293b;
+    background-color: #ffffff;
+}
+
+.info-table tbody tr:hover {
+    background-color: #f1f5f9;
+    transition: background-color 0.2s ease;
+}
+
+.info-table tbody tr:last-child td {
+    border-bottom: 1px solid #dee2e6;
+}
+
+/* دکمه‌های ویرایش */
+.edit-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    padding-top: 1rem;
+}
+
+.edit-buttons .btn {
+    transition: all 0.2s ease;
+}
+
+.edit-buttons .btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+/* Badge ها */
+.badge {
+    padding: 0.375rem 0.75rem;
+    border-radius: 4px;
+    font-size: 0.8125rem;
+    font-weight: 500;
+}
+
+.badge-success {
+    background: #107c10;
+    color: white;
+}
+
+.badge-warning {
+    background: #ffaa44;
+    color: #323130;
+}
+
+.badge-info {
+    background: #0078d4;
+    color: white;
+}
+
+/* پیام خالی */
+.empty-state {
+    text-align: center;
+    padding: 4rem 2rem;
+    color: #605e5c;
+}
+
+.empty-state i {
+    font-size: 4rem;
+    margin-bottom: 1rem;
+    opacity: 0.3;
+}
+
+.empty-state h4 {
+    color: #323130;
+    margin-bottom: 0.5rem;
+}
+
+/* Responsive */
+@media (max-width: 1200px) {
+    #searchResultsTable {
+        font-size: 0.875rem;
+    }
+    
+    #searchResultsTable thead th,
+    #searchResultsTable tbody td {
+        padding: 0.75rem 0.5rem;
+    }
+    
+    .btn-group-sm .btn {
+        padding: 0.2rem 0.4rem;
+        font-size: 0.8125rem;
+    }
+}
+
+@media (max-width: 768px) {
+    .stats-container {
+        grid-template-columns: 1fr;
+    }
+    
+    .table-responsive {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+    
+    #searchResultsTable {
+        min-width: 1000px;
+    }
+    
+    .btn-group {
+        flex-direction: column;
+        width: 100%;
+    }
+    
+    .btn-group-sm .btn {
+        width: 100%;
+        margin-bottom: 0.25rem;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- باکس جستجو -->
+    <div class="search-container">
+        <h3 class="mb-4">
+            <i class="fas fa-search"></i>
+            جستجو در تمام داده‌های سیستم
+        </h3>
+        <form method="get" action="{% url 'search' %}" id="searchForm">
+            <div class="search-box">
+                <div class="input-group input-group-lg">
+                    <span class="input-group-text">
+                        <i class="fas fa-search"></i>
+                    </span>
+                    <input 
+                        type="text" 
+                        class="form-control" 
+                        name="q" 
+                        id="searchInput"
+                        placeholder="جستجو در تمام فیلدها (Primary Service Code، نام، IDها و ...)..." 
+                        value="{{ query }}"
+                        autofocus
+                    >
+                    <button class="btn btn-primary" type="submit">
+                        <i class="fas fa-search me-1"></i>جستجو
+                    </button>
+                    {% if query %}
+                    <a href="{% url 'search' %}" class="btn btn-outline-secondary">
+                        <i class="fas fa-times me-1"></i>پاک کردن
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </form>
+        
+        <!-- کارت‌های آمار -->
+        {% if query %}
+        <div class="stats-container">
+            <div class="stat-card">
+                <i class="fas fa-server"></i>
+                <h3>{{ rack_count|default:0 }}</h3>
+                <p class="stat-title">تعداد رک‌های در اختیار این سرویس</p>
+            </div>
+            <div class="stat-card">
+                <i class="fas fa-desktop"></i>
+                <h3>{{ physical_server_count|default:0 }}</h3>
+                <p class="stat-title">تعداد ماشین فیزیکی‌های این سرویس</p>
+            </div>
+            <div class="stat-card">
+                <i class="fas fa-cloud"></i>
+                <h3>{{ virtual_server_count|default:0 }}</h3>
+                <p class="stat-title">تعداد ماشین مجازی‌های این سرویس</p>
+            </div>
+        </div>
+        {% else %}
+        <div class="stats-container">
+            <div class="stat-card">
+                <i class="fas fa-server"></i>
+                <h3>-</h3>
+                <p class="stat-title">تعداد رک‌های در اختیار این سرویس</p>
+            </div>
+            <div class="stat-card">
+                <i class="fas fa-desktop"></i>
+                <h3>-</h3>
+                <p class="stat-title">تعداد ماشین فیزیکی‌های این سرویس</p>
+            </div>
+            <div class="stat-card">
+                <i class="fas fa-cloud"></i>
+                <h3>-</h3>
+                <p class="stat-title">تعداد ماشین مجازی‌های این سرویس</p>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- نتایج جستجو -->
+    {% if query %}
+        {% if total_count > 0 %}
+            <div class="alert alert-info mb-3">
+                <i class="fas fa-info-circle me-2"></i>
+                <strong>{{ total_count }}</strong> سرویس یافت شد برای "<strong>{{ query }}</strong>"
+            </div>
+            
+            <!-- Pagination (اگر page_obj وجود دارد) -->
+            {% if page_obj %}
+                {% if page_obj.has_other_pages %}
+                <div class="d-flex justify-content-center mb-3">
+                    <nav aria-label="صفحه‌بندی نتایج">
+                        <ul class="pagination">
+                            {% if page_obj.has_previous %}
+                            <li class="page-item">
+                                <a class="page-link" href="?q={{ query }}&page={{ page_obj.previous_page_number }}">قبلی</a>
+                            </li>
+                            {% else %}
+                            <li class="page-item disabled">
+                                <span class="page-link">قبلی</span>
+                            </li>
+                            {% endif %}
+                            
+                            {% for num in page_obj.paginator.page_range %}
+                                {% if page_obj.number == num %}
+                                <li class="page-item active">
+                                    <span class="page-link">{{ num }}</span>
+                                </li>
+                                {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                                <li class="page-item">
+                                    <a class="page-link" href="?q={{ query }}&page={{ num }}">{{ num }}</a>
+                                </li>
+                                {% endif %}
+                            {% endfor %}
+                            
+                            {% if page_obj.has_next %}
+                            <li class="page-item">
+                                <a class="page-link" href="?q={{ query }}&page={{ page_obj.next_page_number }}">بعدی</a>
+                            </li>
+                            {% else %}
+                            <li class="page-item disabled">
+                                <span class="page-link">بعدی</span>
+                            </li>
+                            {% endif %}
+                        </ul>
+                    </nav>
+                </div>
+                {% endif %}
+            {% endif %}
+            
+            <div class="results-container">
+                {% for result in results %}
+                <div class="service-result-card" data-service-code="{{ result.final_code }}">
+                    <!-- هدر سرویس - قابل کلیک -->
+                    <div class="service-header" onclick="toggleService('{{ result.final_code }}')">
+                        <div class="d-flex align-items-center">
+                            <i class="fas fa-cube me-2"></i>
+                            {% if result|get_service_name %}
+                            <span class="service-code">{{ result|get_service_name }}</span>
+                            <span class="badge bg-light text-dark ms-2" style="font-size: 0.875rem;">{{ result.final_code }}</span>
+                            {% else %}
+                            <span class="service-code">{{ result.final_code }}</span>
+                            {% endif %}
+                            <span class="ms-3 service-path-text">
+                                {{ result.service.service_name }} → {{ result.subservice.subservice_name }}
+                            </span>
+                        </div>
+                        <i class="fas fa-chevron-down service-toggle" id="toggle-{{ result.final_code }}"></i>
+                    </div>
+                    
+                    <!-- بدنه سرویس - اطلاعات در جداول -->
+                    <div class="service-body" id="body-{{ result.final_code }}">
+                        <div class="service-body-content">
+                            <!-- بخش اطلاعات پروژه - قابل کلیک -->
+                            <div class="info-section">
+                                <div class="section-header" onclick="toggleSection('{{ result.final_code }}', 'project')">
+                                    <div class="section-title">
+                                        <i class="fas fa-info-circle me-2"></i>
+                                        اطلاعات پروژه
+                                    </div>
+                                    <i class="fas fa-chevron-down section-toggle" id="toggle-{{ result.final_code }}-project"></i>
+                                </div>
+                                <div class="section-content" id="content-{{ result.final_code }}-project">
+                                    <div class="table-responsive">
+                                        <table class="table table-bordered table-sm info-table">
+                                            <tbody>
+                                                <tr>
+                                                    <th style="width: 200px;">Primary Service Code</th>
+                                                    <td><strong class="text-primary">{{ result.final_code }}</strong></td>
+                                                </tr>
+                                                {% if result|get_service_name %}
+                                                <tr>
+                                                    <th>ServiceName</th>
+                                                    <td><span class="badge bg-info fs-6">{{ result|get_service_name }}</span></td>
+                                                </tr>
+                                                {% endif %}
+                                                <tr>
+                                                    <th>Primary Service</th>
+                                                    <td>{{ result.service.service_name }}</td>
+                                                </tr>
+                                                <tr>
+                                                    <th>Sub Service</th>
+                                                    <td>{{ result.subservice.subservice_name }}</td>
+                                                </tr>
+                                                <tr>
+                                                    <th>Micro Service</th>
+                                                    <td>{% if result.microservice %}{{ result.microservice.microservice_name }}{% else %}پیش‌فرض{% endif %}</td>
+                                                </tr>
+                                                <tr>
+                                                    <th>SDM ServiceName</th>
+                                                    <td>{% if result|get_sdm_service_name %}<span class="badge bg-secondary">{{ result|get_sdm_service_name }}</span>{% else %}-{% endif %}</td>
+                                                </tr>
+                                                <tr>
+                                                    <th>Resource ServiceName</th>
+                                                    <td>{% if result|get_irm_service_name %}<span class="badge bg-secondary">{{ result|get_irm_service_name }}</span>{% else %}-{% endif %}</td>
+                                                </tr>
+                                                <tr>
+                                                    <th>Physical Machine ID</th>
+                                                    <td>{{ result.irm_phm_id|default:"-" }}</td>
+                                                </tr>
+                                                <tr>
+                                                    <th>Virtual Machine ID</th>
+                                                    <td>{{ result.irm_vm_id|default:"-" }}</td>
+                                                </tr>
+                                                <tr>
+                                                    <th>RackUnit_ID</th>
+                                                    <td>{{ result.rackunit_id|default:"-" }}</td>
+                                                </tr>
+                                                <tr>
+                                                    <th>VDI_ID</th>
+                                                    <td>{{ result.vdi_id|default:"-" }}</td>
+                                                </tr>
+                                                <tr>
+                                                    <th>NR_ID</th>
+                                                    <td>{{ result.nr_id|default:"-" }}</td>
+                                                </tr>
+                                                <tr>
+                                                    <th>Network_ID</th>
+                                                    <td>{{ result.network_id|default:"-" }}</td>
+                                                </tr>
+                                                <tr>
+                                                    <th>DCIM</th>
+                                                    <td>{{ result.dcim|default:"-" }}</td>
+                                                </tr>
+                                                <tr>
+                                                    <th>PRJ_SDM_Key</th>
+                                                    <td>{{ result.prj_sdm_key|default:"-" }}</td>
+                                                </tr>
+                                                <tr>
+                                                    <th>تاریخ ایجاد</th>
+                                                    <td>{{ result.created_at|shamsi_date:"%Y/%m/%d %H:%M" }}</td>
+                                                </tr>
+                                                <tr>
+                                                    <th>ایجاد شده توسط</th>
+                                                    <td>{{ result.created_by|get_display_name }}</td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    <div class="edit-buttons mt-3">
+                                        <a href="{% url 'edit_project' result.final_code %}" class="btn btn-sm btn-outline-primary">
+                                            <i class="fas fa-edit me-1"></i>ویرایش کامل
+                                        </a>
+                                        {% if not is_normal_user %}
+                                        <a href="{% url 'edit_basic_info' result.final_code %}" class="btn btn-sm btn-outline-warning">
+                                            <i class="fas fa-code me-1"></i>Primary Service Code
+                                        </a>
+                                        {% endif %}
+                                        <a href="{% url 'edit_catalog' result.final_code %}" class="btn btn-sm btn-outline-info">
+                                            <i class="fas fa-edit me-1"></i>ویرایش اطلاعات سرویس
+                                        </a>
+                                        <a href="{% url 'dashboard_detail' result.final_code %}" class="btn btn-sm btn-outline-success">
+                                            <i class="fas fa-project-diagram me-1"></i>گراف سامانه ها
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- بخش اطلاعات سرویس - قابل کلیک -->
+                            {% if result.has_catalog %}
+                            <div class="info-section">
+                                <div class="section-header" onclick="toggleSection('{{ result.final_code }}', 'catalog')">
+                                    <div class="section-title">
+                                        <i class="fas fa-list me-2"></i>
+                                        اطلاعات سرویس
+                                        <span class="badge bg-success ms-2">موجود</span>
+                                    </div>
+                                    <i class="fas fa-chevron-down section-toggle" id="toggle-{{ result.final_code }}-catalog"></i>
+                                </div>
+                                <div class="section-content" id="content-{{ result.final_code }}-catalog">
+                                    <div class="table-responsive">
+                                        <table class="table table-bordered table-sm info-table">
+                                            <tbody>
+                                                <tr>
+                                                    <th style="width: 200px;">Service Mode</th>
+                                                    <td>{% if result.catalog.service_mode %}{{ result.catalog.service_mode.mode_name }}{% else %}-{% endif %}</td>
+                                                </tr>
+                                                <tr>
+                                                    <th>Service Type</th>
+                                                    <td>{% if result.catalog.service_type %}{{ result.catalog.service_type.type_name }}{% else %}-{% endif %}</td>
+                                                </tr>
+                                                <tr>
+                                                    <th>Service Priority</th>
+                                                    <td>{% if result.catalog.service_priority %}{{ result.catalog.service_priority.priority_name }}{% else %}-{% endif %}</td>
+                                                </tr>
+                                                <tr>
+                                                    <th>Service Availability</th>
+                                                    <td>{% if result.catalog.service_availability %}{{ result.catalog.service_availability }}{% else %}-{% endif %}</td>
+                                                </tr>
+                                                <tr>
+                                                    <th>Service Zone</th>
+                                                    <td>{% if result.catalog.service_zone %}{{ result.catalog.service_zone.zone_name }}{% else %}-{% endif %}</td>
+                                                </tr>
+                                                <tr>
+                                                    <th>Service Status</th>
+                                                    <td>{% if result.catalog.service_status %}{{ result.catalog.service_status.status_name }}{% else %}-{% endif %}</td>
+                                                </tr>
+                                                <tr>
+                                                    <th>Service Infra Model</th>
+                                                    <td>{% if result.catalog.service_infra_model %}{{ result.catalog.service_infra_model }}{% else %}-{% endif %}</td>
+                                                </tr>
+                                                <tr>
+                                                    <th>Service Support Level</th>
+                                                    <td>{% if result.catalog.service_support_level %}{{ result.catalog.service_support_level }}{% else %}-{% endif %}</td>
+                                                </tr>
+                                                <tr>
+                                                    <th>NGN Service Level</th>
+                                                    <td>{% if result.catalog.mgn_service_level %}{{ result.catalog.mgn_service_level }}{% else %}-{% endif %}</td>
+                                                </tr>
+                                                <tr>
+                                                    <th>Service Target</th>
+                                                    <td>{% if result.catalog.service_target %}{{ result.catalog.service_target }}{% else %}-{% endif %}</td>
+                                                </tr>
+                                                <tr>
+                                                    <th>Throughput Size</th>
+                                                    <td>
+                                                        {% if result.catalog.throughput_display %}
+                                                            {{ result.catalog.throughput_display }}
+                                                        {% else %}-{% endif %}
+                                                    </td>
+                                                </tr>
+                                                <tr>
+                                                    <th>Service Description</th>
+                                                    <td>{{ result.catalog.service_description|default:"-" }}</td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    <div class="edit-buttons mt-3">
+                                        <button type="button" class="btn btn-sm btn-outline-success" onclick="openCatalogModal('{{ result.final_code }}')">
+                                            <i class="fas fa-edit me-1"></i>ویرایش اطلاعات سرویس
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            {% else %}
+                            <div class="info-section">
+                                <div class="section-header" onclick="toggleSection('{{ result.final_code }}', 'catalog')">
+                                    <div class="section-title">
+                                        <i class="fas fa-list me-2"></i>
+                                        اطلاعات سرویس
+                                        <span class="badge bg-warning text-dark ms-2">تعریف نشده</span>
+                                    </div>
+                                    <i class="fas fa-chevron-down section-toggle" id="toggle-{{ result.final_code }}-catalog"></i>
+                                </div>
+                                <div class="section-content" id="content-{{ result.final_code }}-catalog">
+                                    <div class="edit-buttons mt-3">
+                                        <button type="button" class="btn btn-sm btn-outline-warning" onclick="openCatalogModal('{{ result.final_code }}')">
+                                            <i class="fas fa-plus me-1"></i>ایجاد اطلاعات سرویس
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endif %}
+                            
+                            <!-- بخش مستندات - قابل کلیک -->
+                            {% if result.has_catalog and result.catalog.service_documents %}
+                            <div class="info-section">
+                                <div class="section-header" onclick="toggleSection('{{ result.final_code }}', 'documents')">
+                                    <div class="section-title">
+                                        <i class="fas fa-file-alt me-2"></i>
+                                        مستندات
+                                        <span class="badge bg-success ms-2">موجود</span>
+                                    </div>
+                                    <i class="fas fa-chevron-down section-toggle" id="toggle-{{ result.final_code }}-documents"></i>
+                                </div>
+                                <div class="section-content" id="content-{{ result.final_code }}-documents">
+                                    <div class="table-responsive">
+                                        <table class="table table-bordered table-sm info-table">
+                                            <thead>
+                                                <tr>
+                                                    <th>عنوان مستند</th>
+                                                    <th>نوع</th>
+                                                    <th>عملیات</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {% for title, url in result.catalog.service_documents.items %}
+                                                <tr>
+                                                    <td>
+                                                        <div class="d-flex align-items-center">
+                                                            {% if "/media/" in url or url|slice:":1" == "/" or "catalog_documents" in url %}
+                                                                <i class="fas fa-file-pdf text-danger me-2"></i>
+                                                            {% else %}
+                                                                <i class="fas fa-link text-primary me-2"></i>
+                                                            {% endif %}
+                                                            <span>{{ title }}</span>
+                                                        </div>
+                                                    </td>
+                                                    <td>
+                                                        {% if "/media/" in url or url|slice:":1" == "/" or "catalog_documents" in url %}
+                                                            <span class="badge bg-danger">PDF</span>
+                                                        {% else %}
+                                                            <span class="badge bg-info">لینک</span>
+                                                        {% endif %}
+                                                    </td>
+                                                    <td>
+                                                        {% if "/media/" in url or url|slice:":1" == "/" or "catalog_documents" in url %}
+                                                            <a href="{% url 'download_document' result.final_code title %}" class="btn btn-sm btn-outline-primary" target="_blank">
+                                                                <i class="fas fa-download me-1"></i>دانلود
+                                                            </a>
+                                                        {% else %}
+                                                            <a href="{{ url }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-info">
+                                                                <i class="fas fa-external-link-alt me-1"></i>مشاهده
+                                                            </a>
+                                                        {% endif %}
+                                                    </td>
+                                                </tr>
+                                                {% endfor %}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    <div class="edit-buttons mt-3">
+                                        <button type="button" class="btn btn-sm btn-outline-success" onclick="openDocumentsModal('{{ result.final_code }}')">
+                                            <i class="fas fa-edit me-1"></i>ویرایش مستندات
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            {% else %}
+                            <div class="info-section">
+                                <div class="section-header" onclick="toggleSection('{{ result.final_code }}', 'documents')">
+                                    <div class="section-title">
+                                        <i class="fas fa-file-alt me-2"></i>
+                                        مستندات
+                                        <span class="badge bg-warning text-dark ms-2">تعریف نشده</span>
+                                    </div>
+                                    <i class="fas fa-chevron-down section-toggle" id="toggle-{{ result.final_code }}-documents"></i>
+                                </div>
+                                <div class="section-content" id="content-{{ result.final_code }}-documents">
+                                    <div class="edit-buttons mt-3">
+                                        <button type="button" class="btn btn-sm btn-outline-warning" onclick="openDocumentsModal('{{ result.final_code }}')">
+                                            <i class="fas fa-plus me-1"></i>افزودن مستندات
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endif %}
+                            
+                            <!-- بخش Vendor - قابل کلیک -->
+                            {% if result.vendor %}
+                            <div class="info-section">
+                                <div class="section-header" onclick="toggleSection('{{ result.final_code }}', 'vendor')">
+                                    <div class="section-title">
+                                        <i class="fas fa-building me-2"></i>
+                                        Service Vendor
+                                        <span class="badge bg-success ms-2">موجود</span>
+                                    </div>
+                                    <i class="fas fa-chevron-down section-toggle" id="toggle-{{ result.final_code }}-vendor"></i>
+                                </div>
+                                <div class="section-content" id="content-{{ result.final_code }}-vendor">
+                                    <div class="table-responsive">
+                                        <table class="table table-bordered table-sm info-table">
+                                            <tbody>
+                                                {% if result.vendor.company_name %}
+                                                <tr>
+                                                    <th style="width: 200px;">نام شرکت</th>
+                                                    <td>{{ result.vendor.company_name }}</td>
+                                                </tr>
+                                                {% endif %}
+                                                {% if result.vendor.company_address %}
+                                                <tr>
+                                                    <th>آدرس شرکت</th>
+                                                    <td>{{ result.vendor.company_address }}</td>
+                                                </tr>
+                                                {% endif %}
+                                                {% if result.vendor.company_phone %}
+                                                <tr>
+                                                    <th>شماره تماس شرکت</th>
+                                                    <td>
+                                                        <a href="tel:{{ result.vendor.company_phone }}">{{ result.vendor.company_phone }}</a>
+                                                    </td>
+                                                </tr>
+                                                {% endif %}
+                                                {% if result.vendor.project_manager_name %}
+                                                <tr>
+                                                    <th>نام و نام خانوادگی مدیر پروژه</th>
+                                                    <td>{{ result.vendor.project_manager_name }}</td>
+                                                </tr>
+                                                {% endif %}
+                                                {% if result.vendor.project_manager_phone %}
+                                                <tr>
+                                                    <th>شماره تماس مدیر پروژه</th>
+                                                    <td>
+                                                        <a href="tel:{{ result.vendor.project_manager_phone }}">{{ result.vendor.project_manager_phone }}</a>
+                                                    </td>
+                                                </tr>
+                                                {% endif %}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    <div class="edit-buttons mt-3">
+                                        <button type="button" class="btn btn-sm btn-outline-success" onclick="openVendorModal('{{ result.final_code }}')">
+                                            <i class="fas fa-edit me-1"></i>ویرایش Vendor
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            {% else %}
+                            <div class="info-section">
+                                <div class="section-header" onclick="toggleSection('{{ result.final_code }}', 'vendor')">
+                                    <div class="section-title">
+                                        <i class="fas fa-building me-2"></i>
+                                        Service Vendor
+                                        <span class="badge bg-warning text-dark ms-2">تعریف نشده</span>
+                                    </div>
+                                    <i class="fas fa-chevron-down section-toggle" id="toggle-{{ result.final_code }}-vendor"></i>
+                                </div>
+                                <div class="section-content" id="content-{{ result.final_code }}-vendor">
+                                    <div class="edit-buttons mt-3">
+                                        <button type="button" class="btn btn-sm btn-outline-warning" onclick="openVendorModal('{{ result.final_code }}')">
+                                            <i class="fas fa-plus me-1"></i>افزودن Vendor
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endif %}
+                            
+                            <!-- بخش اطلاعات مالکان - قابل کلیک -->
+                            {% if result.has_owner %}
+                            <div class="info-section">
+                                <div class="section-header" onclick="toggleSection('{{ result.final_code }}', 'owners')">
+                                    <div class="section-title">
+                                        <i class="fas fa-user-tie me-2"></i>
+                                        اطلاعات مالکان
+                                        <span class="badge bg-info ms-2">موجود</span>
+                                    </div>
+                                    <i class="fas fa-chevron-down section-toggle" id="toggle-{{ result.final_code }}-owners"></i>
+                                </div>
+                                <div class="section-content" id="content-{{ result.final_code }}-owners">
+                                    <div class="table-responsive">
+                                        <table class="table table-bordered table-sm info-table">
+                                            <thead>
+                                                <tr>
+                                                    <th>نام مالک</th>
+                                                    <th>نوع مالک</th>
+                                                    <th>ایمیل</th>
+                                                    <th>تلفن</th>
+                                                    <th>آدرس</th>
+                                                    <th>بخش</th>
+                                                    <th>توضیحات</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <tr>
+                                                    <td colspan="7" class="text-center">
+                                                        <div class="alert alert-info">
+                                                            <i class="fas fa-info-circle me-2"></i>
+                                                            اطلاعات مالکان موجود است. برای مشاهده جزئیات به صفحه مدیریت مالکان مراجعه کنید.
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    <div class="edit-buttons mt-3">
+                                        <button type="button" class="btn btn-sm btn-outline-info" onclick="openOwnersModal('{{ result.final_code }}')">
+                                            <i class="fas fa-edit me-1"></i>ویرایش مالکان
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            {% else %}
+                            <div class="info-section">
+                                <div class="section-header" onclick="toggleSection('{{ result.final_code }}', 'owners')">
+                                    <div class="section-title">
+                                        <i class="fas fa-user-tie me-2"></i>
+                                        اطلاعات مالکان
+                                        <span class="badge bg-warning text-dark ms-2">تعریف نشده</span>
+                                    </div>
+                                    <i class="fas fa-chevron-down section-toggle" id="toggle-{{ result.final_code }}-owners"></i>
+                                </div>
+                                <div class="section-content" id="content-{{ result.final_code }}-owners">
+                                    <div class="edit-buttons mt-3">
+                                        <button type="button" class="btn btn-sm btn-outline-warning" onclick="openOwnersModal('{{ result.final_code }}')">
+                                            <i class="fas fa-plus me-1"></i>افزودن مالک
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            
+            <!-- Pagination (اگر page_obj وجود دارد) -->
+            {% if page_obj %}
+                {% if page_obj.has_other_pages %}
+                <div class="d-flex justify-content-center mt-4 mb-3">
+                    <nav aria-label="صفحه‌بندی نتایج">
+                        <ul class="pagination">
+                            {% if page_obj.has_previous %}
+                            <li class="page-item">
+                                <a class="page-link" href="?q={{ query }}&page={{ page_obj.previous_page_number }}">قبلی</a>
+                            </li>
+                            {% else %}
+                            <li class="page-item disabled">
+                                <span class="page-link">قبلی</span>
+                            </li>
+                            {% endif %}
+                            
+                            {% for num in page_obj.paginator.page_range %}
+                                {% if page_obj.number == num %}
+                                <li class="page-item active">
+                                    <span class="page-link">{{ num }}</span>
+                                </li>
+                                {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                                <li class="page-item">
+                                    <a class="page-link" href="?q={{ query }}&page={{ num }}">{{ num }}</a>
+                                </li>
+                                {% endif %}
+                            {% endfor %}
+                            
+                            {% if page_obj.has_next %}
+                            <li class="page-item">
+                                <a class="page-link" href="?q={{ query }}&page={{ page_obj.next_page_number }}">بعدی</a>
+                            </li>
+                            {% else %}
+                            <li class="page-item disabled">
+                                <span class="page-link">بعدی</span>
+                            </li>
+                            {% endif %}
+                        </ul>
+                    </nav>
+                </div>
+                <div class="alert alert-info text-center">
+                    نمایش {{ page_obj.start_index }} تا {{ page_obj.end_index }} از {{ total_count }} نتیجه
+                </div>
+                {% endif %}
+            {% endif %}
+            
+        {% else %}
+            <div class="empty-state">
+                <i class="fas fa-search"></i>
+                <h4>هیچ نتیجه‌ای یافت نشد</h4>
+                <p>برای "<strong>{{ query }}</strong>" هیچ نتیجه‌ای پیدا نشد.</p>
+            </div>
+        {% endif %}
+    {% else %}
+        <div class="empty-state">
+            <i class="fas fa-search"></i>
+            <h4>لطفاً عبارت مورد نظر را برای جستجو وارد کنید</h4>
+            <p>جستجو در تمام فیلدهای پروژه‌ها و اطلاعات سرویس‌ها انجام می‌شود</p>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    // Enter key در search box
+    $('#searchInput').keypress(function(e) {
+        if (e.which == 13) {
+            $('#searchForm').submit();
+            return false;
+        }
+    });
+    
+    // Auto-focus on search input
+    $('#searchInput').focus();
+    
+    // Highlight search terms in tables
+    {% if query %}
+    const searchTerm = "{{ query|escapejs }}";
+    if (searchTerm) {
+        const regex = new RegExp('(' + searchTerm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi');
+        
+        // Highlight در جداول اطلاعات
+        $('.info-table td, .info-table th').each(function() {
+            const $cell = $(this);
+            const text = $cell.text();
+            if (text && regex.test(text)) {
+                const highlighted = text.replace(regex, '<mark style="background-color: #ffc107; padding: 2px 4px; border-radius: 3px; font-weight: 600;">$1</mark>');
+                $cell.html(highlighted);
+            }
+        });
+    }
+    {% endif %}
+});
+
+// تابع toggle برای باز و بسته کردن بخش‌های سرویس
+function toggleService(serviceCode) {
+    const body = $('#body-' + serviceCode);
+    const toggle = $('#toggle-' + serviceCode);
+    
+    if (body.hasClass('show')) {
+        body.removeClass('show');
+        toggle.removeClass('expanded');
+    } else {
+        body.addClass('show');
+        toggle.addClass('expanded');
+    }
+}
+
+// تابع toggle برای باز و بسته کردن هر بخش (پروژه، اطلاعات سرویس، مالکان)
+function toggleSection(serviceCode, sectionType) {
+    const content = $('#content-' + serviceCode + '-' + sectionType);
+    const toggle = $('#toggle-' + serviceCode + '-' + sectionType);
+    
+    if (content.hasClass('show')) {
+        content.removeClass('show');
+        toggle.removeClass('expanded');
+    } else {
+        content.addClass('show');
+        toggle.addClass('expanded');
+    }
+}
+
+// باز کردن modal ویرایش کاتالوگ
+function openCatalogModal(finalCode) {
+    // هدایت به صفحه ویرایش کاتالوگ
+    window.location.href = '{% url "edit_catalog" "PLACEHOLDER" %}'.replace('PLACEHOLDER', finalCode);
+}
+
+// باز کردن modal ویرایش مستندات
+function openDocumentsModal(finalCode) {
+    // هدایت به صفحه ویرایش کاتالوگ
+    window.location.href = '{% url "edit_catalog" "PLACEHOLDER" %}'.replace('PLACEHOLDER', finalCode);
+}
+
+// باز کردن modal ویرایش Vendor
+function openVendorModal(finalCode) {
+    $('#vendorFinalCode').val(finalCode);
+    
+    // دریافت اطلاعات Vendor از سرور
+    $.get('{% url "get_service_details_delivery_ajax" %}', {
+        final_code: finalCode,
+        type: 'vendor'
+    }, function(response) {
+        if (response.success && response.data) {
+            const vendor = response.data;
+            $('#vendorCompanyName').val(vendor.company_name || '');
+            $('#vendorCompanyAddress').val(vendor.company_address || '');
+            $('#vendorCompanyPhone').val(vendor.company_phone || '');
+            $('#vendorProjectManagerName').val(vendor.project_manager_name || '');
+            $('#vendorProjectManagerPhone').val(vendor.project_manager_phone || '');
+        } else {
+            // اگر Vendor وجود نداشت، فرم را خالی کن
+            $('#vendorCompanyName').val('');
+            $('#vendorCompanyAddress').val('');
+            $('#vendorCompanyPhone').val('');
+            $('#vendorProjectManagerName').val('');
+            $('#vendorProjectManagerPhone').val('');
+        }
+    }).fail(function() {
+        console.error('Error loading vendor data');
+    });
+    
+    $('#vendorModal').modal('show');
+}
+
+// ذخیره Vendor
+$('#saveVendorBtn').click(function() {
+    const formData = $('#vendorForm').serialize();
+    const finalCode = $('#vendorFinalCode').val();
+    
+    $('#saveVendorBtn').prop('disabled', true).html('<i class="fas fa-spinner fa-spin me-2"></i>در حال ذخیره...');
+    
+    $.ajax({
+        url: '{% url "save_vendor_ajax" %}',
+        method: 'POST',
+        data: formData,
+        success: function(response) {
+            $('#saveVendorBtn').prop('disabled', false).html('<i class="fas fa-save me-2"></i>ذخیره');
+            
+            if (response.success) {
+                alert('اطلاعات Vendor با موفقیت ذخیره شد.');
+                $('#vendorModal').modal('hide');
+                location.reload();
+            } else {
+                alert('خطا: ' + (response.message || 'خطای نامشخص'));
+            }
+        },
+        error: function(xhr, status, error) {
+            console.error('AJAX Error:', status, error, xhr.responseText);
+            $('#saveVendorBtn').prop('disabled', false).html('<i class="fas fa-save me-2"></i>ذخیره');
+            alert('خطا در ارتباط با سرور: ' + error);
+        }
+    });
+});
+
+// باز کردن modal ویرایش مالکان
+function openOwnersModal(finalCode) {
+    $('#ownersFinalCode').val(finalCode);
+    $('#ownersListContainer').html('<div class="text-center"><i class="fas fa-spinner fa-spin fa-2x"></i><p class="mt-2">در حال بارگذاری...</p></div>');
+    
+    // دریافت لیست مالکان
+    $.get('{% url "get_service_details_delivery_ajax" %}', {
+        final_code: finalCode,
+        type: 'owners'
+    }, function(response) {
+        if (response.success && response.data) {
+            const owners = response.data;
+            let html = '';
+            
+            if (owners && owners.length > 0) {
+                html += '<div class="table-responsive"><table class="table table-bordered table-sm"><thead><tr><th>نام مالک</th><th>نوع</th><th>ایمیل</th><th>تلفن</th><th>بخش</th><th>عملیات</th></tr></thead><tbody>';
+                
+                owners.forEach(function(owner) {
+                    html += '<tr>';
+                    html += '<td>' + (owner.owner_name || '-') + '</td>';
+                    html += '<td>' + (owner.owner_type || '-') + '</td>';
+                    html += '<td>' + (owner.email || '-') + '</td>';
+                    html += '<td>' + (owner.cell_phone || '-') + '</td>';
+                    html += '<td>' + (owner.department || '-') + '</td>';
+                    html += '<td><button class="btn btn-sm btn-outline-primary" onclick="editOwnerFromModal(\'' + finalCode + '\', ' + owner.owner_id + ')"><i class="fas fa-edit"></i></button></td>';
+                    html += '</tr>';
+                });
+                
+                html += '</tbody></table></div>';
+            } else {
+                html += '<div class="alert alert-info">مالکی برای این سرویس ثبت نشده است</div>';
+            }
+            
+            $('#ownersListContainer').html(html);
+        } else {
+            $('#ownersListContainer').html('<div class="alert alert-danger">خطا در بارگذاری مالکان</div>');
+        }
+    }).fail(function() {
+        $('#ownersListContainer').html('<div class="alert alert-danger">خطا در ارتباط با سرور</div>');
+    });
+    
+    $('#ownersModal').modal('show');
+}
+
+// افزودن مالک جدید
+function addNewOwner(finalCode) {
+    window.location.href = '{% url "edit_catalog" "PLACEHOLDER" %}'.replace('PLACEHOLDER', finalCode);
+}
+
+// ویرایش مالک از modal
+function editOwnerFromModal(finalCode, ownerId) {
+    window.location.href = '{% url "edit_catalog" "PLACEHOLDER" %}'.replace('PLACEHOLDER', finalCode);
+}
+</script>
+
+<!-- Modal ویرایش Vendor -->
+<div class="modal fade" id="vendorModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-info text-white">
+                <h5 class="modal-title"><i class="fas fa-building me-2"></i>ویرایش Service Vendor</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="vendorForm">
+                {% csrf_token %}
+                <input type="hidden" id="vendorFinalCode" name="service_code" value="">
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="vendorCompanyName" class="form-label">نام شرکت</label>
+                            <input type="text" class="form-control" id="vendorCompanyName" name="company_name" placeholder="نام شرکت Vendor">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="vendorCompanyPhone" class="form-label">شماره تماس شرکت</label>
+                            <input type="tel" class="form-control" id="vendorCompanyPhone" name="company_phone" placeholder="021-12345678">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="vendorCompanyAddress" class="form-label">آدرس شرکت</label>
+                        <textarea class="form-control" id="vendorCompanyAddress" name="company_address" rows="3" placeholder="آدرس کامل شرکت..."></textarea>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="vendorProjectManagerName" class="form-label">نام و نام خانوادگی مدیر پروژه</label>
+                            <input type="text" class="form-control" id="vendorProjectManagerName" name="project_manager_name" placeholder="نام و نام خانوادگی">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="vendorProjectManagerPhone" class="form-label">شماره تماس مدیر پروژه</label>
+                            <input type="tel" class="form-control" id="vendorProjectManagerPhone" name="project_manager_phone" placeholder="09123061701">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">انصراف</button>
+                    <button type="button" class="btn btn-success" id="saveVendorBtn">
+                        <i class="fas fa-save me-2"></i>ذخیره
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal ویرایش مالکان -->
+<div class="modal fade" id="ownersModal" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header bg-warning text-dark">
+                <h5 class="modal-title"><i class="fas fa-user-tie me-2"></i>مدیریت مالکان</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="ownersFinalCode" value="">
+                <div class="mb-3">
+                    <button type="button" class="btn btn-success" onclick="addNewOwner($('#ownersFinalCode').val())">
+                        <i class="fas fa-user-plus me-2"></i>افزودن مالک جدید
+                    </button>
+                </div>
+                <div id="ownersListContainer">
+                    <div class="text-center"><i class="fas fa-spinner fa-spin fa-2x"></i><p class="mt-2">در حال بارگذاری...</p></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">بستن</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

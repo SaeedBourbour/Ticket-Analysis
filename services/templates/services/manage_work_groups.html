@@ -1,0 +1,150 @@
+{% extends 'services/base.html' %}
+{% load shamsi_date static dict_filters %}
+
+{% block title %}مدیریت گروه‌های کاری{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'services/css/admin_mgmt.css' %}?v=20261004">
+{% endblock %}
+
+{% block content %}
+<div class="mgmt-page">
+    {% include 'services/admin_mgmt_nav.html' %}
+
+    <header class="mgmt-page__header">
+        <div>
+            <h1 class="mgmt-page__title"><i class="fas fa-users-cog me-2 text-primary"></i>مدیریت گروه‌های کاری</h1>
+            <p class="mgmt-page__subtitle">تعریف گروه‌ها، کاربران هر گروه، و دسترسی صفحات / فیلدها.</p>
+        </div>
+        <div class="mgmt-page__actions">
+            <button type="button" class="btn btn-primary" id="addGroupBtn" data-bs-toggle="modal" data-bs-target="#addGroupModal">
+                <i class="fas fa-plus me-1"></i>گروه جدید
+            </button>
+        </div>
+    </header>
+
+    <div class="card mgmt-page__card">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-striped table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>نام گروه</th>
+                            <th>توضیحات</th>
+                            <th>کاربران</th>
+                            <th>وضعیت</th>
+                            <th>تاریخ ایجاد</th>
+                            <th class="text-end">عملیات</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for group_data in groups_data %}
+                        <tr>
+                            <td><strong>{{ group_data.group.group_name }}</strong></td>
+                            <td>{{ group_data.group.description|default:"—"|truncatewords:12 }}</td>
+                            <td><span class="badge bg-info">{{ group_data.users_count }} نفر</span></td>
+                            <td>
+                                {% if group_data.group.is_active %}
+                                    <span class="badge bg-success">فعال</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">غیرفعال</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ group_data.group.created_at|shamsi_date:"%Y/%m/%d" }}</td>
+                            <td class="text-end text-nowrap">
+                                <a href="{% url 'manage_work_group_users' group_data.group.group_id %}"
+                                   class="btn btn-sm btn-outline-primary" title="کاربران">
+                                    <i class="fas fa-users"></i>
+                                </a>
+                                <a href="{% url 'manage_work_group_permissions' group_data.group.group_id %}"
+                                   class="btn btn-sm btn-outline-success" title="دسترسی‌ها">
+                                    <i class="fas fa-key"></i>
+                                </a>
+                                <button type="button" class="btn btn-sm btn-outline-warning edit-group-btn"
+                                        data-group-id="{{ group_data.group.group_id }}"
+                                        data-group-name="{{ group_data.group.group_name }}"
+                                        data-group-description="{{ group_data.group.description|default:'' }}">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-danger delete-group-btn"
+                                        data-group-id="{{ group_data.group.group_id }}"
+                                        data-group-name="{{ group_data.group.group_name }}">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="6" class="text-center text-muted py-4">گروه کاری یافت نشد.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="addGroupModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">گروه کاری جدید</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addGroupForm">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label">نام گروه <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" name="group_name" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">توضیحات</label>
+                        <textarea class="form-control" name="description" rows="3"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">انصراف</button>
+                <button type="button" class="btn btn-primary" id="saveGroupBtn">ایجاد</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="editGroupModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-warning">
+                <h5 class="modal-title">ویرایش گروه</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="editGroupForm">
+                    {% csrf_token %}
+                    <input type="hidden" name="group_id" id="edit_group_id">
+                    <div class="mb-3">
+                        <label class="form-label">نام گروه <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" name="group_name" id="edit_group_name" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">توضیحات</label>
+                        <textarea class="form-control" name="description" id="edit_group_description" rows="3"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">انصراف</button>
+                <button type="button" class="btn btn-warning" id="updateGroupBtn">ذخیره</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{{ manage_work_groups_client_config|json_script:"manage-work-groups-config" }}
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'services/js/manage_work_groups.js' %}?v=20261004"></script>
+{% endblock %}

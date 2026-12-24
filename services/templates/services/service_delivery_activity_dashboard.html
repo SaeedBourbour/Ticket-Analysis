@@ -1,0 +1,1627 @@
+{% extends 'services/base.html' %}
+{% load static %}
+
+{% block title %}Service Delivery Activity{% endblock %}
+
+{% block extra_css %}
+<link href="{% static 'services/css/select2.min.css' %}" rel="stylesheet">
+<style>
+    :root {
+        --sda-bg: #f8fafc;
+        --sda-surface: #ffffff;
+        --sda-border: rgba(15, 23, 42, 0.08);
+        --sda-text: #0f172a;
+        --sda-muted: #64748b;
+        --sda-accent: #0d9488;
+        --sda-accent-deep: #0f766e;
+        --sda-accent-soft: #ccfbf1;
+        --sda-warm: #d97706;
+        --sda-warm-soft: #fef3c7;
+        --sda-radius: 16px;
+        --sda-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.06);
+    }
+    .sda-page {
+        min-height: calc(100vh - 56px);
+        background:
+            radial-gradient(ellipse 85% 55% at 0% -5%, rgba(13, 148, 136, 0.09), transparent),
+            radial-gradient(ellipse 70% 45% at 100% 0%, rgba(217, 119, 6, 0.06), transparent),
+            var(--sda-bg);
+        padding-bottom: 3rem;
+        width: calc(100% + 2.5rem);
+        max-width: none;
+        margin-left: -1.25rem;
+        margin-right: -1.25rem;
+        margin-top: -0.75rem;
+    }
+    .sda-page-inner {
+        width: 100%;
+        max-width: none;
+        padding-left: 1.25rem;
+        padding-right: 1.25rem;
+    }
+    .sda-topbar {
+        background: rgba(255, 255, 255, 0.92);
+        border-bottom: 1px solid var(--sda-border);
+        padding: 1rem 0;
+        position: sticky;
+        top: 0;
+        z-index: 100;
+        backdrop-filter: blur(10px);
+    }
+    .sda-topbar__inner {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+    }
+    .sda-topbar__main { min-width: 0; }
+    .sda-topbar__title {
+        font-size: 1.4rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        margin: 0 0 0.2rem;
+        color: var(--sda-text);
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+    }
+    .sda-topbar__title-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
+        background: linear-gradient(135deg, var(--sda-accent-soft), #99f6e4);
+        color: var(--sda-accent-deep);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1rem;
+        flex-shrink: 0;
+    }
+    .sda-topbar__meta {
+        font-size: 0.8125rem;
+        color: var(--sda-muted);
+        margin: 0;
+    }
+    .sda-back {
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: var(--sda-muted);
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        padding: 0.45rem 0.85rem;
+        border-radius: 999px;
+        border: 1px solid var(--sda-border);
+        background: var(--sda-surface);
+        transition: color 0.15s, border-color 0.15s, box-shadow 0.15s;
+    }
+    .sda-back:hover {
+        color: var(--sda-accent-deep);
+        border-color: rgba(13, 148, 136, 0.25);
+        box-shadow: 0 2px 8px rgba(13, 148, 136, 0.1);
+    }
+    .sda-body { padding-top: 1.5rem; }
+
+    .sda-controls {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 1rem;
+        align-items: stretch;
+        margin-bottom: 1.25rem;
+    }
+    @media (max-width: 768px) {
+        .sda-controls { grid-template-columns: 1fr; }
+    }
+    .sda-filter-panel {
+        background: var(--sda-surface);
+        border: 1px solid var(--sda-border);
+        border-radius: var(--sda-radius);
+        box-shadow: var(--sda-shadow);
+        overflow: hidden;
+    }
+    .sda-filter-panel__head {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.75rem 1rem;
+        background: linear-gradient(90deg, var(--sda-accent-soft), transparent);
+        border-bottom: 1px solid var(--sda-border);
+        font-size: 0.75rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--sda-accent-deep);
+    }
+    .sda-filter-panel__body--combined {
+        padding: 1rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.85rem;
+    }
+    .sda-filter-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(220px, 280px) auto;
+        gap: 0.85rem;
+        align-items: end;
+    }
+    @media (max-width: 992px) {
+        .sda-filter-grid { grid-template-columns: 1fr; }
+    }
+    .sda-table thead th {
+        background: #1e3a5f;
+        color: #fff;
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        border: 1px solid #163254;
+        vertical-align: middle;
+        white-space: nowrap;
+    }
+    .sda-table tbody td {
+        vertical-align: middle;
+        border: 1px solid #cbd5e1;
+    }
+    .sda-table tbody tr:nth-child(even) td {
+        background: #f8fafc;
+    }
+    .sda-table .sda-group-cell {
+        background: #fff;
+        font-weight: 600;
+    }
+    .sda-jalali-range {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+        align-items: flex-end;
+    }
+    .sda-jalali-range__label {
+        font-size: 0.68rem;
+        font-weight: 700;
+        color: var(--sda-muted);
+        text-transform: uppercase;
+        width: 100%;
+    }
+    .sda-field label {
+        display: flex;
+        align-items: center;
+        gap: 0.35rem;
+        font-size: 0.7rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--sda-muted);
+        margin-bottom: 0.35rem;
+    }
+    .sda-field label i { color: var(--sda-accent); font-size: 0.65rem; }
+    .sda-field .form-select {
+        border-radius: 10px;
+        border-color: var(--sda-border);
+        font-size: 0.875rem;
+    }
+    .sda-field .form-select:focus {
+        border-color: var(--sda-accent);
+        box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.15);
+    }
+    .sda-actions {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 0.5rem;
+    }
+    .sda-actions--inline {
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    .sda-btn-export {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.4rem;
+        padding: 0.65rem 1.1rem;
+        border-radius: 12px;
+        font-size: 0.875rem;
+        font-weight: 600;
+        text-decoration: none;
+        color: #166534;
+        background: #ecfdf5;
+        border: 1px solid #bbf7d0;
+        transition: background 0.15s, box-shadow 0.15s;
+        white-space: nowrap;
+    }
+    .sda-btn-export:hover {
+        background: #dcfce7;
+        color: #14532d;
+        box-shadow: 0 4px 12px rgba(22, 163, 74, 0.15);
+    }
+
+    .sda-kpis {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1rem;
+        margin-bottom: 1.25rem;
+    }
+    @media (max-width: 576px) {
+        .sda-kpis { grid-template-columns: 1fr; }
+    }
+    .sda-kpi {
+        position: relative;
+        background: var(--sda-surface);
+        border: 1px solid var(--sda-border);
+        border-radius: var(--sda-radius);
+        padding: 1.25rem 1.35rem;
+        box-shadow: var(--sda-shadow);
+        overflow: hidden;
+    }
+    .sda-kpi::before {
+        content: '';
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 4px;
+    }
+    .sda-kpi--vms::before { background: linear-gradient(180deg, #0d9488, #14b8a6); }
+    .sda-kpi--services::before { background: linear-gradient(180deg, #d97706, #fbbf24); }
+    .sda-kpi__inner {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 0.75rem;
+    }
+    .sda-kpi__label {
+        font-size: 0.8125rem;
+        font-weight: 600;
+        color: var(--sda-muted);
+        margin-bottom: 0.4rem;
+        line-height: 1.35;
+    }
+    .sda-kpi__value {
+        font-size: 2.25rem;
+        font-weight: 700;
+        letter-spacing: -0.03em;
+        color: var(--sda-text);
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+    }
+    .sda-kpi__icon {
+        width: 48px;
+        height: 48px;
+        border-radius: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.15rem;
+        flex-shrink: 0;
+    }
+    .sda-kpi--vms .sda-kpi__icon {
+        background: linear-gradient(135deg, #ccfbf1, #99f6e4);
+        color: #0f766e;
+    }
+    .sda-kpi--services .sda-kpi__icon {
+        background: linear-gradient(135deg, #fef3c7, #fde68a);
+        color: #b45309;
+    }
+
+    .sda-chart-filters {
+        background: var(--sda-surface);
+        border: 1px solid var(--sda-border);
+        border-radius: var(--sda-radius);
+        box-shadow: var(--sda-shadow);
+        margin-bottom: 1.25rem;
+        overflow: hidden;
+    }
+    .sda-chart-filters--primary {
+        border-color: rgba(13, 148, 136, 0.22);
+        box-shadow: 0 4px 18px rgba(13, 148, 136, 0.08);
+    }
+    .sda-chart-filters__head {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.75rem 1rem;
+        background: linear-gradient(90deg, var(--sda-accent-soft), transparent);
+        border-bottom: 1px solid var(--sda-border);
+        font-size: 0.75rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--sda-accent-deep);
+    }
+    .sda-chart-filters__body { padding: 1rem; }
+    .sda-mode-pills { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-bottom: 0.75rem; }
+    .sda-mode-pill {
+        border: 1px solid var(--sda-border);
+        background: #f8fafc;
+        color: var(--sda-muted);
+        border-radius: 999px;
+        padding: 0.3rem 0.75rem;
+        font-size: 0.75rem;
+        font-weight: 500;
+        cursor: pointer;
+    }
+    .sda-mode-pill.is-active {
+        background: var(--sda-accent);
+        border-color: var(--sda-accent);
+        color: #fff;
+        box-shadow: 0 2px 8px rgba(13, 148, 136, 0.35);
+    }
+    .sda-date-controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.65rem;
+        align-items: flex-end;
+    }
+    .sda-chart-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-top: 0.75rem;
+    }
+    .sda-charts-row {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1rem;
+        margin-bottom: 1.25rem;
+    }
+    @media (max-width: 1100px) {
+        .sda-charts-row { grid-template-columns: 1fr; }
+    }
+    .sda-chart-panel {
+        background: var(--sda-surface);
+        border: 1px solid var(--sda-border);
+        border-radius: var(--sda-radius);
+        box-shadow: var(--sda-shadow);
+        overflow: hidden;
+        position: relative;
+        min-width: 0;
+    }
+    .sda-chart-panel__head {
+        padding: 1rem 1.15rem;
+        border-bottom: 1px solid var(--sda-border);
+        background: linear-gradient(180deg, #fff 0%, #f8fafc 100%);
+    }
+    .sda-chart-panel__title {
+        font-size: 1rem;
+        font-weight: 700;
+        margin: 0;
+        color: var(--sda-text);
+    }
+    .sda-chart-panel__desc {
+        font-size: 0.8125rem;
+        color: var(--sda-muted);
+        margin: 0.15rem 0 0;
+    }
+    .sda-trend-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        gap: 0.75rem 1rem;
+        padding: 0 1.15rem 0.85rem;
+        border-bottom: 1px solid var(--sda-border);
+    }
+    .sda-trend-toolbar .sda-field { flex: 1 1 200px; max-width: 100%; }
+    .sda-breadcrumb {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.35rem 0.5rem;
+        padding: 0.65rem 1.15rem 0;
+        font-size: 0.8125rem;
+    }
+    .sda-crumb {
+        border: 1px solid var(--sda-border);
+        background: #fff;
+        color: var(--sda-accent-deep);
+        border-radius: 999px;
+        padding: 0.2rem 0.65rem;
+        font-size: 0.75rem;
+        font-weight: 600;
+        cursor: pointer;
+    }
+    .sda-crumb.is-current {
+        background: var(--sda-accent);
+        border-color: var(--sda-accent);
+        color: #fff;
+        cursor: default;
+    }
+    .sda-crumb-sep { color: #cbd5e1; font-size: 0.7rem; }
+    .sda-drill-hint { color: var(--sda-muted); font-size: 0.72rem; margin-inline-start: 0.35rem; }
+    .sda-chart-wrap {
+        position: relative;
+        padding: 0.5rem 0.75rem 1.15rem;
+        background: linear-gradient(180deg, #fff 0%, #f8fafc 42%, rgba(13, 148, 136, 0.06) 100%);
+    }
+    .sda-chart-wrap.is-drillable { cursor: zoom-in; }
+    #sdaTrendChart, #sdaSunburstChart { width: 100%; min-height: 440px; }
+    .sda-sunburst-reset {
+        display: none;
+        margin-top: 0.35rem;
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: var(--sda-accent-deep);
+        cursor: pointer;
+        border: none;
+        background: none;
+        padding: 0;
+        text-decoration: underline;
+    }
+    .sda-sunburst-reset.is-visible { display: inline-block; }
+    .sda-deliverer-filter {
+        display: none;
+        align-items: center;
+        gap: 0.5rem;
+        margin: 0 0 1rem;
+        padding: 0.55rem 0.85rem;
+        background: var(--sda-accent-soft);
+        border: 1px solid rgba(13, 148, 136, 0.25);
+        border-radius: 999px;
+        font-size: 0.8125rem;
+        color: var(--sda-accent-deep);
+        font-weight: 600;
+    }
+    .sda-deliverer-filter.is-active { display: inline-flex; }
+    .sda-deliverer-filter__clear {
+        border: none;
+        background: #fff;
+        color: var(--sda-accent-deep);
+        border-radius: 999px;
+        padding: 0.15rem 0.55rem;
+        font-size: 0.72rem;
+        font-weight: 700;
+        cursor: pointer;
+    }
+    .sda-chart-loading {
+        display: none;
+        position: absolute;
+        inset: 0;
+        align-items: center;
+        justify-content: center;
+        background: rgba(255, 255, 255, 0.72);
+        z-index: 4;
+    }
+    .sda-chart-loading.is-active { display: flex; }
+    .select2-container--default .select2-selection--multiple {
+        border-radius: 10px;
+        border-color: var(--sda-border);
+        min-height: 36px;
+    }
+
+    .sda-table-panel {
+        background: var(--sda-surface);
+        border: 1px solid var(--sda-border);
+        border-radius: var(--sda-radius);
+        box-shadow: var(--sda-shadow);
+        overflow: hidden;
+    }
+    .sda-table-panel__head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        padding: 0.85rem 1.15rem;
+        border-bottom: 1px solid var(--sda-border);
+        background: linear-gradient(180deg, #fff 0%, #f8fafc 100%);
+    }
+    .sda-table-panel__title {
+        font-size: 0.9375rem;
+        font-weight: 700;
+        color: var(--sda-text);
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    .sda-table-panel__title i { color: var(--sda-accent); }
+    .sda-row-badge {
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: var(--sda-accent-deep);
+        background: var(--sda-accent-soft);
+        padding: 0.25rem 0.65rem;
+        border-radius: 999px;
+    }
+    .sda-table-scroll {
+        overflow-x: auto;
+        max-height: calc(100vh - 420px);
+        min-height: 200px;
+    }
+    .sda-table {
+        width: 100%;
+        margin: 0;
+        font-size: 0.8125rem;
+        border-collapse: collapse;
+        border: 1px solid #94a3b8;
+    }
+    .sda-table thead th {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        background: #1e3a5f;
+        color: #fff;
+        font-weight: 700;
+        font-size: 0.72rem;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        padding: 0.75rem 0.85rem;
+        white-space: nowrap;
+        border: 1px solid #163254;
+        vertical-align: middle;
+    }
+    .sda-table tbody td {
+        padding: 0.65rem 0.85rem;
+        border: 1px solid #cbd5e1;
+        vertical-align: middle;
+        color: #334155;
+        background: #fff;
+    }
+    .sda-table tbody tr:nth-child(even) td {
+        background: #f8fafc;
+    }
+    .sda-table tbody tr:hover td {
+        background: #ecfdf5;
+    }
+    .sda-table .sda-group-cell {
+        background: #fff;
+        font-weight: 600;
+    }
+    .sda-table tbody tr:nth-child(even) .sda-group-cell {
+        background: #fff;
+    }
+    .sda-table .sda-cell-mono {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 0.78rem;
+        color: #475569;
+    }
+    .sda-table .sda-cell-name { font-weight: 600; color: var(--sda-text); }
+    .sda-table .sda-cell-dept { direction: rtl; text-align: right; max-width: 220px; }
+    .sda-loading {
+        display: none;
+        text-align: center;
+        padding: 4rem 1rem;
+        color: var(--sda-muted);
+    }
+    .sda-loading.is-active { display: block; }
+    .sda-empty {
+        text-align: center;
+        padding: 3.5rem 1.5rem;
+        color: var(--sda-muted);
+    }
+    .sda-empty__icon {
+        width: 56px;
+        height: 56px;
+        margin: 0 auto 1rem;
+        border-radius: 16px;
+        background: #f1f5f9;
+        color: #94a3b8;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.35rem;
+    }
+    .sda-empty__title { font-weight: 600; color: #475569; margin-bottom: 0.35rem; }
+
+    .sda-filter-select + .select2-container--default .select2-selection--single {
+        border-radius: 10px;
+        border-color: var(--sda-border);
+        min-height: 31px;
+        font-size: 0.875rem;
+    }
+    .sda-filter-select + .select2-container--default.select2-container--focus .select2-selection--single,
+    .sda-filter-select + .select2-container--default.select2-container--open .select2-selection--single {
+        border-color: var(--sda-accent);
+        box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.15);
+    }
+    .sda-filter-select + .select2-container--default .select2-selection__rendered {
+        line-height: 29px;
+        padding-left: 0.65rem;
+        color: var(--sda-text);
+    }
+    .sda-filter-select + .select2-container--default .select2-selection__arrow {
+        height: 29px;
+    }
+    .select2-container--default .select2-search--dropdown .select2-search__field {
+        border-radius: 8px;
+        border-color: var(--sda-border);
+        font-size: 0.875rem;
+    }
+    .select2-container--default .select2-search--dropdown .select2-search__field:focus {
+        border-color: var(--sda-accent);
+        outline: none;
+        box-shadow: 0 0 0 2px rgba(13, 148, 136, 0.12);
+    }
+    .select2-container--default .select2-results__option--highlighted.select2-results__option--selectable {
+        background-color: var(--sda-accent);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="sda-page">
+    <header class="sda-topbar">
+        <div class="container-fluid sda-page-inner sda-topbar__inner">
+            <div class="sda-topbar__main">
+                <h1 class="sda-topbar__title">
+                    <span class="sda-topbar__title-icon" aria-hidden="true"><i class="fas fa-truck-loading"></i></span>
+                    Service Delivery Activity
+                </h1>
+                <p class="sda-topbar__meta" id="sdaTopbarMeta">فیلتر بر اساس بازهٔ شمسی و نام سرویس</p>
+            </div>
+            <a class="sda-back" href="{% url 'managerial_dashboards_hub' %}">
+                <i class="fas fa-arrow-left" aria-hidden="true"></i>
+                Managerial Dashboards
+            </a>
+        </div>
+    </header>
+
+    <div class="container-fluid sda-page-inner sda-body">
+        <section class="sda-filter-panel sda-chart-filters--primary" aria-labelledby="sdaFilterTitle">
+            <div class="sda-filter-panel__head">
+                <i class="fas fa-sliders-h" aria-hidden="true"></i>
+                <span id="sdaFilterTitle">Filters &amp; Period (شمسی)</span>
+            </div>
+            <div class="sda-filter-panel__body sda-filter-panel__body--combined">
+                <div class="sda-mode-pills" id="sdaDateModePills" role="tablist">
+                    <button type="button" class="sda-mode-pill" data-mode="year">سال</button>
+                    <button type="button" class="sda-mode-pill is-active" data-mode="season">فصل</button>
+                    <button type="button" class="sda-mode-pill" data-mode="month">ماه</button>
+                    <button type="button" class="sda-mode-pill" data-mode="day">روز</button>
+                    <button type="button" class="sda-mode-pill" data-mode="range">بازه</button>
+                </div>
+                <div class="sda-filter-grid">
+                    <div class="sda-date-controls" id="sdaDateControls">
+                        <div class="sda-field" data-control="year">
+                            <label for="sdaTrendYear">سال</label>
+                            <select class="form-select form-select-sm" id="sdaTrendYear">
+                                {% for y in filter_options.years %}
+                                <option value="{{ y }}" {% if y|stringformat:"s" == default_year %}selected{% endif %}>{{ y }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="sda-field d-none" data-control="season">
+                            <label for="sdaTrendSeason">فصل</label>
+                            <select class="form-select form-select-sm" id="sdaTrendSeason">
+                                {% for s in filter_options.seasons %}
+                                <option value="{{ s.value }}" {% if s.value == default_season %}selected{% endif %}>{{ s.label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="sda-field d-none" data-control="month">
+                            <label for="sdaTrendMonth">ماه</label>
+                            <select class="form-select form-select-sm" id="sdaTrendMonth">
+                                {% for m in filter_options.months %}
+                                <option value="{{ m.value }}" {% if m.value == default_month %}selected{% endif %}>{{ m.label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="sda-field d-none" data-control="day">
+                            <label>روز</label>
+                            <div class="sda-jalali-range">
+                                <div class="sda-field mb-0">
+                                    <label for="sdaDayMonth" class="small text-muted">ماه</label>
+                                    <select class="form-select form-select-sm" id="sdaDayMonth">
+                                        {% for m in filter_options.months %}
+                                        <option value="{{ m.value }}" {% if m.value == default_month %}selected{% endif %}>{{ m.label }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="sda-field mb-0">
+                                    <label for="sdaDayNum" class="small text-muted">روز</label>
+                                    <select class="form-select form-select-sm" id="sdaDayNum">
+                                        {% for d in filter_options.days %}
+                                        <option value="{{ d.value }}" {% if d.value == default_day %}selected{% endif %}>{{ d.label }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="sda-field d-none" data-control="range-from">
+                            <label>از تاریخ</label>
+                            <div class="sda-jalali-range">
+                                <span class="sda-jalali-range__label">شروع</span>
+                                <select class="form-select form-select-sm" id="sdaRangeFromYear">
+                                    {% for y in filter_options.years %}
+                                    <option value="{{ y }}" {% if y|stringformat:"s" == default_year %}selected{% endif %}>{{ y }}</option>
+                                    {% endfor %}
+                                </select>
+                                <select class="form-select form-select-sm" id="sdaRangeFromMonth">
+                                    {% for m in filter_options.months %}
+                                    <option value="{{ m.value }}" {% if m.value == default_month %}selected{% endif %}>{{ m.label }}</option>
+                                    {% endfor %}
+                                </select>
+                                <select class="form-select form-select-sm" id="sdaRangeFromDay">
+                                    {% for d in filter_options.days %}
+                                    <option value="{{ d.value }}">{{ d.label }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                        <div class="sda-field d-none" data-control="range-to">
+                            <label>تا تاریخ</label>
+                            <div class="sda-jalali-range">
+                                <span class="sda-jalali-range__label">پایان</span>
+                                <select class="form-select form-select-sm" id="sdaRangeToYear">
+                                    {% for y in filter_options.years %}
+                                    <option value="{{ y }}" {% if y|stringformat:"s" == default_year %}selected{% endif %}>{{ y }}</option>
+                                    {% endfor %}
+                                </select>
+                                <select class="form-select form-select-sm" id="sdaRangeToMonth">
+                                    {% for m in filter_options.months %}
+                                    <option value="{{ m.value }}" {% if m.value == default_month %}selected{% endif %}>{{ m.label }}</option>
+                                    {% endfor %}
+                                </select>
+                                <select class="form-select form-select-sm" id="sdaRangeToDay">
+                                    {% for d in filter_options.days %}
+                                    <option value="{{ d.value }}" {% if d.value == default_day %}selected{% endif %}>{{ d.label }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="sda-field">
+                        <label for="sdaServiceName"><i class="fas fa-cube"></i> Service Name</label>
+                        <select class="form-select form-select-sm sda-filter-select" id="sdaServiceName"
+                                data-placeholder="Search service name…">
+                            <option value="all">All</option>
+                        </select>
+                    </div>
+                    <div class="sda-actions sda-actions--inline">
+                        <button type="button" class="btn btn-sm btn-success" id="sdaApplyChartFilters">
+                            <i class="fas fa-sync-alt me-1"></i>Apply
+                        </button>
+                        <a href="{% url 'export_service_delivery_activity_excel' %}" id="sdaExportExcel"
+                           class="sda-btn-export" title="Download filtered data as Excel">
+                            <i class="fas fa-file-excel" aria-hidden="true"></i>
+                            Export Excel
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <div class="sda-kpis">
+            <div class="sda-kpi sda-kpi--vms">
+                <div class="sda-kpi__inner">
+                    <div>
+                        <div class="sda-kpi__label">Delivered VMs</div>
+                        <div class="sda-kpi__value" id="sdaKpiVms">—</div>
+                    </div>
+                    <div class="sda-kpi__icon" aria-hidden="true"><i class="fas fa-server"></i></div>
+                </div>
+            </div>
+            <div class="sda-kpi sda-kpi--services">
+                <div class="sda-kpi__inner">
+                    <div>
+                        <div class="sda-kpi__label">Delivered Services</div>
+                        <div class="sda-kpi__value" id="sdaKpiServices">—</div>
+                    </div>
+                    <div class="sda-kpi__icon" aria-hidden="true"><i class="fas fa-box-open"></i></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="sda-deliverer-filter" id="sdaDelivererFilter" role="status">
+            <i class="fas fa-user-check" aria-hidden="true"></i>
+            <span>Filtered by deliverer: <strong id="sdaDelivererFilterName"></strong></span>
+            <button type="button" class="sda-deliverer-filter__clear" id="sdaDelivererFilterClear">Clear</button>
+        </div>
+
+        <div class="sda-charts-row">
+            <section class="sda-chart-panel" aria-labelledby="sdaTrendTitle">
+                <div class="sda-chart-panel__head">
+                    <h2 class="sda-chart-panel__title" id="sdaTrendTitle">
+                        <i class="fas fa-chart-line me-2" style="color: var(--sda-accent);"></i>
+                        Delivery Activity Trend
+                    </h2>
+                    <p class="sda-chart-panel__desc mb-0">
+                        Compare deliverers over time — click a point to drill Year → Season → Month → Day.
+                        Work days only (Sat–Wed).
+                    </p>
+                </div>
+                <div class="sda-trend-toolbar">
+                    <div class="sda-field">
+                        <label for="sdaTrendUsers">Deliverers to compare</label>
+                        <select class="form-select form-select-sm sda-user-select" id="sdaTrendUsers" multiple
+                                data-placeholder="Top deliverers (default)"></select>
+                    </div>
+                    <span class="text-muted small align-self-center" id="sdaTrendSummary"></span>
+                </div>
+                <div class="sda-breadcrumb" id="sdaTrendBreadcrumb" aria-label="Trend drill-down path"></div>
+                <div class="sda-chart-wrap" id="sdaTrendChartWrap">
+                    <div class="sda-chart-loading" id="sdaTrendLoading"><div class="spinner-border text-success"></div></div>
+                    <div id="sdaTrendChart" role="img" aria-label="Delivery activity trend chart"></div>
+                </div>
+            </section>
+
+            <section class="sda-chart-panel" aria-labelledby="sdaSunburstTitle">
+                <div class="sda-chart-panel__head">
+                    <h2 class="sda-chart-panel__title" id="sdaSunburstTitle">
+                        <i class="fas fa-chart-pie me-2" style="color: var(--sda-warm);"></i>
+                        Delivery by User
+                    </h2>
+                    <p class="sda-chart-panel__desc mb-0">
+                        Inner ring: deliverers — outer ring: services. Click a deliverer to filter all charts and the table.
+                    </p>
+                </div>
+                <div class="sda-chart-wrap" id="sdaSunburstWrap">
+                    <div class="sda-chart-loading" id="sdaSunburstLoading"><div class="spinner-border text-success"></div></div>
+                    <div id="sdaSunburstChart" role="img" aria-label="Delivery sunburst chart"></div>
+                </div>
+            </section>
+        </div>
+
+        <section class="sda-table-panel" aria-labelledby="sdaTableTitle">
+            <div class="sda-table-panel__head">
+                <h2 class="sda-table-panel__title" id="sdaTableTitle">
+                    <i class="fas fa-table" aria-hidden="true"></i>
+                    Delivery Records
+                </h2>
+                <span class="sda-row-badge" id="sdaRowCount">0 rows</span>
+            </div>
+            <div class="sda-loading is-active" id="sdaLoading">
+                <div class="spinner-border text-success" role="status"></div>
+                <div class="mt-2">Loading delivery data…</div>
+            </div>
+            <div class="sda-table-scroll">
+                <table class="sda-table" id="sdaTable" hidden>
+                    <thead>
+                        <tr>
+                            <th>Service Name</th>
+                            <th>Service Code</th>
+                            <th>SDM-ID</th>
+                            <th>IP Address</th>
+                            <th>Data Center</th>
+                            <th>Delivery Code</th>
+                            <th>Delivery Date</th>
+                            <th>Department</th>
+                            <th>Delivered By</th>
+                        </tr>
+                    </thead>
+                    <tbody id="sdaTableBody"></tbody>
+                </table>
+            </div>
+            <div class="sda-empty d-none" id="sdaEmpty">
+                <div class="sda-empty__icon"><i class="fas fa-inbox" aria-hidden="true"></i></div>
+                <div class="sda-empty__title">No records found</div>
+                <p class="mb-0 small">No delivered VMs match the selected filters. Try adjusting the Shamsi period or Service Name.</p>
+            </div>
+        </section>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'services/js/select2.min.js' %}"></script>
+<script src="{% static 'services/js/echarts.min.js' %}"></script>
+<script>
+$(function() {
+    var dataUrl = '{% url "ajax_service_delivery_activity_data" %}';
+    var filterOptionsLoaded = false;
+    var sdaOptionsSync = false;
+    var sdaLoadSeq = 0;
+    var sdaLoadTimer = null;
+    var dateMode = 'season';
+    var sdaTrendChart = null;
+    var sdaSunburstChart = null;
+    var sdaTrendPayload = null;
+    var sdaDrillStack = [];
+    var sdaSunburstFullTree = null;
+    var sdaSunburstFullTotal = 0;
+    var sdaGlobalDelivererKey = null;
+    var sdaActiveDelivererLabel = null;
+    var sdaDelivererKeyByName = {};
+    var LEVEL_LABELS = { year: 'سال', season: 'فصل', month: 'ماه', day: 'روز' };
+    var NEXT_LEVEL = { year: 'فصل', season: 'ماه', month: 'روز' };
+    var AUTO_DRILL_TARGET = { day: 'day', month: 'day', season: 'month', year: null };
+
+    function initSdaFilterSelects() {
+        if (typeof $.fn.select2 === 'undefined') return;
+        $('.sda-filter-select').each(function() {
+            var $el = $(this);
+            if ($el.hasClass('select2-hidden-accessible')) {
+                $el.select2('destroy');
+            }
+            $el.select2({
+                width: '100%',
+                minimumResultsForSearch: 0,
+                placeholder: $el.data('placeholder') || 'Search…',
+                allowClear: false,
+                dropdownAutoWidth: false
+            });
+        });
+    }
+
+    if ($('#sdaTrendUsers').length && typeof $.fn.select2 !== 'undefined') {
+        $('#sdaTrendUsers').select2({
+            width: '100%',
+            placeholder: 'Top deliverers (default)',
+            allowClear: true
+        });
+    }
+
+    function setDateMode(mode) {
+        dateMode = mode;
+        $('#sdaDateModePills .sda-mode-pill').removeClass('is-active');
+        $('#sdaDateModePills .sda-mode-pill[data-mode="' + mode + '"]').addClass('is-active');
+        $('#sdaDateControls [data-control]').addClass('d-none');
+        if (mode === 'year') $('[data-control="year"]').removeClass('d-none');
+        else if (mode === 'season') $('[data-control="year"], [data-control="season"]').removeClass('d-none');
+        else if (mode === 'month') $('[data-control="year"], [data-control="month"]').removeClass('d-none');
+        else if (mode === 'day') $('[data-control="year"], [data-control="day"]').removeClass('d-none');
+        else if (mode === 'range') $('[data-control="range-from"], [data-control="range-to"]').removeClass('d-none');
+    }
+    $('#sdaDateModePills').on('click', '.sda-mode-pill', function() {
+        setDateMode($(this).data('mode'));
+        loadData();
+    });
+
+    function escapeHtml(str) {
+        return String(str == null ? '' : str)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+    function formatNum(n) {
+        return (n || 0).toLocaleString('en-US');
+    }
+    function multiVal(id) {
+        var v = $('#' + id).val();
+        return v ? (Array.isArray(v) ? v : [v]) : [];
+    }
+
+    function fillSelect($el, options) {
+        var current = $el.val() || 'all';
+        $el.empty();
+        (options || []).forEach(function(opt) {
+            $el.append($('<option></option>').attr('value', opt.value).text(opt.label));
+        });
+        var hasCurrent = false;
+        $el.find('option').each(function() {
+            if (String($(this).val()) === String(current)) hasCurrent = true;
+        });
+        $el.val(hasCurrent ? current : 'all');
+        if ($el.hasClass('select2-hidden-accessible')) {
+            sdaOptionsSync = true;
+            $el.trigger('change.select2');
+            sdaOptionsSync = false;
+        }
+    }
+
+    function applyFilterOptions(opts) {
+        if (!opts) return;
+        sdaOptionsSync = true;
+        fillSelect($('#sdaServiceName'), opts.service_names);
+        sdaOptionsSync = false;
+        filterOptionsLoaded = true;
+    }
+
+    function pad2(v) {
+        v = String(v == null ? '' : v);
+        return v.length < 2 ? '0' + v : v;
+    }
+    function jalaliDateStr(y, m, d) {
+        if (!y || !m || !d) return '';
+        return y + '/' + pad2(m) + '/' + pad2(d);
+    }
+
+    var sdaUserSync = false;
+    function syncTrendUserOptions(users) {
+        var $sel = $('#sdaTrendUsers');
+        var selected = multiVal('sdaTrendUsers');
+        sdaUserSync = true;
+        $sel.empty();
+        (users || []).forEach(function(u) {
+            $sel.append($('<option></option>').attr('value', u.id).text(u.label));
+        });
+        var valid = selected.filter(function(v) {
+            var found = false;
+            $sel.find('option').each(function() {
+                if (String($(this).val()) === String(v)) found = true;
+            });
+            return found;
+        });
+        if (valid.length) {
+            $sel.val(valid);
+        }
+        if ($sel.hasClass('select2-hidden-accessible')) {
+            $sel.trigger('change.select2');
+        }
+        sdaUserSync = false;
+    }
+
+    function buildQueryString() {
+        var qs = new URLSearchParams();
+        qs.set('service_name', $('#sdaServiceName').val() || 'all');
+        qs.set('date_mode', dateMode);
+        if (dateMode === 'day') {
+            var dayVal = jalaliDateStr($('#sdaTrendYear').val(), $('#sdaDayMonth').val(), $('#sdaDayNum').val());
+            if (dayVal) qs.set('day', dayVal);
+        } else if (dateMode !== 'range') {
+            var trendYear = $('#sdaTrendYear').val();
+            if (trendYear) qs.set('year', trendYear);
+        }
+        if (dateMode === 'season') qs.set('season', $('#sdaTrendSeason').val());
+        if (dateMode === 'month') qs.set('trend_month', $('#sdaTrendMonth').val());
+        if (dateMode === 'range') {
+            var fromVal = jalaliDateStr($('#sdaRangeFromYear').val(), $('#sdaRangeFromMonth').val(), $('#sdaRangeFromDay').val());
+            var toVal = jalaliDateStr($('#sdaRangeToYear').val(), $('#sdaRangeToMonth').val(), $('#sdaRangeToDay').val());
+            if (fromVal) qs.set('date_from', fromVal);
+            if (toVal) qs.set('date_to', toVal);
+        }
+        multiVal('sdaTrendUsers').forEach(function(v) { qs.append('trend_user_id', v); });
+        if (sdaGlobalDelivererKey) qs.set('deliverer_key', sdaGlobalDelivererKey);
+        return qs.toString();
+    }
+
+    function buildExportQuery() {
+        return buildQueryString();
+    }
+    function updateExportLink() {
+        var base = '{% url "export_service_delivery_activity_excel" %}';
+        $('#sdaExportExcel').attr('href', base + '?' + buildExportQuery());
+    }
+
+    function formatTrendPeriodLabel() {
+        var modeLabels = { year: 'سال', season: 'فصل', month: 'ماه', day: 'روز', range: 'بازه' };
+        var parts = [modeLabels[dateMode] || 'سال'];
+        if (dateMode === 'day') {
+            parts.push(jalaliDateStr($('#sdaTrendYear').val(), $('#sdaDayMonth').val(), $('#sdaDayNum').val()));
+        } else if (dateMode === 'range') {
+            parts.push(jalaliDateStr($('#sdaRangeFromYear').val(), $('#sdaRangeFromMonth').val(), $('#sdaRangeFromDay').val()));
+            parts.push('→');
+            parts.push(jalaliDateStr($('#sdaRangeToYear').val(), $('#sdaRangeToMonth').val(), $('#sdaRangeToDay').val()));
+        } else {
+            if ($('#sdaTrendYear').val()) parts.push($('#sdaTrendYear').val());
+            if (dateMode === 'season' && $('#sdaTrendSeason').val()) {
+                parts.push($('#sdaTrendSeason option:selected').text());
+            }
+            if (dateMode === 'month' && $('#sdaTrendMonth').val()) {
+                parts.push($('#sdaTrendMonth option:selected').text());
+            }
+        }
+        return parts.join(' · ');
+    }
+
+    function updateMeta(rowCount) {
+        var parts = [formatTrendPeriodLabel()];
+        var svc = $('#sdaServiceName').val();
+        if (svc && svc !== 'all') parts.push(svc);
+        if (sdaActiveDelivererLabel) parts.push('Deliverer: ' + sdaActiveDelivererLabel);
+        $('#sdaTopbarMeta').text(parts.join(' · '));
+        $('#sdaRowCount').text(formatNum(rowCount) + ' row' + (rowCount === 1 ? '' : 's'));
+        updateDelivererFilterBadge();
+    }
+
+    function updateDelivererFilterBadge() {
+        var active = !!(sdaGlobalDelivererKey && sdaActiveDelivererLabel);
+        $('#sdaDelivererFilter').toggleClass('is-active', active);
+        $('#sdaDelivererFilterName').text(sdaActiveDelivererLabel || '');
+    }
+
+    function buildGroupsFromRows(rows) {
+        var map = {};
+        (rows || []).forEach(function(r) {
+            var sk = [r.service_name, r.service_code, r.sdm_id].join('\u0001');
+            var dk = [r.service_delivery_code, r.service_delivery_date, r.department_name, r.delivered_by].join('\u0001');
+            if (!map[sk]) map[sk] = { service_name: r.service_name, service_code: r.service_code, sdm_id: r.sdm_id, _d: {} };
+            if (!map[sk]._d[dk]) {
+                map[sk]._d[dk] = {
+                    service_delivery_code: r.service_delivery_code,
+                    service_delivery_date: r.service_delivery_date,
+                    department_name: r.department_name,
+                    delivered_by: r.delivered_by,
+                    lines: []
+                };
+            }
+            map[sk]._d[dk].lines.push({ ip_address: r.ip_address, data_center: r.data_center });
+        });
+        return Object.keys(map).map(function(sk) {
+            var g = map[sk];
+            return {
+                service_name: g.service_name,
+                service_code: g.service_code,
+                sdm_id: g.sdm_id,
+                deliveries: Object.keys(g._d).map(function(dk) { return g._d[dk]; })
+            };
+        });
+    }
+
+    function renderTableGroups(groups) {
+        var $body = $('#sdaTableBody');
+        $body.empty();
+        var totalRows = 0;
+        groups = (groups || []).filter(function(service) {
+            return (service.deliveries || []).some(function(del) { return (del.lines || []).length > 0; });
+        });
+        if (!groups.length) {
+            $('#sdaTable').prop('hidden', true);
+            $('#sdaEmpty').removeClass('d-none');
+            updateMeta(0);
+            return;
+        }
+        $('#sdaEmpty').addClass('d-none');
+        $('#sdaTable').prop('hidden', false);
+        groups.forEach(function(service) {
+            var deliveries = (service.deliveries || []).filter(function(del) {
+                return (del.lines || []).length > 0;
+            });
+            var serviceRowspan = 0;
+            deliveries.forEach(function(del) { serviceRowspan += del.lines.length; });
+            if (serviceRowspan < 1) return;
+            totalRows += serviceRowspan;
+            var serviceRendered = false;
+            deliveries.forEach(function(del) {
+                var lines = del.lines || [];
+                var delRowspan = lines.length;
+                var delRendered = false;
+                lines.forEach(function(line) {
+                    var html = '<tr>';
+                    if (!serviceRendered) {
+                        html += '<td class="sda-cell-name sda-group-cell" rowspan="' + serviceRowspan + '">' + escapeHtml(service.service_name) + '</td>';
+                        html += '<td class="sda-cell-mono sda-group-cell" rowspan="' + serviceRowspan + '">' + escapeHtml(service.service_code) + '</td>';
+                        html += '<td class="sda-cell-mono sda-group-cell" rowspan="' + serviceRowspan + '">' + escapeHtml(service.sdm_id) + '</td>';
+                        serviceRendered = true;
+                    }
+                    html += '<td class="sda-cell-mono">' + escapeHtml(line.ip_address) + '</td>';
+                    html += '<td>' + escapeHtml(line.data_center) + '</td>';
+                    if (!delRendered) {
+                        html += '<td class="sda-cell-mono sda-group-cell" rowspan="' + delRowspan + '">' + escapeHtml(del.service_delivery_code) + '</td>';
+                        html += '<td class="sda-group-cell" rowspan="' + delRowspan + '">' + escapeHtml(del.service_delivery_date) + '</td>';
+                        html += '<td class="sda-cell-dept sda-group-cell" rowspan="' + delRowspan + '">' + escapeHtml(del.department_name) + '</td>';
+                        html += '<td class="sda-group-cell" rowspan="' + delRowspan + '">' + escapeHtml(del.delivered_by) + '</td>';
+                        delRendered = true;
+                    }
+                    html += '</tr>';
+                    $body.append(html);
+                });
+            });
+        });
+        updateMeta(totalRows);
+    }
+
+    function setChartLoading(on) {
+        $('#sdaTrendLoading, #sdaSunburstLoading').toggleClass('is-active', !!on);
+    }
+
+    function drillToTargetLevel(targetLevel) {
+        sdaDrillStack = [];
+        if (!targetLevel || !sdaTrendPayload || !sdaTrendPayload.drill_tree) return;
+        var nodes = sdaTrendPayload.drill_tree;
+        while (nodes && nodes.length) {
+            if (nodes[0].level === targetLevel) break;
+            var node = nodes[0];
+            if (!node.children || !node.children.length) break;
+            sdaDrillStack.push(node);
+            nodes = node.children;
+        }
+    }
+    function getViewNodes() {
+        if (!sdaTrendPayload || !sdaTrendPayload.drill_tree) return [];
+        if (!sdaDrillStack.length) return sdaTrendPayload.drill_tree;
+        return (sdaDrillStack[sdaDrillStack.length - 1].children || []);
+    }
+    function getViewLevel() {
+        var nodes = getViewNodes();
+        return nodes.length ? nodes[0].level : 'year';
+    }
+    function formatTrendRangeLabel() {
+        if (!sdaTrendPayload) return '';
+        var from = sdaTrendPayload.date_from || '';
+        var to = sdaTrendPayload.date_to || '';
+        if (!from && !to) return '';
+        return '\u202a' + from + ' \u2192 ' + to + '\u202c';
+    }
+    function updateTrendSummary() {
+        if (!sdaTrendPayload) return;
+        var rangeLabel = formatTrendRangeLabel();
+        var parts = [];
+        if (rangeLabel) parts.push(rangeLabel);
+        parts.push('View: ' + (LEVEL_LABELS[getViewLevel()] || 'سال'));
+        parts.push(formatNum(sdaTrendPayload.grand_total || 0) + ' delivery touch(es)');
+        $('#sdaTrendSummary').text(parts.join(' · '));
+    }
+    function updateTrendBreadcrumb() {
+        var viewLevel = getViewLevel();
+        var nodes = getViewNodes();
+        var rootLevel = (sdaTrendPayload && sdaTrendPayload.drill_tree && sdaTrendPayload.drill_tree[0])
+            ? sdaTrendPayload.drill_tree[0].level
+            : 'year';
+        var parts = ['<button type="button" class="sda-crumb' + (sdaDrillStack.length ? '' : ' is-current') +
+            '" data-depth="-1">' + (LEVEL_LABELS[rootLevel] || rootLevel) + '</button>'];
+        sdaDrillStack.forEach(function(node, idx) {
+            parts.push('<span class="sda-crumb-sep">›</span>');
+            parts.push('<button type="button" class="sda-crumb' + (idx === sdaDrillStack.length - 1 ? ' is-current' : '') +
+                '" data-depth="' + idx + '">' + escapeHtml(node.label) + '</button>');
+        });
+        parts.push('<span class="sda-drill-hint">' + (NEXT_LEVEL[viewLevel]
+            ? ('Click a point to drill to ' + NEXT_LEVEL[viewLevel])
+            : 'Daily detail — work days only (Sat–Wed)') + '</span>');
+        $('#sdaTrendBreadcrumb').html(parts.join(''));
+        $('#sdaTrendChartWrap').toggleClass('is-drillable', viewLevel !== 'day' && nodes.some(function(n) {
+            return n.children && n.children.length;
+        }));
+    }
+    function trendAreaShadowStyle(hexColor) {
+        var hex = (hexColor || '#0d9488').replace('#', '');
+        if (hex.length === 3) hex = hex.split('').map(function(c) { return c + c; }).join('');
+        var r = parseInt(hex.slice(0, 2), 16), g = parseInt(hex.slice(2, 4), 16), b = parseInt(hex.slice(4, 6), 16);
+        var base = 'rgba(' + r + ',' + g + ',' + b + ',';
+        return { color: { type: 'linear', x: 0, y: 0, x2: 0, y2: 1, colorStops: [
+            { offset: 0, color: base + '0.32)' }, { offset: 0.55, color: base + '0.12)' }, { offset: 1, color: base + '0.02)' }
+        ] } };
+    }
+    function renderTrendChart() {
+        var el = document.getElementById('sdaTrendChart');
+        if (!el) return;
+        if (typeof echarts === 'undefined') {
+            console.warn('ECharts failed to load — check static file services/js/echarts.min.js');
+            return;
+        }
+        if (!sdaTrendChart) sdaTrendChart = echarts.init(el);
+        var nodes = getViewNodes();
+        var seriesMeta = (sdaTrendPayload && sdaTrendPayload.series) || [];
+        var viewLevel = getViewLevel();
+        updateTrendBreadcrumb();
+        if (!nodes.length) {
+            sdaTrendChart.clear();
+            sdaTrendChart.setOption({ title: { text: 'No deliveries in selected period', left: 'center', top: 'center',
+                textStyle: { color: '#94a3b8', fontSize: 14, fontWeight: 500 } } }, true);
+            return;
+        }
+        var categories = nodes.map(function(n) { return n.label; });
+        var seriesList = [];
+        var totalMeta = (sdaTrendPayload && sdaTrendPayload.total_series) || { name: 'Total Deliveries', color: '#0f172a' };
+        seriesList.push({
+            name: totalMeta.name,
+            type: 'line',
+            smooth: true,
+            symbol: 'diamond',
+            symbolSize: 9,
+            lineStyle: { width: 3, color: totalMeta.color },
+            itemStyle: { color: totalMeta.color },
+            areaStyle: trendAreaShadowStyle(totalMeta.color),
+            emphasis: { focus: 'series', areaStyle: trendAreaShadowStyle(totalMeta.color) },
+            z: 100,
+            data: nodes.map(function(n) { return n.total || 0; })
+        });
+        seriesMeta.forEach(function(s, idx) {
+            seriesList.push({
+                name: s.name, type: 'line', smooth: true, symbol: 'circle', symbolSize: 8,
+                lineStyle: { width: 2.5 }, itemStyle: { color: s.color },
+                areaStyle: trendAreaShadowStyle(s.color),
+                emphasis: { focus: 'series', areaStyle: trendAreaShadowStyle(s.color) },
+                z: idx + 1,
+                data: nodes.map(function(n) { return ((n.counts || {})[String(s.user_id)]) || 0; })
+            });
+        });
+        sdaTrendChart.setOption({
+            tooltip: {
+                trigger: 'axis', backgroundColor: 'rgba(15, 23, 42, 0.92)', borderWidth: 0,
+                textStyle: { color: '#f8fafc', fontSize: 12 },
+                formatter: function(params) {
+                    if (!params || !params.length) return '';
+                    var idx = params[0].dataIndex, node = nodes[idx] || {};
+                    var lines = ['<strong>' + escapeHtml(node.label || '') + '</strong>',
+                        '<span style="opacity:0.75;font-size:11px">' + (LEVEL_LABELS[node.level] || '') + '</span>'];
+                    params.forEach(function(p) {
+                        lines.push(p.marker + ' ' + p.seriesName + ': <strong>' + formatNum(p.value) + '</strong>');
+                    });
+                    if (node.children && node.children.length) {
+                        lines.push('<span style="opacity:0.7;font-size:11px">Click to drill down</span>');
+                    }
+                    return lines.join('<br/>');
+                }
+            },
+            legend: { type: 'scroll', bottom: 0, textStyle: { fontSize: 11 } },
+            grid: { left: 56, right: 24, top: 28, bottom: categories.length > 16 ? 88 : 64 },
+            dataZoom: categories.length > 16 ? [
+                { type: 'inside', start: 0, end: Math.min(100, Math.round(1600 / categories.length)) },
+                { type: 'slider', height: 18, bottom: 36, start: 0, end: Math.min(100, Math.round(1600 / categories.length)) }
+            ] : [],
+            xAxis: {
+                type: 'category', data: categories, name: LEVEL_LABELS[viewLevel] || '',
+                nameLocation: 'middle', nameGap: 28, nameTextStyle: { color: '#64748b', fontSize: 11, fontWeight: 600 },
+                axisLabel: { color: '#64748b', fontSize: 11, interval: 0, rotate: categories.length > 8 ? 35 : 0 }
+            },
+            yAxis: {
+                type: 'value', name: 'Delivered VMs', minInterval: 1,
+                splitLine: { lineStyle: { color: '#eef2f6', type: 'dashed' } }
+            },
+            series: seriesList
+        }, true);
+        requestAnimationFrame(function() {
+            try { sdaTrendChart.resize(); } catch (e) { /* ignore */ }
+        });
+        sdaTrendChart.off('click');
+        sdaTrendChart.on('click', function(params) {
+            var idx = params.dataIndex;
+            if (idx == null && params.componentType === 'xAxis') {
+                idx = categories.indexOf(params.value);
+            }
+            if (idx == null || idx < 0) return;
+            var node = nodes[idx];
+            if (node && node.children && node.children.length) {
+                sdaDrillStack.push(node);
+                renderTrendChart();
+                updateTrendSummary();
+            }
+        });
+    }
+
+    function indexDelivererKeys(tree) {
+        sdaDelivererKeyByName = {};
+        (tree.children || []).forEach(function(c) {
+            if (c.name && c.deliverer_key) sdaDelivererKeyByName[c.name] = c.deliverer_key;
+        });
+    }
+
+    function resolveSunburstDelivererKey(params) {
+        if (!params) return null;
+        var data = params.data || {};
+        if (data.deliverer_key) return data.deliverer_key;
+        var path = params.treePathInfo || [];
+        for (var i = 0; i < path.length; i++) {
+            var seg = path[i];
+            if (seg && seg.data && seg.data.deliverer_key) return seg.data.deliverer_key;
+        }
+        var userName = null;
+        if (path.length >= 2 && path[1].name) userName = path[1].name;
+        else if (data.children && data.children.length) userName = data.name;
+        if (userName && sdaDelivererKeyByName[userName]) return sdaDelivererKeyByName[userName];
+        return null;
+    }
+
+    function applyGlobalDelivererFilter(delivererKey) {
+        if (!delivererKey) return;
+        sdaGlobalDelivererKey = delivererKey;
+        sdaDrillStack = [];
+        loadData();
+    }
+
+    function clearGlobalDelivererFilter() {
+        if (!sdaGlobalDelivererKey) return;
+        sdaGlobalDelivererKey = null;
+        sdaActiveDelivererLabel = null;
+        sdaDrillStack = [];
+        $('#sdaTrendUsers').val(null);
+        if ($('#sdaTrendUsers').hasClass('select2-hidden-accessible')) {
+            sdaUserSync = true;
+            $('#sdaTrendUsers').trigger('change.select2');
+            sdaUserSync = false;
+        }
+        loadData();
+    }
+
+    function sunburstCenterFontSize(numStr) {
+        var len = (numStr || '').length;
+        if (len <= 3) return 36;
+        if (len <= 5) return 28;
+        if (len <= 7) return 22;
+        return 18;
+    }
+    function buildSunburstCenterGraphic(total, focusUser) {
+        var totalStr = formatNum(total);
+        var numFont = sunburstCenterFontSize(totalStr);
+        var labelPart;
+        if (focusUser) {
+            var shortName = focusUser.length > 20 ? focusUser.slice(0, 18) + '…' : focusUser;
+            labelPart = '{user|' + shortName + '}\n{gap| }\n';
+        } else {
+            labelPart = '{label|Delivered}\n{label|Services}\n{gap| }\n';
+        }
+        return {
+            type: 'text',
+            left: 'center',
+            top: 'center',
+            style: {
+                text: labelPart + '{value|' + totalStr + '}',
+                rich: {
+                    label: { fontSize: 11, fontWeight: 500, fill: '#94a3b8', lineHeight: 15, align: 'center' },
+                    user: { fontSize: 10, fontWeight: 600, fill: '#64748b', lineHeight: 14, align: 'center', width: 92, overflow: 'truncate' },
+                    gap: { fontSize: 4, lineHeight: 10 },
+                    value: { fontSize: numFont, fontWeight: 700, fill: '#0f172a', lineHeight: numFont + 6, align: 'center' }
+                },
+                textAlign: 'center',
+                textVerticalAlign: 'middle'
+            },
+            z: 10
+        };
+    }
+
+    function updateSunburstCenter() {
+        if (!sdaSunburstChart) return;
+        sdaSunburstChart.setOption({
+            graphic: [buildSunburstCenterGraphic(sdaSunburstFullTotal, sdaActiveDelivererLabel)]
+        });
+    }
+
+    function renderSunburst(tree, total) {
+        var el = document.getElementById('sdaSunburstChart');
+        if (!el || typeof echarts === 'undefined') return;
+        if (!sdaSunburstChart) sdaSunburstChart = echarts.init(el);
+        sdaSunburstFullTree = tree;
+        sdaSunburstFullTotal = total || 0;
+        if (!tree || !tree.children || !tree.children.length) {
+            sdaSunburstChart.clear();
+            sdaSunburstChart.setOption({ title: { text: 'No delivery data', left: 'center', top: 'center',
+                textStyle: { color: '#94a3b8', fontSize: 14, fontWeight: 500 } } }, true);
+            return;
+        }
+        indexDelivererKeys(tree);
+        sdaSunburstChart.setOption({
+            color: ['#0d9488', '#2563eb', '#d97706', '#7c3aed', '#dc2626', '#0891b2', '#ca8a04', '#db2777'],
+            tooltip: {
+                trigger: 'item',
+                backgroundColor: 'rgba(15, 23, 42, 0.92)',
+                borderWidth: 0,
+                textStyle: { color: '#f8fafc', fontSize: 13 },
+                formatter: function(p) {
+                    return '<strong>' + escapeHtml(p.name) + '</strong><br/>' + formatNum(p.value) + ' VM(s)';
+                }
+            },
+            graphic: [buildSunburstCenterGraphic(sdaSunburstFullTotal, sdaActiveDelivererLabel)],
+            series: [{
+                type: 'sunburst',
+                radius: ['34%', '92%'],
+                sort: 'desc',
+                nodeClick: false,
+                animationDuration: 750,
+                emphasis: { focus: 'ancestor', itemStyle: { shadowBlur: 16, shadowColor: 'rgba(15,23,42,0.2)' } },
+                data: tree.children || [],
+                itemStyle: { borderWidth: 2.5, borderColor: '#ffffff' },
+                label: { color: '#fff', fontWeight: 600, minAngle: 6, overflow: 'truncate' },
+                levels: [{}, {
+                    r0: '34%', r: '58%',
+                    label: { rotate: 'tangential', fontSize: 12, fontWeight: 700 }
+                }, {
+                    r0: '58%', r: '92%',
+                    label: { rotate: 'radial', fontSize: 9, fontWeight: 500 }
+                }]
+            }]
+        }, true);
+        requestAnimationFrame(function() {
+            try { sdaSunburstChart.resize(); } catch (e) { /* ignore */ }
+        });
+        sdaSunburstChart.off('click');
+        sdaSunburstChart.on('click', function(params) {
+            var delivererKey = resolveSunburstDelivererKey(params);
+            if (!delivererKey) return;
+            if (delivererKey === sdaGlobalDelivererKey) return;
+            applyGlobalDelivererFilter(delivererKey);
+        });
+    }
+
+    function applyChartPayload(data) {
+        sdaTrendPayload = data.trend || null;
+        sdaDrillStack = [];
+        if (data.active_deliverer_key) {
+            sdaGlobalDelivererKey = data.active_deliverer_key;
+            sdaActiveDelivererLabel = data.active_deliverer_label || null;
+        } else {
+            sdaGlobalDelivererKey = null;
+            sdaActiveDelivererLabel = null;
+        }
+        if (sdaTrendPayload && sdaTrendPayload.users) {
+            syncTrendUserOptions(sdaTrendPayload.users);
+        }
+        if (sdaGlobalDelivererKey) {
+            sdaUserSync = true;
+            var $users = $('#sdaTrendUsers');
+            var hasDeliverer = false;
+            $users.find('option').each(function() {
+                if (String($(this).val()) === String(sdaGlobalDelivererKey)) hasDeliverer = true;
+            });
+            if (hasDeliverer) {
+                $users.val([sdaGlobalDelivererKey]);
+                if ($users.hasClass('select2-hidden-accessible')) {
+                    $users.trigger('change.select2');
+                }
+            }
+            sdaUserSync = false;
+        }
+        drillToTargetLevel(AUTO_DRILL_TARGET[dateMode] || null);
+        renderTrendChart();
+        updateTrendSummary();
+        renderSunburst(data.sunburst || {}, data.sunburst_total || 0);
+        updateDelivererFilterBadge();
+    }
+
+    function resizeCharts() {
+        if (sdaTrendChart) {
+            try { sdaTrendChart.resize(); } catch (e) { /* ignore */ }
+        }
+        if (sdaSunburstChart) {
+            try { sdaSunburstChart.resize(); } catch (e) { /* ignore */ }
+        }
+    }
+
+    function loadData() {
+        if (sdaLoadTimer) clearTimeout(sdaLoadTimer);
+        sdaLoadTimer = setTimeout(function() { loadDataNow(); }, 180);
+    }
+
+    function loadDataNow() {
+        var seq = ++sdaLoadSeq;
+        updateExportLink();
+        $('#sdaLoading').addClass('is-active');
+        setChartLoading(true);
+        $('#sdaTable').prop('hidden', true);
+        $.getJSON(dataUrl + '?' + buildQueryString()).done(function(data) {
+            if (seq !== sdaLoadSeq) return;
+            if (!data || !data.success) {
+                $('#sdaEmpty').removeClass('d-none');
+                $('#sdaEmpty .sda-empty__title').text('Load failed');
+                $('#sdaEmpty p').text((data && data.message) || 'Could not load delivery data.');
+                updateMeta(0);
+                return;
+            }
+            if (data.filter_options) {
+                applyFilterOptions(data.filter_options);
+            }
+            var vms = data.kpi_vms != null ? data.kpi_vms : 0;
+            var services = data.kpi_services != null ? data.kpi_services : 0;
+            $('#sdaKpiVms').text(formatNum(vms));
+            $('#sdaKpiServices').text(formatNum(services));
+            var groups = data.table_groups && data.table_groups.length
+                ? data.table_groups
+                : buildGroupsFromRows(data.rows || []);
+            renderTableGroups(groups);
+            applyChartPayload(data);
+            setTimeout(resizeCharts, 50);
+        }).fail(function(xhr) {
+            if (seq !== sdaLoadSeq) return;
+            $('#sdaEmpty').removeClass('d-none');
+            $('#sdaEmpty .sda-empty__title').text('Connection error');
+            var msg = 'Failed to load delivery data. Please try again.';
+            if (xhr && xhr.responseJSON && xhr.responseJSON.message) {
+                msg = xhr.responseJSON.message;
+            } else if (xhr && xhr.responseText && xhr.responseText.indexOf('<!DOCTYPE') !== -1) {
+                msg = 'Session expired or access denied. Please refresh and sign in again.';
+            }
+            $('#sdaEmpty p').text(msg);
+            updateMeta(0);
+            applyChartPayload({ trend: { drill_tree: [], series: [] }, sunburst: {}, sunburst_total: 0 });
+        }).always(function() {
+            if (seq !== sdaLoadSeq) return;
+            $('#sdaLoading').removeClass('is-active');
+            setChartLoading(false);
+        });
+    }
+
+    $('#sdaServiceName').on('change', function() {
+        if (sdaOptionsSync) return;
+        loadData();
+    });
+    $('#sdaApplyChartFilters').on('click', loadData);
+    $('#sdaTrendYear, #sdaTrendSeason, #sdaTrendMonth, #sdaDayMonth, #sdaDayNum, #sdaRangeFromYear, #sdaRangeFromMonth, #sdaRangeFromDay, #sdaRangeToYear, #sdaRangeToMonth, #sdaRangeToDay').on('change', loadData);
+    $('#sdaTrendUsers').on('change', function() {
+        if (sdaUserSync) return;
+        var selected = multiVal('sdaTrendUsers');
+        if (selected.length === 1) {
+            sdaGlobalDelivererKey = selected[0];
+        } else {
+            sdaGlobalDelivererKey = null;
+            sdaActiveDelivererLabel = null;
+        }
+        sdaDrillStack = [];
+        loadData();
+    });
+    $('#sdaTrendBreadcrumb').on('click', '.sda-crumb:not(.is-current)', function() {
+        var depth = parseInt($(this).data('depth'), 10);
+        if (depth < 0) sdaDrillStack = [];
+        else sdaDrillStack = sdaDrillStack.slice(0, depth + 1);
+        renderTrendChart();
+        updateTrendSummary();
+    });
+
+    $(window).on('resize', resizeCharts);
+
+    $('#sdaDelivererFilterClear').on('click', clearGlobalDelivererFilter);
+
+    initSdaFilterSelects();
+    setDateMode('season');
+    loadData();
+});
+</script>
+{% endblock %}

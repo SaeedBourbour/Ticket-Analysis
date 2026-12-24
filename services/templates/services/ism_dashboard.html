@@ -1,0 +1,1397 @@
+{% extends 'services/base.html' %}
+{% load static %}
+
+{% block title %}ISM Dashboard{% endblock %}
+
+{% block extra_css %}
+<link href="{% static 'services/css/select2.min.css' %}" rel="stylesheet">
+<style>
+    :root {
+        --ism-bg: #f0fdfa;
+        --ism-surface: #ffffff;
+        --ism-border: #e2e8f0;
+        --ism-text: #0f172a;
+        --ism-muted: #64748b;
+        --ism-accent: #0d9488;
+        --ism-accent-soft: #ccfbf1;
+        --ism-accent-deep: #115e59;
+        --ism-radius: 16px;
+        --ism-shadow: 0 4px 24px rgba(15, 23, 42, 0.06);
+    }
+
+    .ism-page {
+        background: linear-gradient(165deg, #ecfeff 0%, var(--ism-bg) 35%, #f8fafc 100%);
+        min-height: calc(100vh - 56px);
+        padding-bottom: 3rem;
+        width: calc(100% + 2.5rem);
+        max-width: none;
+        margin-left: -1.25rem;
+        margin-right: -1.25rem;
+        margin-top: -0.75rem;
+    }
+    .ism-page-inner {
+        width: 100%;
+        max-width: none;
+        padding-left: 1.25rem;
+        padding-right: 1.25rem;
+    }
+
+    .ism-topbar {
+        background: var(--ism-surface);
+        border-bottom: 1px solid var(--ism-border);
+        padding: 1.25rem 0;
+        margin-bottom: 1.5rem;
+        box-shadow: 0 1px 0 rgba(15, 23, 42, 0.04);
+    }
+    .ism-topbar__inner {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+    }
+    .ism-topbar__title {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: var(--ism-text);
+        margin: 0;
+        letter-spacing: -0.02em;
+    }
+    .ism-topbar__meta { color: var(--ism-muted); font-size: 0.875rem; margin-top: 0.25rem; }
+
+    /* Side-by-side filters */
+    .ism-filters-row {
+        display: grid;
+        grid-template-columns: minmax(280px, 0.95fr) minmax(320px, 1.25fr);
+        gap: 1rem;
+        margin-bottom: 1.25rem;
+        align-items: stretch;
+    }
+    @media (max-width: 991px) {
+        .ism-filters-row { grid-template-columns: 1fr; }
+    }
+
+    .ism-filter-card {
+        background: var(--ism-surface);
+        border: 1px solid var(--ism-border);
+        border-radius: var(--ism-radius);
+        box-shadow: var(--ism-shadow);
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+    }
+    .ism-filter-card__head {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.75rem 1rem;
+        background: linear-gradient(90deg, var(--ism-accent-soft), transparent);
+        border-bottom: 1px solid var(--ism-border);
+        font-weight: 600;
+        font-size: 0.8125rem;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--ism-accent-deep);
+    }
+    .ism-filter-card__body {
+        padding: 1rem;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+    }
+
+    .ism-mode-pills {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.35rem;
+    }
+    .ism-mode-pill {
+        border: 1px solid var(--ism-border);
+        background: #f8fafc;
+        color: var(--ism-muted);
+        border-radius: 999px;
+        padding: 0.3rem 0.75rem;
+        font-size: 0.75rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.15s ease;
+    }
+    .ism-mode-pill:hover { border-color: var(--ism-accent); color: var(--ism-accent-deep); }
+    .ism-mode-pill.is-active {
+        background: var(--ism-accent);
+        border-color: var(--ism-accent);
+        color: #fff;
+        box-shadow: 0 2px 8px rgba(13, 148, 136, 0.35);
+    }
+
+    .ism-date-controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.65rem;
+        align-items: flex-end;
+    }
+    .ism-dim-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 0.65rem;
+    }
+    @media (min-width: 1200px) {
+        .ism-dim-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+    @media (max-width: 575px) {
+        .ism-dim-grid { grid-template-columns: 1fr; }
+    }
+
+    .ism-field label {
+        display: block;
+        font-size: 0.7rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--ism-muted);
+        margin-bottom: 0.25rem;
+    }
+    .ism-field .form-select,
+    .ism-field .form-control {
+        border-radius: 10px;
+        border-color: var(--ism-border);
+        font-size: 0.875rem;
+    }
+
+    .ism-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-top: auto;
+        padding-top: 0.5rem;
+    }
+    .ism-actions .btn-primary {
+        background: var(--ism-accent);
+        border-color: var(--ism-accent);
+    }
+    .ism-actions .btn-primary:hover {
+        background: var(--ism-accent-deep);
+        border-color: var(--ism-accent-deep);
+    }
+
+    /* KPI strip */
+    .ism-kpi-row {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 0.75rem;
+        margin-bottom: 1.25rem;
+    }
+    @media (max-width: 767px) {
+        .ism-kpi-row { grid-template-columns: repeat(2, 1fr); }
+    }
+    .ism-kpi {
+        background: var(--ism-surface);
+        border: 1px solid var(--ism-border);
+        border-radius: 14px;
+        padding: 1rem 1.1rem;
+        box-shadow: var(--ism-shadow);
+        position: relative;
+        overflow: hidden;
+    }
+    .ism-kpi::before {
+        content: '';
+        position: absolute;
+        top: 0; left: 0; right: 0;
+        height: 3px;
+        background: linear-gradient(90deg, var(--ism-accent), #5eead4);
+    }
+    .ism-kpi__label {
+        font-size: 0.7rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--ism-muted);
+    }
+    .ism-kpi__value {
+        font-size: 1.75rem;
+        font-weight: 700;
+        color: var(--ism-text);
+        line-height: 1.2;
+        margin-top: 0.15rem;
+        font-variant-numeric: tabular-nums;
+    }
+
+    /* Grid panel */
+    .ism-grid-panel {
+        background: var(--ism-surface);
+        border: 1px solid var(--ism-border);
+        border-radius: var(--ism-radius);
+        box-shadow: var(--ism-shadow);
+        overflow: hidden;
+        position: relative;
+    }
+    .ism-grid-panel__head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        padding: 1rem 1.25rem;
+        border-bottom: 1px solid var(--ism-border);
+        background: linear-gradient(180deg, #fff 0%, #f8fafc 100%);
+    }
+    .ism-grid-panel__title {
+        font-size: 1.05rem;
+        font-weight: 700;
+        margin: 0;
+        color: var(--ism-text);
+    }
+    .ism-grid-panel__desc {
+        font-size: 0.8125rem;
+        color: var(--ism-muted);
+        margin: 0.15rem 0 0;
+    }
+    .ism-grid-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.65rem;
+        padding: 0.75rem 1.25rem;
+        border-bottom: 1px solid var(--ism-border);
+        background: #fafbfc;
+    }
+    .ism-grid-search {
+        flex: 1;
+        min-width: 180px;
+        max-width: 320px;
+        position: relative;
+    }
+    .ism-grid-search i {
+        position: absolute;
+        left: 0.75rem;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--ism-muted);
+        font-size: 0.8rem;
+        pointer-events: none;
+    }
+    .ism-grid-search input {
+        padding-left: 2.1rem;
+        border-radius: 999px;
+        border-color: var(--ism-border);
+        font-size: 0.8125rem;
+    }
+    .ism-grid-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+    }
+    .ism-grid-actions .btn {
+        font-size: 0.75rem;
+        border-radius: 999px;
+        padding: 0.3rem 0.75rem;
+    }
+    .ism-cat-nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+        padding: 0.65rem 1.25rem;
+        border-bottom: 1px solid var(--ism-border);
+        background: #fff;
+    }
+    .ism-cat-pill {
+        border: 1px solid var(--ism-border);
+        background: #fff;
+        color: var(--ism-muted);
+        border-radius: 999px;
+        padding: 0.28rem 0.7rem;
+        font-size: 0.72rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.15s ease;
+        max-width: 200px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .ism-cat-pill:hover {
+        border-color: var(--ism-accent);
+        color: var(--ism-accent-deep);
+        background: var(--ism-accent-soft);
+    }
+    .ism-cat-pill.is-active {
+        background: var(--ism-accent);
+        border-color: var(--ism-accent);
+        color: #fff;
+        box-shadow: 0 2px 8px rgba(13, 148, 136, 0.3);
+    }
+    .ism-cat-pill__count {
+        opacity: 0.85;
+        margin-left: 0.25rem;
+        font-weight: 500;
+    }
+    .ism-grid-scroll {
+        overflow-x: auto;
+        max-height: min(72vh, 900px);
+        overflow-y: auto;
+    }
+
+    .ism-table {
+        width: 100%;
+        min-width: 100%;
+        table-layout: auto;
+        border-collapse: separate;
+        border-spacing: 0;
+        font-size: 0.8125rem;
+    }
+    .ism-table thead th {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        background: #f1f5f9;
+        color: #475569;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        font-size: 0.68rem;
+        padding: 0.7rem 0.85rem;
+        border-bottom: 2px solid var(--ism-border);
+        white-space: nowrap;
+    }
+    .ism-table thead th.ism-sortable {
+        cursor: pointer;
+        user-select: none;
+        padding-right: 1.5rem;
+        position: sticky;
+    }
+    .ism-table thead th.ism-sortable:hover {
+        background: #e2e8f0;
+        color: #0f172a;
+    }
+    .ism-table thead th.ism-sort-active {
+        background: #e0f2fe;
+        color: #0369a1;
+    }
+    .ism-sort-indicator {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.15rem;
+        margin-left: 0.35rem;
+        font-size: 0.62rem;
+        vertical-align: middle;
+        color: #64748b;
+    }
+    .ism-sort-indicator .ism-sort-order {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 0.95rem;
+        height: 0.95rem;
+        border-radius: 999px;
+        background: #0ea5e9;
+        color: #fff;
+        font-weight: 700;
+        font-size: 0.58rem;
+        line-height: 1;
+    }
+    .ism-sort-hint {
+        font-size: 0.72rem;
+        color: var(--ism-muted);
+    }
+    .ism-table tbody td {
+        padding: 0.65rem 0.85rem;
+        border-bottom: 1px solid #f1f5f9;
+        vertical-align: middle;
+        color: #334155;
+        max-width: 320px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .ism-table tbody td.ism-ticket-title {
+        max-width: 480px;
+    }
+    .ism-table tbody tr.ism-data-row {
+        transition: background 0.12s ease, box-shadow 0.12s ease;
+    }
+    .ism-table tbody tr.ism-data-row:hover {
+        background: #f0fdfa;
+        box-shadow: inset 3px 0 0 var(--ism-accent);
+    }
+    .ism-table tbody tr.ism-data-row:nth-child(even) {
+        background: #fafbfc;
+    }
+    .ism-table tbody tr.ism-data-row:nth-child(even):hover {
+        background: #ecfdf5;
+    }
+
+    /* Group headers */
+    .ism-group-category td {
+        padding: 0.85rem 1rem !important;
+        background: linear-gradient(90deg, var(--ism-accent-deep) 0%, #0d9488 55%, #14b8a6 100%);
+        color: #fff;
+        font-weight: 700;
+        font-size: 0.8125rem;
+        letter-spacing: 0.02em;
+        border-bottom: none !important;
+        white-space: normal !important;
+        cursor: pointer;
+        user-select: none;
+        transition: filter 0.15s ease, box-shadow 0.15s ease;
+    }
+    .ism-group-category:hover td {
+        filter: brightness(1.06);
+    }
+    .ism-group-category.is-expanded td {
+        box-shadow: inset 0 -3px 0 rgba(255,255,255,0.35);
+    }
+    .ism-group-category.is-collapsed td {
+        opacity: 0.92;
+    }
+    .ism-group-category__toggle {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 1.35rem;
+        height: 1.35rem;
+        border-radius: 6px;
+        background: rgba(255,255,255,0.18);
+        margin-right: 0.55rem;
+        transition: transform 0.25s ease, background 0.15s ease;
+        vertical-align: middle;
+    }
+    .ism-group-category.is-expanded .ism-group-category__toggle {
+        transform: rotate(90deg);
+        background: rgba(255,255,255,0.28);
+    }
+    .ism-group-category__inner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+    }
+    .ism-group-category__hint {
+        font-size: 0.68rem;
+        font-weight: 500;
+        opacity: 0.75;
+        white-space: nowrap;
+    }
+    .ism-group-category__badge {
+        display: inline-flex;
+        align-items: center;
+        margin-left: 0.75rem;
+        padding: 0.15rem 0.55rem;
+        border-radius: 999px;
+        background: rgba(255,255,255,0.2);
+        font-size: 0.7rem;
+        font-weight: 600;
+    }
+    .ism-group-type td {
+        padding: 0.55rem 1rem 0.55rem 1.75rem !important;
+        background: linear-gradient(90deg, #e6fffa 0%, #f0fdfa 100%);
+        color: var(--ism-accent-deep);
+        font-weight: 600;
+        font-size: 0.78rem;
+        border-bottom: 1px solid #ccfbf1 !important;
+        white-space: normal !important;
+        cursor: pointer;
+        user-select: none;
+        transition: background 0.12s ease;
+    }
+    .ism-group-type:hover td {
+        background: linear-gradient(90deg, #d5faf5 0%, #e6fffa 100%);
+    }
+    .ism-group-type.is-collapsed .ism-group-type__toggle {
+        transform: rotate(-90deg);
+    }
+    .ism-group-type__toggle {
+        display: inline-block;
+        margin-right: 0.4rem;
+        font-size: 0.65rem;
+        transition: transform 0.2s ease;
+        opacity: 0.7;
+    }
+    .ism-cat-child {
+        transition: opacity 0.2s ease;
+    }
+    .ism-cat-child.ism-hidden {
+        display: none;
+    }
+    .ism-cat-child.ism-search-hidden {
+        display: none;
+    }
+    .ism-data-row.ism-search-hidden {
+        display: none;
+    }
+    .ism-data-row.is-selected td {
+        background: #ccfbf1 !important;
+        box-shadow: inset 3px 0 0 var(--ism-accent-deep);
+    }
+    .ism-data-row {
+        cursor: pointer;
+    }
+    .ism-group-type__icon {
+        display: inline-block;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--ism-accent);
+        margin-right: 0.5rem;
+        vertical-align: middle;
+    }
+
+    .ism-ticket-id {
+        font-family: ui-monospace, 'Cascadia Code', 'Segoe UI Mono', monospace;
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: var(--ism-accent-deep);
+    }
+    a.ism-ticket-id-link {
+        color: var(--ism-accent-deep);
+        text-decoration: none;
+        font-family: ui-monospace, 'Cascadia Code', 'Segoe UI Mono', monospace;
+        font-size: 0.78rem;
+        font-weight: 600;
+    }
+    a.ism-ticket-id-link:hover {
+        color: #0f766e;
+        text-decoration: underline;
+    }
+    .ism-ticket-title {
+        font-weight: 500;
+        color: var(--ism-text);
+        max-width: 280px;
+    }
+
+    .ism-risk {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.2rem 0.55rem;
+        border-radius: 6px;
+        font-size: 0.7rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+    }
+    .ism-risk--low { background: #dcfce7; color: #166534; }
+    .ism-risk--medium { background: #fef9c3; color: #854d0e; }
+    .ism-risk--high { background: #ffedd5; color: #c2410c; }
+    .ism-risk--critical { background: #fee2e2; color: #b91c1c; }
+    .ism-risk--unspecified { background: #f1f5f9; color: #64748b; }
+
+    .ism-tag-active {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 0.35rem;
+        margin-top: 0.35rem;
+        padding-top: 0.55rem;
+        border-top: 1px dashed rgba(13, 148, 136, 0.2);
+    }
+    .ism-tag-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        padding: 0.2rem 0.65rem;
+        border-radius: 999px;
+        background: #fff;
+        border: 1px solid rgba(13, 148, 136, 0.35);
+        color: #0f766e;
+        font-size: 0.75rem;
+        font-weight: 600;
+    }
+    .ism-tag-chip__remove {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 1.1rem;
+        height: 1.1rem;
+        padding: 0;
+        border: 0;
+        border-radius: 999px;
+        background: rgba(13, 148, 136, 0.12);
+        color: #0f766e;
+        font-size: 0.65rem;
+        line-height: 1;
+        cursor: pointer;
+    }
+    .ism-tag-chip__remove:hover {
+        background: rgba(13, 148, 136, 0.22);
+    }
+
+    .ism-empty {
+        padding: 3rem 1.5rem;
+        text-align: center;
+        color: var(--ism-muted);
+    }
+    .ism-empty i { font-size: 2.5rem; opacity: 0.35; margin-bottom: 0.75rem; }
+
+    .ism-loading {
+        position: absolute;
+        inset: 0;
+        background: rgba(255,255,255,0.8);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        z-index: 20;
+        backdrop-filter: blur(2px);
+    }
+    .ism-loading.is-active { display: flex; }
+
+    .select2-container--default .select2-selection--multiple {
+        border-radius: 10px;
+        border-color: var(--ism-border);
+        min-height: 36px;
+    }
+
+    @keyframes ismFadeIn {
+        from { opacity: 0; transform: translateY(6px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    .ism-animate-in { animation: ismFadeIn 0.35s ease forwards; }
+</style>
+{% endblock %}
+
+{% block content %}
+{{ filter_options|json_script:"ism-filter-options" }}
+{{ filter_options.tag_majors|json_script:"ism-tag-majors-data" }}
+
+<div class="ism-page">
+    <div class="ism-topbar">
+        <div class="container-fluid ism-page-inner ism-topbar__inner">
+            <div>
+                <a href="{% url 'executive_dashboard_hub' %}" class="text-decoration-none text-muted small d-inline-block mb-1">
+                    <i class="fas fa-arrow-left me-1"></i> Dashboard
+                </a>
+                <h1 class="ism-topbar__title">ISM Dashboard</h1>
+                <div class="ism-topbar__meta" id="ismTopbarMeta">{{ initial_total }} unique ticket(s) · filtered by ticket Create Date</div>
+            </div>
+            <a href="{% url 'export_ism_dashboard_excel' %}" id="ismExportExcel"
+               class="btn btn-sm btn-outline-success" title="Download filtered data as Excel">
+                <i class="fas fa-file-excel me-1"></i>Export Excel
+            </a>
+        </div>
+    </div>
+
+    <div class="container-fluid ism-page-inner">
+        <!-- Filters side by side -->
+        <div class="ism-filters-row ism-animate-in">
+            <section class="ism-filter-card" aria-labelledby="ismDateFilterTitle">
+                <div class="ism-filter-card__head">
+                    <i class="fas fa-calendar-alt" aria-hidden="true"></i>
+                    <span id="ismDateFilterTitle">Date Filter · Ticket Create Date</span>
+                </div>
+                <div class="ism-filter-card__body">
+                    <p class="ism-filter-hint text-muted small mb-2">Date range uses each ticket&apos;s <strong>Create Date</strong> field.</p>
+                    <div class="ism-mode-pills" role="group" aria-label="Date filter mode" id="ismDateModePills">
+                        <button type="button" class="ism-mode-pill is-active" data-mode="year">Year</button>
+                        <button type="button" class="ism-mode-pill" data-mode="season">Season</button>
+                        <button type="button" class="ism-mode-pill" data-mode="month">Month</button>
+                        <button type="button" class="ism-mode-pill" data-mode="week">Week</button>
+                        <button type="button" class="ism-mode-pill" data-mode="range">Range</button>
+                    </div>
+                    <div class="ism-date-controls" id="ismDateControls">
+                        <div class="ism-field" data-control="year">
+                            <label for="ismYear">Year</label>
+                            <select class="form-select form-select-sm" id="ismYear">
+                                {% for y in filter_options.years %}
+                                <option value="{{ y }}" {% if y|stringformat:"s" == default_year %}selected{% endif %}>{{ y }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="ism-field d-none" data-control="season">
+                            <label for="ismSeason">Season</label>
+                            <select class="form-select form-select-sm" id="ismSeason">
+                                {% for s in filter_options.seasons %}
+                                <option value="{{ s.value }}">{{ s.label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="ism-field d-none" data-control="month">
+                            <label for="ismMonth">Month</label>
+                            <select class="form-select form-select-sm" id="ismMonth">
+                                {% for m in filter_options.months %}
+                                <option value="{{ m.value }}">{{ m.label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="ism-field d-none" data-control="week">
+                            <label for="ismWeek">Week</label>
+                            <select class="form-select form-select-sm" id="ismWeek">
+                                {% for w in filter_options.weeks %}
+                                <option value="{{ w }}">W{{ w }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="ism-field d-none" data-control="range-from">
+                            <label for="ismDateFrom">From</label>
+                            <input type="date" class="form-control form-control-sm" id="ismDateFrom">
+                        </div>
+                        <div class="ism-field d-none" data-control="range-to">
+                            <label for="ismDateTo">To</label>
+                            <input type="date" class="form-control form-control-sm" id="ismDateTo">
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="ism-filter-card" aria-labelledby="ismDimFilterTitle">
+                <div class="ism-filter-card__head">
+                    <i class="fas fa-sliders-h" aria-hidden="true"></i>
+                    <span id="ismDimFilterTitle">Dimensions</span>
+                </div>
+                <div class="ism-filter-card__body">
+                    <div class="ism-dim-grid">
+                        <div class="ism-field">
+                            <label for="ismRootCauseCategory">Root Cause Category</label>
+                            <select class="form-select form-select-sm ism-dim-select" id="ismRootCauseCategory" multiple data-placeholder="All categories">
+                                {% for c in filter_options.root_cause_categories %}
+                                <option value="{{ c }}">{{ c }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="ism-field">
+                            <label for="ismRootCauseType">Root Cause Type</label>
+                            <select class="form-select form-select-sm ism-dim-select" id="ismRootCauseType" multiple data-placeholder="All types">
+                                {% for t in filter_options.root_cause_types %}
+                                <option value="{{ t }}">{{ t }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="ism-field">
+                            <label for="ismTicketType">Ticket Type</label>
+                            <select class="form-select form-select-sm ism-dim-select" id="ismTicketType" multiple data-placeholder="All types">
+                                {% for t in filter_options.ticket_types %}
+                                <option value="{{ t }}">{{ t }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="ism-field">
+                            <label for="ismRequestType">Request Type</label>
+                            <select class="form-select form-select-sm ism-dim-select" id="ismRequestType" multiple data-placeholder="All request types">
+                                {% for r in filter_options.request_types %}
+                                <option value="{{ r }}">{{ r }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="ism-field">
+                            <label for="ismDomain">Infra Domain</label>
+                            <select class="form-select form-select-sm ism-dim-select" id="ismDomain" multiple data-placeholder="All domains">
+                                {% for d in filter_options.domain_categories %}
+                                <option value="{{ d }}">{{ d }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="ism-field">
+                            <label for="ismManager">Manager</label>
+                            <select class="form-select form-select-sm ism-dim-select" id="ismManager" multiple data-placeholder="All managers">
+                                {% for m in filter_options.managers %}
+                                <option value="{{ m }}">{{ m }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="ism-field">
+                            <label for="ismProject">Project Name</label>
+                            <select class="form-select form-select-sm ism-dim-select" id="ismProject" multiple data-placeholder="All projects">
+                                {% for p in filter_options.project_names %}
+                                <option value="{{ p }}">{{ p }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="ism-field ism-field--tag-major">
+                            <label for="ismTagMajor"><i class="fas fa-tags me-1 text-muted"></i>Major Tag</label>
+                            <select class="form-select form-select-sm" id="ismTagMajor">
+                                <option value="">All major tags</option>
+                                {% for m in filter_options.tag_majors %}
+                                <option value="{{ m.id }}">{{ m.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="ism-field ism-field--tag-minor">
+                            <label for="ismTagMinor"><i class="fas fa-tag me-1 text-muted"></i>Minor Tag</label>
+                            <select class="form-select form-select-sm" id="ismTagMinor" disabled>
+                                <option value="">All minor tags</option>
+                            </select>
+                        </div>
+                        <div class="ism-field ism-field--tag-add">
+                            <label class="d-block">&nbsp;</label>
+                            <button type="button" class="btn btn-success btn-sm w-100" id="ismTagAdd">
+                                <i class="fas fa-plus me-1"></i>Add tag
+                            </button>
+                        </div>
+                    </div>
+                    <p class="small text-muted mb-0">Select major and/or minor tag, then click <strong>Add tag</strong>. Multiple tags use <strong>AND</strong> logic — only tickets that have every selected tag are shown.</p>
+                    <div class="ism-tag-active d-none" id="ismTagActiveWrap" aria-live="polite">
+                        <span class="text-muted small me-1">Active filters:</span>
+                        <div class="d-flex flex-wrap gap-1" id="ismTagActiveChips"></div>
+                    </div>
+                    <div class="ism-actions">
+                        <button type="button" class="btn btn-primary btn-sm" id="ismApplyFilters">
+                            <i class="fas fa-filter me-1"></i> Apply
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm" id="ismResetFilters">Reset</button>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- KPIs -->
+        <div class="ism-kpi-row ism-animate-in">
+            <div class="ism-kpi">
+                <div class="ism-kpi__label">Filtered Tickets</div>
+                <div class="ism-kpi__value" id="ismKpiTotal">—</div>
+            </div>
+            <div class="ism-kpi">
+                <div class="ism-kpi__label">Categories</div>
+                <div class="ism-kpi__value" id="ismKpiCategories">—</div>
+            </div>
+            <div class="ism-kpi">
+                <div class="ism-kpi__label">Root Cause Types</div>
+                <div class="ism-kpi__value" id="ismKpiTypes">—</div>
+            </div>
+            <div class="ism-kpi">
+                <div class="ism-kpi__label">Unspecified RCA</div>
+                <div class="ism-kpi__value" id="ismKpiUnspecified">—</div>
+            </div>
+        </div>
+
+        <!-- Grouped grid -->
+        <section class="ism-grid-panel ism-animate-in" aria-labelledby="ismGridTitle">
+            <div class="ism-loading" id="ismGridLoading"><div class="spinner-border text-info"></div></div>
+            <div class="ism-grid-panel__head">
+                <div>
+                    <h2 class="ism-grid-panel__title" id="ismGridTitle">Ticket Register</h2>
+                    <p class="ism-grid-panel__desc">Flat ticket list — no category grouping in the grid</p>
+                </div>
+            </div>
+            <div class="ism-grid-toolbar">
+                <div class="ism-grid-search">
+                    <i class="fas fa-search"></i>
+                    <input type="search" class="form-control form-control-sm" id="ismGridSearch"
+                           placeholder="Search tickets, projects, managers…" autocomplete="off">
+                </div>
+                <span class="ism-sort-hint d-none d-md-inline">
+                    Click column to sort · Shift+click to add combined sort levels
+                </span>
+                <button type="button" class="btn btn-outline-secondary btn-sm" id="ismClearSort" title="Clear all sorting">
+                    <i class="fas fa-sort-amount-up-alt me-1"></i>Clear sort
+                </button>
+            </div>
+            <div class="ism-grid-scroll">
+                <table class="ism-table" id="ismTicketGrid">
+                    <thead>
+                        <tr>
+                            <th class="ism-sortable" data-sort-key="ticket_id" scope="col">Ticket ID</th>
+                            <th class="ism-sortable" data-sort-key="ticket_title" scope="col">Ticket Title</th>
+                            <th class="ism-sortable" data-sort-key="ticket_type" scope="col">Ticket Type</th>
+                            <th class="ism-sortable" data-sort-key="project_name" scope="col">Project Name</th>
+                            <th class="ism-sortable" data-sort-key="age" scope="col">Age</th>
+                            <th class="ism-sortable" data-sort-key="domain_category" scope="col">Domain Category</th>
+                            <th class="ism-sortable" data-sort-key="manager" scope="col">Manager</th>
+                            <th class="ism-sortable" data-sort-key="current_processor" scope="col">Current Processor</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ismGridBody">
+                        <tr><td colspan="8" class="ism-empty"><i class="fas fa-table d-block"></i>Loading…</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'services/js/select2.min.js' %}"></script>
+<script>
+$(function() {
+    var dateMode = 'year';
+    var dataUrl = '{% url "ajax_ism_dashboard_data" %}';
+    var ticketAnalysisUrl = '{% url "ticket_analysis" %}';
+    var COLS = 8;
+    var ismRowsCache = [];
+    var ismSortStack = [];
+    var ismTagFilters = [];
+    var ismTagMajors = [];
+    try {
+        var tagEl = document.getElementById('ism-tag-majors-data');
+        if (tagEl && tagEl.textContent) ismTagMajors = JSON.parse(tagEl.textContent) || [];
+    } catch (e) { ismTagMajors = []; }
+
+    function rebuildIsmTagMinorSelect(majorId) {
+        var $minor = $('#ismTagMinor');
+        var saved = $minor.val();
+        $minor.empty().append('<option value="">All minor tags</option>');
+        var major = (ismTagMajors || []).find(function(m) { return String(m.id) === String(majorId); });
+        if (!major) {
+            $minor.prop('disabled', true);
+            return;
+        }
+        $minor.prop('disabled', false);
+        (major.minors || []).forEach(function(m) {
+            $minor.append($('<option></option>').val(String(m.id)).text(m.name || ''));
+        });
+        if (saved && $minor.find('option[value="' + saved + '"]').length) {
+            $minor.val(saved);
+        }
+    }
+
+    $('#ismTagMajor').on('change', function() {
+        rebuildIsmTagMinorSelect($(this).val());
+        updateIsmTagFilterUi();
+    });
+    $('#ismTagMinor').on('change', function() {
+        updateIsmTagFilterUi();
+    });
+
+    function getIsmTagDraftFromControls() {
+        var majorId = ($('#ismTagMajor').val() || '').trim();
+        var minorId = ($('#ismTagMinor').val() || '').trim();
+        return {
+            major_id: majorId || null,
+            minor_id: minorId || null
+        };
+    }
+
+    function ismTagFilterKey(filter) {
+        return [
+            filter.major_id != null ? String(filter.major_id) : '',
+            filter.minor_id != null ? String(filter.minor_id) : ''
+        ].join('|');
+    }
+
+    function buildIsmTagFilterLabelFromControls() {
+        var majorId = ($('#ismTagMajor').val() || '').trim();
+        var minorId = ($('#ismTagMinor').val() || '').trim();
+        if (!majorId && !minorId) return '';
+        var parts = [];
+        var majorText = $('#ismTagMajor option:selected').text() || '';
+        var minorText = $('#ismTagMinor option:selected').text() || '';
+        if (majorId && majorText && majorText !== 'All major tags') parts.push(majorText);
+        if (minorId && minorText && minorText !== 'All minor tags') parts.push(minorText);
+        return parts.join(' / ');
+    }
+
+    function buildIsmTagFilterLabelFromItem(filter) {
+        if (filter && filter.label) return filter.label;
+        var major = (ismTagMajors || []).find(function(m) { return String(m.id) === String(filter.major_id); });
+        var parts = [];
+        if (major && major.name) parts.push(major.name);
+        if (filter.minor_id != null && major && major.minors) {
+            var minor = (major.minors || []).find(function(m) { return String(m.id) === String(filter.minor_id); });
+            if (minor && minor.name) parts.push(minor.name);
+        }
+        return parts.join(' / ');
+    }
+
+    function renderIsmTagFilterChips() {
+        var $wrap = $('#ismTagActiveWrap');
+        var $chips = $('#ismTagActiveChips');
+        $chips.empty();
+        if (!ismTagFilters.length) {
+            $wrap.addClass('d-none');
+            return;
+        }
+        $wrap.removeClass('d-none');
+        ismTagFilters.forEach(function(filter, idx) {
+            var label = buildIsmTagFilterLabelFromItem(filter) || ('Tag filter #' + (idx + 1));
+            var $chip = $('<span class="ism-tag-chip"></span>');
+            $chip.append($('<i class="fas fa-tag" aria-hidden="true"></i>'));
+            $chip.append($('<span></span>').text(label));
+            $chip.append(
+                $('<button type="button" class="ism-tag-chip__remove" aria-label="Remove tag filter"></button>')
+                    .html('<i class="fas fa-times" aria-hidden="true"></i>')
+                    .on('click', function(e) {
+                        e.preventDefault();
+                        removeIsmTagFilter(idx);
+                    })
+            );
+            $chips.append($chip);
+        });
+    }
+
+    function updateIsmTagFilterUi() {
+        renderIsmTagFilterChips();
+        var draft = getIsmTagDraftFromControls();
+        $('#ismTagAdd').prop('disabled', !(draft.major_id || draft.minor_id));
+    }
+
+    function addIsmTagFilterFromControls() {
+        var draft = getIsmTagDraftFromControls();
+        if (!draft.major_id && !draft.minor_id) return false;
+        var item = {
+            major_id: draft.major_id ? parseInt(draft.major_id, 10) : null,
+            minor_id: draft.minor_id ? parseInt(draft.minor_id, 10) : null,
+            label: buildIsmTagFilterLabelFromControls()
+        };
+        if (isNaN(item.major_id)) item.major_id = null;
+        if (isNaN(item.minor_id)) item.minor_id = null;
+        var key = ismTagFilterKey(item);
+        if (ismTagFilters.some(function(f) { return ismTagFilterKey(f) === key; })) {
+            return false;
+        }
+        ismTagFilters.push(item);
+        updateIsmTagFilterUi();
+        return true;
+    }
+
+    function removeIsmTagFilter(index) {
+        if (index < 0 || index >= ismTagFilters.length) return;
+        ismTagFilters.splice(index, 1);
+        updateIsmTagFilterUi();
+        loadData();
+    }
+
+    function clearIsmTagFilterDraft() {
+        $('#ismTagMajor').val('');
+        rebuildIsmTagMinorSelect('');
+        updateIsmTagFilterUi();
+    }
+
+    $('#ismTagAdd').on('click', function() {
+        if (addIsmTagFilterFromControls()) loadData();
+    });
+
+    if (typeof $.fn.select2 !== 'undefined') {
+        $('.ism-dim-select').select2({
+            width: '100%',
+            placeholder: function() { return $(this).data('placeholder'); },
+            allowClear: true
+        });
+    }
+
+    function setDateMode(mode) {
+        dateMode = mode;
+        $('#ismDateModePills .ism-mode-pill').removeClass('is-active');
+        $('#ismDateModePills .ism-mode-pill[data-mode="' + mode + '"]').addClass('is-active');
+        $('#ismDateControls [data-control]').addClass('d-none');
+        if (mode === 'year') {
+            $('[data-control="year"]').removeClass('d-none');
+        } else if (mode === 'season') {
+            $('[data-control="year"], [data-control="season"]').removeClass('d-none');
+        } else if (mode === 'month') {
+            $('[data-control="year"], [data-control="month"]').removeClass('d-none');
+        } else if (mode === 'week') {
+            $('[data-control="year"], [data-control="week"]').removeClass('d-none');
+        } else if (mode === 'range') {
+            $('[data-control="range-from"], [data-control="range-to"]').removeClass('d-none');
+        }
+    }
+
+    $('#ismDateModePills').on('click', '.ism-mode-pill', function() {
+        setDateMode($(this).data('mode'));
+    });
+
+    function multiVal(id) {
+        var v = $('#' + id).val();
+        return v ? (Array.isArray(v) ? v : [v]) : [];
+    }
+
+    function buildQueryString() {
+        var qs = new URLSearchParams();
+        qs.set('date_mode', dateMode);
+        if (dateMode !== 'range' && $('#ismYear').val()) qs.set('year', $('#ismYear').val());
+        if (dateMode === 'season') qs.set('season', $('#ismSeason').val());
+        if (dateMode === 'month') qs.set('month', $('#ismMonth').val());
+        if (dateMode === 'week') qs.set('week', $('#ismWeek').val());
+        if (dateMode === 'range') {
+            if ($('#ismDateFrom').val()) qs.set('date_from', $('#ismDateFrom').val());
+            if ($('#ismDateTo').val()) qs.set('date_to', $('#ismDateTo').val());
+        }
+        multiVal('ismTicketType').forEach(function(v) { qs.append('ticket_type', v); });
+        multiVal('ismRequestType').forEach(function(v) { qs.append('request_type', v); });
+        multiVal('ismDomain').forEach(function(v) { qs.append('domain_category', v); });
+        multiVal('ismManager').forEach(function(v) { qs.append('manager', v); });
+        multiVal('ismProject').forEach(function(v) { qs.append('project_name', v); });
+        multiVal('ismRootCauseCategory').forEach(function(v) { qs.append('root_cause_category', v); });
+        multiVal('ismRootCauseType').forEach(function(v) { qs.append('root_cause_type', v); });
+        if (ismTagFilters.length) {
+            qs.set('tag_filters', JSON.stringify(ismTagFilters.map(function(f) {
+                return {
+                    major_id: f.major_id,
+                    minor_id: f.minor_id,
+                    comment: ''
+                };
+            })));
+        }
+        return qs.toString();
+    }
+
+    function formatNum(n) {
+        return (n || 0).toLocaleString('en-US');
+    }
+
+    function animateKpi(el, target) {
+        var $el = $(el);
+        var start = parseInt(($el.text() || '0').replace(/,/g, ''), 10) || 0;
+        if (isNaN(start)) start = 0;
+        var end = target || 0;
+        var duration = 400;
+        var t0 = null;
+        function step(ts) {
+            if (!t0) t0 = ts;
+            var p = Math.min((ts - t0) / duration, 1);
+            var eased = 1 - Math.pow(1 - p, 3);
+            $el.text(formatNum(Math.round(start + (end - start) * eased)));
+            if (p < 1) requestAnimationFrame(step);
+        }
+        requestAnimationFrame(step);
+    }
+
+    function escapeHtml(s) {
+        if (!s) return '';
+        return String(s)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    function buildTicketAnalysisHref(row) {
+        var tid = (row.ticket_id || '').trim();
+        if (row.id) {
+            return ticketAnalysisUrl + '?id=' + encodeURIComponent(String(row.id));
+        }
+        if (tid) {
+            return ticketAnalysisUrl + '?ticket_id=' + encodeURIComponent(tid);
+        }
+        return '';
+    }
+
+    function renderTicketIdCell(row) {
+        var tid = (row.ticket_id || '').trim();
+        if (!tid) return '—';
+        var href = buildTicketAnalysisHref(row);
+        if (!href) {
+            return '<span class="ism-ticket-id" title="' + escapeHtml(tid) + '">' + escapeHtml(tid) + '</span>';
+        }
+        return '<a href="' + escapeHtml(href) + '" class="ism-ticket-id-link" title="Open in Ticket Analysis" dir="ltr">' +
+            escapeHtml(tid) + ' <i class="fas fa-external-link-alt fa-xs opacity-75" aria-hidden="true"></i></a>';
+    }
+
+    function ismSortValue(row, key) {
+        var v = row[key];
+        if (key === 'age') {
+            var n = parseInt(String(v || '').replace(/[^\d-]/g, ''), 10);
+            return isNaN(n) ? -1 : n;
+        }
+        return String(v == null ? '' : v).toLowerCase();
+    }
+
+    function compareIsmRows(a, b) {
+        if (!ismSortStack.length) {
+            return String(a.ticket_id || '').localeCompare(String(b.ticket_id || ''), undefined, { sensitivity: 'base' });
+        }
+        for (var i = 0; i < ismSortStack.length; i++) {
+            var spec = ismSortStack[i];
+            var av = ismSortValue(a, spec.key);
+            var bv = ismSortValue(b, spec.key);
+            var cmp = 0;
+            if (typeof av === 'number' && typeof bv === 'number') {
+                cmp = av - bv;
+            } else {
+                cmp = String(av).localeCompare(String(bv), undefined, { numeric: true, sensitivity: 'base' });
+            }
+            if (cmp !== 0) {
+                return spec.dir === 'desc' ? -cmp : cmp;
+            }
+        }
+        return 0;
+    }
+
+    function sortedIsmRows() {
+        var rows = (ismRowsCache || []).slice();
+        rows.sort(compareIsmRows);
+        return rows;
+    }
+
+    function updateIsmSortHeaders() {
+        $('#ismTicketGrid thead th.ism-sortable').each(function() {
+            var key = $(this).data('sort-key');
+            var idx = -1;
+            for (var i = 0; i < ismSortStack.length; i++) {
+                if (ismSortStack[i].key === key) {
+                    idx = i;
+                    break;
+                }
+            }
+            $(this).removeClass('ism-sort-active').find('.ism-sort-indicator').remove();
+            if (idx >= 0) {
+                var spec = ismSortStack[idx];
+                $(this).addClass('ism-sort-active');
+                var icon = spec.dir === 'desc' ? 'fa-sort-down' : 'fa-sort-up';
+                $(this).append(
+                    '<span class="ism-sort-indicator">' +
+                    '<span class="ism-sort-order">' + (idx + 1) + '</span>' +
+                    '<i class="fas ' + icon + '" aria-hidden="true"></i></span>'
+                );
+            }
+        });
+    }
+
+    function handleIsmSortHeaderClick(key, shiftKey) {
+        var idx = -1;
+        for (var i = 0; i < ismSortStack.length; i++) {
+            if (ismSortStack[i].key === key) {
+                idx = i;
+                break;
+            }
+        }
+        if (shiftKey) {
+            if (idx >= 0) {
+                if (ismSortStack[idx].dir === 'asc') {
+                    ismSortStack[idx].dir = 'desc';
+                } else {
+                    ismSortStack.splice(idx, 1);
+                }
+            } else {
+                ismSortStack.push({ key: key, dir: 'asc' });
+            }
+        } else {
+            if (idx === 0 && ismSortStack.length === 1) {
+                ismSortStack[0].dir = ismSortStack[0].dir === 'asc' ? 'desc' : 'asc';
+            } else {
+                ismSortStack = [{ key: key, dir: 'asc' }];
+            }
+        }
+        updateIsmSortHeaders();
+        renderFlatTable(ismRowsCache);
+    }
+
+    $('#ismTicketGrid thead').on('click', 'th.ism-sortable', function(e) {
+        var key = $(this).data('sort-key');
+        if (!key) return;
+        handleIsmSortHeaderClick(key, !!e.shiftKey);
+    });
+
+    $('#ismClearSort').on('click', function() {
+        ismSortStack = [];
+        updateIsmSortHeaders();
+        renderFlatTable(ismRowsCache);
+    });
+
+    function sortRowList(rows) {
+        var list = (rows || []).slice();
+        list.sort(compareIsmRows);
+        return list;
+    }
+
+    function renderDataRowHtml(row) {
+        var searchBlob = [
+            row.ticket_id, row.ticket_title, row.ticket_type, row.project_name,
+            row.age, row.domain_category, row.manager, row.current_processor,
+            row.root_cause_category, row.root_cause_type
+        ].join(' ').toLowerCase();
+        return (
+            '<tr class="ism-data-row" data-search="' + escapeHtml(searchBlob) + '">' +
+            '<td>' + renderTicketIdCell(row) + '</td>' +
+            '<td class="ism-ticket-title" title="' + escapeHtml(row.ticket_title) + '">' +
+            escapeHtml(row.ticket_title) + '</td>' +
+            '<td title="' + escapeHtml(row.ticket_type) + '">' + escapeHtml(row.ticket_type || '—') + '</td>' +
+            '<td title="' + escapeHtml(row.project_name) + '">' + escapeHtml(row.project_name) + '</td>' +
+            '<td>' + escapeHtml(row.age) + '</td>' +
+            '<td title="' + escapeHtml(row.domain_category) + '">' + escapeHtml(row.domain_category) + '</td>' +
+            '<td title="' + escapeHtml(row.manager) + '">' + escapeHtml(row.manager) + '</td>' +
+            '<td title="' + escapeHtml(row.current_processor) + '">' + escapeHtml(row.current_processor) + '</td>' +
+            '</tr>'
+        );
+    }
+
+    function renderFlatTable(rows) {
+        var $body = $('#ismGridBody');
+        rows = rows || [];
+        if (!rows.length) {
+            $body.html(
+                '<tr><td colspan="' + COLS + '" class="ism-empty">' +
+                '<i class="fas fa-inbox d-block"></i>No tickets match the current filters.</td></tr>'
+            );
+            return;
+        }
+        var html = [];
+        sortRowList(rows).forEach(function(row) {
+            html.push(renderDataRowHtml(row));
+        });
+        $body.html(html.join(''));
+        applyGridSearch();
+    }
+
+    function applyGridSearch() {
+        var q = ($('#ismGridSearch').val() || '').trim().toLowerCase();
+        $('.ism-data-row').each(function() {
+            var blob = $(this).attr('data-search') || '';
+            var searchHidden = !!(q && blob.indexOf(q) < 0);
+            $(this).toggleClass('ism-search-hidden', searchHidden);
+        });
+    }
+
+    function countVisibleDataRows() {
+        return $('.ism-data-row:not(.ism-search-hidden)').length;
+    }
+
+    $('#ismGridBody').on('click', '.ism-data-row', function(e) {
+        if ($(e.target).closest('a.ism-ticket-id-link').length) return;
+        $('.ism-data-row').removeClass('is-selected');
+        $(this).addClass('is-selected');
+    });
+
+    var searchTimer = null;
+    $('#ismGridSearch').on('input', function() {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(applyGridSearch, 200);
+    });
+
+    function setLoading(on) {
+        $('#ismGridLoading').toggleClass('is-active', !!on);
+    }
+
+    function updateIsmExportLink() {
+        var base = '{% url "export_ism_dashboard_excel" %}';
+        $('#ismExportExcel').attr('href', base + '?' + buildQueryString());
+    }
+
+    function loadData() {
+        updateIsmExportLink();
+        setLoading(true);
+        $('#ismGridSearch').val('');
+        $.getJSON(dataUrl + '?' + buildQueryString())
+            .done(function(data) {
+                if (!data.success) return;
+                var s = data.summary || {};
+                animateKpi('#ismKpiTotal', s.filtered_count);
+                animateKpi('#ismKpiCategories', s.category_count);
+                animateKpi('#ismKpiTypes', s.type_count);
+                animateKpi('#ismKpiUnspecified', s.unspecified_count);
+                ismRowsCache = data.rows || [];
+                updateIsmSortHeaders();
+                renderFlatTable(ismRowsCache);
+                var total = data.total_records != null ? data.total_records : 0;
+                var filtered = s.filtered_count != null ? s.filtered_count : (data.filtered_count || 0);
+                var visible = countVisibleDataRows();
+                var metaSuffix = visible === filtered
+                    ? ''
+                    : ' · ' + formatNum(visible) + ' visible in grid';
+                $('#ismTopbarMeta').text(
+                    formatNum(filtered) + ' shown · ' + formatNum(total) + ' unique ticket(s) · Create Date filter' + metaSuffix
+                );
+            })
+            .fail(function() {
+                $('#ismGridBody').html(
+                    '<tr><td colspan="' + COLS + '" class="ism-empty text-danger">' +
+                    '<i class="fas fa-exclamation-triangle d-block"></i>Failed to load data.</td></tr>'
+                );
+            })
+            .always(function() { setLoading(false); });
+    }
+
+    $('#ismApplyFilters').on('click', loadData);
+    $('#ismResetFilters').on('click', function() {
+        setDateMode('year');
+        $('.ism-dim-select').val(null).trigger('change');
+        $('#ismDateFrom, #ismDateTo').val('');
+        ismTagFilters = [];
+        clearIsmTagFilterDraft();
+        loadData();
+    });
+
+    setDateMode('year');
+    updateIsmTagFilterUi();
+    loadData();
+});
+</script>
+{% endblock %}

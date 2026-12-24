@@ -1,0 +1,23 @@
+مسیر درست در Admin -> Service Catalog
+====================================
+
+MCatalog (کد MCATALOG)
+  مسیر / لینک:   /app/services/
+  نحوه ورود:     «صفحه لاگین خود سامانه» (app_login)  — فعلاً این را بگذارید
+  معنی:          IIS مسیر /app را به http://127.0.0.1:8081 می‌فرستد؛ بدون sso_token
+  اشتباه:        https://ics-reports.mci.ir/app/services
+                 ?sso_token=valid_token_...   (توکن جعلی — باعث 502 روی MCatalog شد)
+
+POWER BI (کد POWER_BI)
+  مسیر / لینک:   /reports
+  نحوه ورود:     «صفحه لاگین خود سامانه» (app_login)
+  معنی:          Power BI Report Server روی IIS
+  اشتباه:        مسیر زیر /app/...
+
+اختیاری (ورود SSO از MCatalog به گزارش):
+  /app/login/?next=/reports/browse
+
+تست سریع:
+  سرور:   http://127.0.0.1:8081/app/services/
+  عمومی:  http://infra-ics01/app/services/
+  Power:  http://infra-ics01/reports

@@ -1,0 +1,42 @@
+================================================================================
+  Fix: SFTP download WinError 32 / Access Denied on *.csv.part
+  تاریخ: 2026-10-31
+================================================================================
+
+علت (از Recent runs شما)
+  - WinError 32: فایل در حال استفاده است هنگام
+    NF_SYS_PROCESS_RECORD.csv.part → .csv
+  - WinError 5: Access Denied روی همین replace
+  - معمولاً: sync همزمان + آنتی‌ویروس / Explorer / پروسه قبلی که CSV را باز نگه داشته
+
+چه چیزی در کد عوض شد
+  1) نام .part یکتا (pid+timestamp) تا دو sync روی یک .part نجنگند
+  2) قفل فایل .tan_sftp_download.lock روی SDM_Data
+  3) replace با retry + fallback (unlink+rename / copy) برای WinError 32/5
+
+روی ops
+--------------------------------------------------------------------------------
+1) merge کنید:
+   services\ticket_analysis_new_sftp.py
+   ops\scripts\clear_sdm_download_locks.ps1
+
+2) Waitress را ری‌استارت کنید.
+
+3) قفل‌ها را پاک کنید:
+   powershell -ExecutionPolicy Bypass -File .\ops\scripts\clear_sdm_download_locks.ps1
+   python manage.py clear_tan_stuck_import --force --skip-checks
+
+4) دسترسی پوشه SDM_Data:
+   به اکانت اجرای Waitress / IIS AppPool روی
+   C:\NewProject\ServiceManager\ServiceManager\services\SDM_Data
+   دسترسی Modify بدهید.
+
+5) آنتی‌ویروس: این مسیر را Exclude کنید (فایل‌های GB‌ای CSV).
+
+6) از UI: Force full sync — فقط یک بار؛ تا تمام نشده دوباره نزنید.
+
+اگر هنوز WinError 32 بود
+  - در Resource Monitor ببینید چه پروسه‌ای NF_SYS_PROCESS_RECORD.csv را باز کرده
+  - همان را ببندید / AV را برای آن فولدر خاموش کنید / دوباره sync
+
+================================================================================

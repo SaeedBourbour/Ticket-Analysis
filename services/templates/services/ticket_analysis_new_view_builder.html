@@ -1,0 +1,1999 @@
+{% extends 'services/base.html' %}
+
+{% block title %}TAN — SFTP View / Join Wizard{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-3" id="tanViewBuilderApp">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h2 class="mb-1"><i class="fas fa-project-diagram me-2"></i>SFTP Data View / Join Wizard</h2>
+            <p class="text-muted mb-0">
+                Join CSV tables from the active SFTP batch and map columns to Ticket Analysis New pages.
+                Access is limited to staff or users granted <code>sftp_view_builder</code> in work-group permissions.
+            </p>
+        </div>
+        <div class="d-flex gap-2">
+            <a class="btn btn-outline-secondary" href="{% url 'tan_sftp_management' %}">SFTP sync</a>
+            <a class="btn btn-outline-primary" href="{% url 'ticket_analysis_new' %}">Open TAN</a>
+        </div>
+    </div>
+
+    <div class="alert alert-info py-2">
+        Active batch: <span class="font-monospace" id="activeBatchLabel">{{ batch_schema.batch_id|default:'—' }}</span>
+        <button type="button" class="btn btn-sm btn-link" id="refreshSchemaBtn">Refresh schema</button>
+    </div>
+
+    <div class="row g-3" id="wizardLayoutRow">
+        <div class="col-lg-4" id="savedViewsCol">
+            <div class="card h-100">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span class="fw-semibold">Saved views</span>
+                    <button type="button" class="btn btn-sm btn-primary" id="newViewBtn">New</button>
+                </div>
+                <div class="list-group list-group-flush" id="savedViewsList">
+                    {% for v in views %}
+                    <button type="button" class="list-group-item list-group-item-action text-start tan-view-item"
+                            data-view-id="{{ v.id }}">
+                        <div class="d-flex justify-content-between">
+                            <strong>{{ v.name }}</strong>
+                            {% if v.is_published %}<span class="badge bg-success">Live</span>{% endif %}
+                        </div>
+                        <small class="text-muted">{{ v.get_page_key_display }}</small>
+                    </button>
+                    {% empty %}
+                    <div class="list-group-item text-muted">No views yet — click New.</div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8" id="wizardCol">
+            <div class="card mb-3">
+                <div class="card-header fw-semibold d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <span>Wizard</span>
+                    <span class="badge bg-secondary d-none fw-normal" id="editModeBadge"></span>
+                </div>
+                <div class="alert alert-light border py-2 mb-0 mx-3 mt-3 d-none" id="editModeBanner" role="status">
+                    <strong>Editing saved view.</strong>
+                    <span id="editModeBannerText"></span>
+                    Change joins, columns, or page map, then <strong>Save draft</strong> or <strong>Save &amp; publish</strong>.
+                </div>
+                <div class="card-body">
+                    <ul class="nav nav-pills mb-3" id="wizardSteps">
+                        <li class="nav-item"><button class="nav-link active" data-step="1" type="button">1. Page</button></li>
+                        <li class="nav-item"><button class="nav-link" data-step="2" type="button">2. Base &amp; joins</button></li>
+                        <li class="nav-item"><button class="nav-link" data-step="3" type="button">3. Columns</button></li>
+                        <li class="nav-item"><button class="nav-link" data-step="4" type="button">4. Page map</button></li>
+                        <li class="nav-item"><button class="nav-link" data-step="5" type="button">5. Report &amp; Excel</button></li>
+                    </ul>
+
+                    <div class="wizard-pane" data-pane="1">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label">View name</label>
+                                <input class="form-control" id="viewName" placeholder="All Tickets — enriched">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Target page</label>
+                                <select class="form-select" id="pageKey">
+                                    <option value="all_tickets">All Tickets</option>
+                                    <option value="actions_logs">Actions &amp; Logs</option>
+                                    <option value="workflow_tickets">Workflow Tickets</option>
+                                    <option value="custom_report">Custom report (Excel export only)</option>
+                                </select>
+                            </div>
+                            <div class="col-12">
+                                <p class="text-muted small mb-0">
+                                    Each user with wizard access sees <strong>their own saved views</strong>.
+                                    <strong>Publish</strong> overlays All Tickets / Actions &amp; Logs / Workflow for everyone.
+                                    Use <strong>Custom report</strong> for personal exports (step 5).
+                                </p>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label">Notes</label>
+                                <textarea class="form-control" id="viewNotes" rows="2"></textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="wizard-pane d-none" data-pane="2">
+                        <div class="border rounded p-3 mb-3 tan-semantic-goals-panel">
+                            <h6 class="fw-semibold mb-1">What fields do you need in this view?</h6>
+                            <p class="text-muted small mb-2">
+                                Tick the business columns you care about (Ticket ID, Creator, Manager, …).
+                                The wizard suggests joins using the <strong>same CSV column names</strong> as the SFTP importer
+                                (e.g. <code>CNRPROJECTNAME_</code>, <code>MANAGER_USER_*</code>).
+                                Requires an <strong>active SFTP batch</strong> — use SFTP sync, then <em>Refresh schema</em> above.
+                            </p>
+                            <div id="semanticGoalsChecks" class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-xl-4 g-2"></div>
+                            <div class="d-flex flex-wrap gap-2 mt-3 align-items-center">
+                                <button type="button" class="btn btn-primary btn-sm" id="suggestViewBtn">
+                                    <i class="fas fa-magic me-1"></i>Suggest joins &amp; columns
+                                </button>
+                                <button type="button" class="btn btn-outline-info btn-sm" id="previewSuggestedViewBtn">
+                                    <i class="fas fa-eye me-1"></i>Preview suggested view
+                                </button>
+                                <button type="button" class="btn btn-outline-secondary btn-sm" id="editSuggestedColsBtn">
+                                    Edit columns in step 3
+                                </button>
+                                <span class="text-muted small" id="suggestStatus"></span>
+                            </div>
+                            <ul class="small text-muted mb-0 mt-2 ps-3" id="suggestNotes"></ul>
+                        </div>
+                        <div class="border rounded p-3 mb-3 tan-view-filters-panel" data-filter-pane="step2">
+                            <h6 class="fw-semibold mb-1">Ticket scope &amp; report filters</h6>
+                            <p class="text-muted small mb-2">
+                                Ticket type (NR, VMR, …), request type (e.g. VM Modification / VM Allocation),
+                                and date range — synced with <strong>step 5</strong>. Saved on <strong>Save draft</strong>.
+                            </p>
+                            <div class="mb-2">
+                                <span class="form-label d-block small fw-semibold">Ticket types</span>
+                                <div id="ticketTypeFilters" class="d-flex flex-wrap gap-2 tan-ticket-type-host"></div>
+                            </div>
+                            <div id="requestTypeFiltersWrap" class="d-none tan-request-type-wrap">
+                                <span class="form-label d-block small fw-semibold">Request types</span>
+                                <p class="text-muted small mb-1 tan-request-type-hint" id="requestTypeFiltersHint"></p>
+                                <div id="requestTypeFilters" class="d-flex flex-column gap-2 tan-request-type-host"></div>
+                            </div>
+                            <div class="row g-2 mt-2">
+                                <div class="col-md-6">
+                                    <label class="form-label small mb-1">Last modified from</label>
+                                    <input type="date" class="form-control form-control-sm tan-filter-date-from">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label small mb-1">Last modified to</label>
+                                    <input type="date" class="form-control form-control-sm tan-filter-date-to">
+                                </div>
+                            </div>
+                            <p class="form-text small mb-0 mt-2" id="viewFiltersSummary"></p>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Base table (FROM)</label>
+                            <select class="form-select" id="baseSource"></select>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="fw-semibold">Joins</span>
+                            <button type="button" class="btn btn-sm btn-outline-primary" id="addJoinBtn">Add join</button>
+                        </div>
+                        <div id="joinsContainer" class="d-flex flex-column gap-3"></div>
+                        <div class="d-flex flex-wrap gap-2 mt-3">
+                            <button type="button" class="btn btn-info btn-sm" id="previewJoinBtn">
+                                <i class="fas fa-eye me-1"></i>Preview join result
+                            </button>
+                            <span class="text-muted small align-self-center">Shows merged rows (base + joined columns) in the panel below.</span>
+                        </div>
+                        <p class="form-text mt-2 mb-0">Use LEFT join when the right table may be missing rows; INNER keeps only matches. Base key and Right key have a search box to filter column names.</p>
+                    </div>
+
+                    <div class="wizard-pane d-none" data-pane="3">
+                        <p class="text-muted small mb-2" id="columnsStepHint">
+                            Choose any columns produced by your step-2 joins: base fields plus joined tables as <code>TABLE.COLUMN</code>.
+                            Use search, multi-select (Ctrl+click), then <strong>Add to output</strong>; or add rows one-by-one below.
+                        </p>
+                        <div class="row g-3 mb-3">
+                            <div class="col-lg-5">
+                                <div class="card h-100 tan-columns-picker-card">
+                                    <div class="card-header py-2 fw-semibold small">Available from join view</div>
+                                    <div class="card-body py-2">
+                                        <input type="search" class="form-control form-control-sm mb-2" id="joinViewColSearch"
+                                               placeholder="Search columns…" autocomplete="off">
+                                        <select multiple class="form-select form-select-sm tan-join-key-list tan-multi-col-picker"
+                                                id="joinViewColPicker" aria-label="Available join view columns"></select>
+                                        <div class="d-flex flex-wrap gap-2 mt-2">
+                                            <button type="button" class="btn btn-sm btn-primary" id="addPickedColsBtn">Add to output</button>
+                                            <button type="button" class="btn btn-sm btn-outline-secondary" id="selectAllJoinColsBtn">Select all shown</button>
+                                        </div>
+                                        <p class="form-text small mb-0 mt-2" id="joinViewColCount"></p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-lg-7">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <span class="fw-semibold">Selected output columns</span>
+                                    <button type="button" class="btn btn-sm btn-outline-primary" id="addColumnBtn">Add empty row</button>
+                                </div>
+                                <div id="columnsContainer" class="d-flex flex-column gap-2"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="wizard-pane d-none" data-pane="4">
+                        <p class="text-muted">Map each page grid field to an output column key from step 3 (for published page overlays).</p>
+                        <div id="pageBindingsContainer"></div>
+                    </div>
+
+                    <div class="wizard-pane d-none" data-pane="5">
+                        <p class="text-muted small mb-2">
+                            Report &amp; Excel use your view from steps <strong>2–4</strong> (joins, columns, page map)
+                            and <strong>all filters below</strong> (ticket type, request type, last modified).
+                            Output includes <code>ticket_type</code> and <code>request_type</code> when filters are set.
+                        </p>
+                        <div class="border rounded p-3 mb-3 tan-view-filters-panel bg-light" data-filter-pane="step5">
+                            <h6 class="fw-semibold mb-1">Report filters</h6>
+                            <p class="text-muted small mb-2">
+                                Same as step 2 — changes here update step 2 and vice versa. Use <strong>Save draft</strong> to keep filters on this view.
+                            </p>
+                            <div class="mb-2">
+                                <span class="form-label d-block small fw-semibold">Ticket types</span>
+                                <div id="ticketTypeFiltersReport" class="d-flex flex-wrap gap-2 tan-ticket-type-host"></div>
+                            </div>
+                            <div id="requestTypeFiltersWrapReport" class="d-none tan-request-type-wrap">
+                                <span class="form-label d-block small fw-semibold">Request types</span>
+                                <p class="text-muted small mb-1 tan-request-type-hint" id="requestTypeFiltersHintReport"></p>
+                                <div id="requestTypeFiltersReport" class="d-flex flex-column gap-2 tan-request-type-host"></div>
+                            </div>
+                            <div class="row g-2 mt-2">
+                                <div class="col-md-6">
+                                    <label class="form-label small mb-1">Last modified from</label>
+                                    <input type="date" class="form-control form-control-sm tan-filter-date-from">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label small mb-1">Last modified to</label>
+                                    <input type="date" class="form-control form-control-sm tan-filter-date-to">
+                                </div>
+                            </div>
+                            <p class="form-text small mb-0 mt-2" id="viewFiltersSummaryReport"></p>
+                        </div>
+                        <div class="alert alert-light border py-2 small mb-3" id="reportFiltersEcho"></div>
+                        <div class="row g-3 align-items-end mb-3">
+                            <div class="col-md-4">
+                                <label class="form-label small">Preview / export row limit</label>
+                                <select class="form-select form-select-sm" id="reportRowLimit">
+                                    <option value="100">100 rows (fast preview)</option>
+                                    <option value="200" selected>200 rows</option>
+                                    <option value="500">500 rows</option>
+                                    <option value="2000">2,000 rows</option>
+                                    <option value="10000">10,000 rows (Excel export cap)</option>
+                                </select>
+                            </div>
+                            <div class="col-md-8 d-flex flex-wrap gap-2 align-items-end">
+                                <button type="button" class="btn btn-primary btn-sm" id="runReportBtn">
+                                    <i class="fas fa-play me-1"></i>Run report
+                                </button>
+                                <button type="button" class="btn btn-success btn-sm" id="exportExcelBtn">
+                                    <i class="fas fa-file-excel me-1"></i>Export Excel
+                                </button>
+                                <button type="button" class="btn btn-outline-secondary btn-sm" id="saveFiltersBtn" title="Save filters with this view">
+                                    <i class="fas fa-save me-1"></i>Save filters with view
+                                </button>
+                            </div>
+                        </div>
+                        <p class="form-text mb-0" id="reportStatus"></p>
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2 mt-4">
+                        <button type="button" class="btn btn-outline-secondary" id="previewBtn">Preview view (50 rows)</button>
+                        <button type="button" class="btn btn-primary" id="saveBtn">Save draft</button>
+                        <button type="button" class="btn btn-success" id="publishBtn">Save &amp; publish</button>
+                        <span class="align-self-center text-muted small" id="saveStatus"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3 mt-1">
+        <div class="col-12">
+            <div class="card tan-view-builder-preview">
+                <div class="card-header fw-semibold d-flex justify-content-between align-items-center">
+                    <span>Preview</span>
+                    <span class="text-muted small fw-normal" id="previewMeta"></span>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive tan-view-builder-preview-scroll">
+                        <table class="table table-sm table-striped table-hover mb-0 w-100" id="previewTable">
+                            <thead class="table-light sticky-top"><tr id="previewHead"></tr></thead>
+                            <tbody id="previewBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    #tanViewBuilderApp .tan-view-builder-preview-scroll {
+        max-height: min(70vh, 900px);
+        overflow: auto;
+        width: 100%;
+    }
+    #tanViewBuilderApp .tan-view-builder-preview .table {
+        table-layout: auto;
+        min-width: 100%;
+    }
+    #tanViewBuilderApp .tan-view-builder-preview td,
+    #tanViewBuilderApp .tan-view-builder-preview th {
+        white-space: nowrap;
+        vertical-align: top;
+    }
+    #tanViewBuilderApp .tan-join-card {
+        background: var(--bs-light, #f8f9fa);
+        border: 1px solid var(--bs-border-color, #dee2e6);
+        border-radius: 0.5rem;
+        padding: 1rem 1.25rem;
+    }
+    #tanViewBuilderApp .tan-join-card-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        margin-bottom: 0.75rem;
+        padding-bottom: 0.5rem;
+        border-bottom: 1px solid var(--bs-border-color-translucent, rgba(0, 0, 0, 0.08));
+    }
+    #tanViewBuilderApp .tan-join-card-header .tan-join-title {
+        font-weight: 600;
+        font-size: 0.9rem;
+        margin: 0;
+    }
+    #tanViewBuilderApp .tan-col-search-wrap {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        min-height: 0;
+    }
+    #tanViewBuilderApp .tan-col-search-wrap .form-label {
+        margin-bottom: 0.35rem;
+        font-size: 0.8125rem;
+        font-weight: 600;
+    }
+    #tanViewBuilderApp .tan-col-search-wrap .tan-col-search {
+        margin-bottom: 0.35rem;
+    }
+    #tanViewBuilderApp .tan-join-key-list {
+        width: 100%;
+        height: 10.5rem;
+        overflow-y: auto;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 0.8125rem;
+        line-height: 1.35;
+        border-radius: 0.375rem;
+        padding: 0.25rem;
+    }
+    #tanViewBuilderApp .tan-join-key-list option {
+        padding: 0.15rem 0.35rem;
+        border-radius: 0.2rem;
+    }
+    #tanViewBuilderApp .tan-join-key-list option:checked {
+        background: linear-gradient(0deg, #0d6efd 0%, #0d6efd 100%);
+        color: #fff;
+    }
+    #tanViewBuilderApp .tan-join-keys-row {
+        align-items: stretch;
+    }
+    #tanViewBuilderApp .tan-columns-picker-card {
+        border-color: var(--bs-border-color, #dee2e6);
+    }
+    #tanViewBuilderApp .tan-multi-col-picker {
+        height: 14rem;
+    }
+    #tanViewBuilderApp .tan-proj-row .tan-col-search-wrap .tan-join-key-list {
+        height: 8rem;
+    }
+    #tanViewBuilderApp .tan-semantic-goals-panel {
+        background: var(--bs-light, #f8f9fa);
+        border-color: var(--bs-border-color, #dee2e6) !important;
+    }
+    #tanViewBuilderApp .tan-semantic-goal-label {
+        font-size: 0.875rem;
+        cursor: pointer;
+    }
+    #tanViewBuilderApp .tan-view-item.active {
+        background: var(--bs-primary-bg-subtle, #cfe2ff);
+        border-left: 3px solid var(--bs-primary, #0d6efd);
+    }
+    #tanViewBuilderApp .tan-join-bridge {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--bs-secondary, #6c757d);
+        font-size: 1.25rem;
+        padding-top: 1.75rem;
+    }
+    @media (max-width: 767.98px) {
+        #tanViewBuilderApp .tan-join-bridge {
+            padding: 0.25rem 0;
+            transform: rotate(90deg);
+        }
+    }
+</style>
+
+{{ page_slots|json_script:"tan-page-slots" }}
+{{ csv_sources|json_script:"tan-csv-sources" }}
+{{ batch_schema.sources|json_script:"tan-batch-sources" }}
+{{ semantic_goals|json_script:"tan-semantic-goals" }}
+{{ ticket_types_batch|json_script:"tan-ticket-types-batch" }}
+
+<script>
+(function () {
+    const csrf = '{{ csrf_token }}';
+    const viewDetailUrl = (id) => '{% url "ajax_tan_view_builder_detail" view_id=1 %}'.replace('/1/', `/${id}/`);
+    const pageSlots = JSON.parse(document.getElementById('tan-page-slots').textContent);
+    const csvSources = JSON.parse(document.getElementById('tan-csv-sources').textContent);
+    let schemaSources = JSON.parse(document.getElementById('tan-batch-sources').textContent);
+    const semanticGoalsEl = document.getElementById('tan-semantic-goals');
+    const semanticGoals = semanticGoalsEl ? JSON.parse(semanticGoalsEl.textContent) : [];
+    const ticketTypesBatchEl = document.getElementById('tan-ticket-types-batch');
+    const ticketTypesInBatch = ticketTypesBatchEl ? JSON.parse(ticketTypesBatchEl.textContent) : [];
+
+    let viewFilters = {
+        ticket_types: [],
+        request_by_type: {},
+        last_modified_from: '',
+        last_modified_to: '',
+    };
+    let requestOptionsCache = {};
+
+    let currentViewId = null;
+    let currentViewPublished = false;
+    let joins = [];
+    let projections = [];
+    let pageBindings = {};
+
+    function setSavedViewSelection(viewId) {
+        document.querySelectorAll('.tan-view-item').forEach(el => {
+            el.classList.toggle('active', viewId && el.dataset.viewId === String(viewId));
+        });
+    }
+
+    function updateEditModeChrome() {
+        const badge = document.getElementById('editModeBadge');
+        const banner = document.getElementById('editModeBanner');
+        const bannerText = document.getElementById('editModeBannerText');
+        const name = (document.getElementById('viewName').value || '').trim();
+        if (!currentViewId) {
+            badge.classList.add('d-none');
+            banner.classList.add('d-none');
+            return;
+        }
+        badge.classList.remove('d-none');
+        badge.textContent = currentViewPublished ? 'Edit · Live' : 'Edit · Draft';
+        badge.classList.toggle('bg-success', currentViewPublished);
+        badge.classList.toggle('bg-secondary', !currentViewPublished);
+        banner.classList.remove('d-none');
+        bannerText.textContent = name
+            ? ` «${name}» — steps 2–4 update joins, output columns, and page mapping.`
+            : ' — steps 2–4 update joins, output columns, and page mapping.';
+    }
+
+    function normalizeJoinRow(j) {
+        return {
+            source: j.source || '',
+            join_type: j.join_type || 'left',
+            left_key: j.left_key || '',
+            right_key: j.right_key || '',
+        };
+    }
+
+    function normalizeProjectionRow(p) {
+        return {
+            key: p.key || '',
+            label: p.label || '',
+            column: p.column || '',
+            source: p.source || document.getElementById('baseSource').value,
+        };
+    }
+
+    function syncSemanticGoalsFromProjections() {
+        const keys = new Set(projections.map(p => p.key).filter(Boolean));
+        document.querySelectorAll('.sem-goal-cb').forEach(cb => {
+            if (keys.has(cb.value)) {
+                cb.checked = true;
+            }
+        });
+    }
+
+    function normalizeViewFilters(raw) {
+        const src = raw && typeof raw === 'object' ? raw : {};
+        const ticket_types = (src.ticket_types || []).map(t => String(t).trim().toUpperCase()).filter(Boolean);
+        const request_by_type = {};
+        const rbt = src.request_by_type || {};
+        Object.keys(rbt).forEach(key => {
+            const tkey = String(key).trim().toUpperCase();
+            const vals = (rbt[key] || []).map(v => String(v).trim()).filter(Boolean);
+            if (tkey && vals.length) {
+                request_by_type[tkey] = vals;
+            }
+        });
+        return {
+            ticket_types,
+            request_by_type,
+            last_modified_from: String(src.last_modified_from || '').slice(0, 10),
+            last_modified_to: String(src.last_modified_to || '').slice(0, 10),
+        };
+    }
+
+    function selectedTicketTypes() {
+        return [...new Set(
+            Array.from(document.querySelectorAll('.tan-ticket-type-cb:checked')).map(el => el.value),
+        )];
+    }
+
+    function selectedRequestByType() {
+        const out = {};
+        document.querySelectorAll('.tan-request-type-cb:checked').forEach(el => {
+            const ttype = el.dataset.ticketType;
+            if (!ttype) return;
+            if (!out[ttype]) out[ttype] = [];
+            if (!out[ttype].includes(el.value)) {
+                out[ttype].push(el.value);
+            }
+        });
+        return out;
+    }
+
+    function readFilterDatesFromDom() {
+        const fromEl = document.querySelector('.tan-filter-date-from');
+        const toEl = document.querySelector('.tan-filter-date-to');
+        return {
+            last_modified_from: (fromEl && fromEl.value) ? fromEl.value : '',
+            last_modified_to: (toEl && toEl.value) ? toEl.value : '',
+        };
+    }
+
+    function applyFilterDatesToDom(from, to) {
+        document.querySelectorAll('.tan-filter-date-from').forEach(el => {
+            el.value = from || '';
+        });
+        document.querySelectorAll('.tan-filter-date-to').forEach(el => {
+            el.value = to || '';
+        });
+    }
+
+    function filtersSummaryText() {
+        const types = viewFilters.ticket_types.length
+            ? viewFilters.ticket_types.join(', ')
+            : 'all types in batch';
+        const reqParts = [];
+        Object.keys(viewFilters.request_by_type || {}).forEach(ttype => {
+            const ids = viewFilters.request_by_type[ttype] || [];
+            if (!ids.length) return;
+            const labels = ids.map(id => {
+                const opts = requestOptionsCache[ttype] || [];
+                const hit = opts.find(o => o.id === id);
+                return hit ? hit.label : id;
+            });
+            reqParts.push(`${ttype}: ${labels.join(', ')}`);
+        });
+        const reqText = reqParts.length ? reqParts.join(' · ') : 'all request types';
+        const dates = [];
+        if (viewFilters.last_modified_from) dates.push(`from ${viewFilters.last_modified_from}`);
+        if (viewFilters.last_modified_to) dates.push(`to ${viewFilters.last_modified_to}`);
+        const dateText = dates.length ? dates.join(' ') : 'any date';
+        return `Types: ${types}. Request: ${reqText}. Last modified: ${dateText}.`;
+    }
+
+    function syncViewFiltersFromDom() {
+        const dates = readFilterDatesFromDom();
+        viewFilters = {
+            ticket_types: selectedTicketTypes(),
+            request_by_type: selectedRequestByType(),
+            last_modified_from: dates.last_modified_from,
+            last_modified_to: dates.last_modified_to,
+        };
+        updateViewFiltersSummary();
+        updateReportFiltersEcho();
+    }
+
+    function updateViewFiltersSummary() {
+        const text = `Active filters — ${filtersSummaryText()}`;
+        const el = document.getElementById('viewFiltersSummary');
+        const elR = document.getElementById('viewFiltersSummaryReport');
+        if (el) el.textContent = text;
+        if (elR) elR.textContent = text;
+    }
+
+    function updateReportFiltersEcho() {
+        const el = document.getElementById('reportFiltersEcho');
+        if (!el) return;
+        const colCount = projections.length;
+        const joinCount = completeJoins().length;
+        el.innerHTML = `
+            <strong>View:</strong> ${joinCount} join(s), ${colCount} output column(s).
+            <strong>Filters:</strong> ${filtersSummaryText()}`;
+    }
+
+    function onTicketTypeFilterChange() {
+        syncViewFiltersFromDom();
+        renderTicketTypeFilters();
+        refreshRequestTypeFilters();
+    }
+
+    function onRequestOrDateFilterChange() {
+        syncViewFiltersFromDom();
+        renderTicketTypeFilters();
+    }
+
+    function renderTicketTypeFilters() {
+        const list = ticketTypesInBatch.length ? ticketTypesInBatch : [];
+        document.querySelectorAll('.tan-ticket-type-host').forEach(box => {
+            const pane = box.closest('[data-filter-pane]');
+            const suffix = (pane && pane.dataset.filterPane) || 'main';
+            box.innerHTML = '';
+            if (!list.length) {
+                box.innerHTML = '<span class="text-muted small">No WF datasource in batch — run SFTP sync.</span>';
+                return;
+            }
+            list.forEach(item => {
+                const id = `ttFilter_${suffix}_${item.id}`;
+                const checked = viewFilters.ticket_types.includes(item.id) ? ' checked' : '';
+                const wrap = document.createElement('div');
+                wrap.className = 'form-check form-check-inline';
+                wrap.innerHTML = `
+                    <input class="form-check-input tan-ticket-type-cb" type="checkbox" value="${item.id}" id="${id}"${checked}>
+                    <label class="form-check-label" for="${id}" title="${item.table || ''}">${item.label}</label>`;
+                box.appendChild(wrap);
+            });
+            box.querySelectorAll('.tan-ticket-type-cb').forEach(cb => {
+                cb.addEventListener('change', onTicketTypeFilterChange);
+            });
+        });
+    }
+
+    function fillRequestTypeHost(box, types, suffix) {
+        box.innerHTML = '';
+        types.forEach(ttype => {
+            const opts = requestOptionsCache[ttype] || [];
+            if (!opts.length) return;
+            const group = document.createElement('div');
+            group.className = 'border rounded p-2 bg-white';
+            group.innerHTML = `<div class="small fw-semibold mb-1">${ttype}</div>`;
+            const inner = document.createElement('div');
+            inner.className = 'd-flex flex-wrap gap-2';
+            const selected = new Set((viewFilters.request_by_type[ttype] || []));
+            opts.forEach(opt => {
+                const cid = `reqFilter_${suffix}_${ttype}_${opt.id}`.replace(/[^a-zA-Z0-9_]/g, '_');
+                const chk = selected.has(opt.id) ? ' checked' : '';
+                inner.innerHTML += `
+                    <div class="form-check form-check-inline">
+                        <input class="form-check-input tan-request-type-cb" type="checkbox"
+                               value="${opt.id}" id="${cid}" data-ticket-type="${ttype}"${chk}>
+                        <label class="form-check-label" for="${cid}">${opt.label}</label>
+                    </div>`;
+            });
+            group.appendChild(inner);
+            box.appendChild(group);
+        });
+        if (!box.children.length) {
+            box.innerHTML = '<span class="text-muted small">No request types found in batch for selected types.</span>';
+        }
+        box.querySelectorAll('.tan-request-type-cb').forEach(cb => {
+            cb.addEventListener('change', onRequestOrDateFilterChange);
+        });
+    }
+
+    async function refreshRequestTypeFilters() {
+        const types = viewFilters.ticket_types.length ? viewFilters.ticket_types : selectedTicketTypes();
+        document.querySelectorAll('.tan-request-type-wrap').forEach(wrap => {
+            if (!types.length) {
+                wrap.classList.add('d-none');
+                const host = wrap.querySelector('.tan-request-type-host');
+                if (host) host.innerHTML = '';
+            } else {
+                wrap.classList.remove('d-none');
+            }
+        });
+        if (!types.length) {
+            syncViewFiltersFromDom();
+            return;
+        }
+        const hintText = types.includes('VMR')
+            ? 'For VMR, pick VM Modification and/or VM Allocation (from batch form options).'
+            : 'Select one or more request types for each ticket type.';
+        document.querySelectorAll('.tan-request-type-hint').forEach(h => { h.textContent = hintText; });
+        document.querySelectorAll('.tan-request-type-host').forEach(h => {
+            h.innerHTML = '<span class="text-muted small">Loading request types…</span>';
+        });
+        const res = await fetch('{% url "ajax_tan_view_builder_filter_options" %}', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
+            body: JSON.stringify({ ticket_types: types }),
+        });
+        const data = await res.json();
+        if (!data.success) {
+            document.querySelectorAll('.tan-request-type-host').forEach(h => {
+                h.innerHTML = `<span class="text-danger small">${data.message || 'Could not load request types.'}</span>`;
+            });
+            return;
+        }
+        requestOptionsCache = data.request_options || {};
+        document.querySelectorAll('.tan-view-filters-panel').forEach(pane => {
+            const box = pane.querySelector('.tan-request-type-host');
+            if (!box) return;
+            fillRequestTypeHost(box, types, pane.dataset.filterPane || 'main');
+        });
+        syncViewFiltersFromDom();
+    }
+
+    function initFilterDateInputs() {
+        document.querySelectorAll('.tan-filter-date-from, .tan-filter-date-to').forEach(inp => {
+            inp.addEventListener('change', () => {
+                const dates = readFilterDatesFromDom();
+                applyFilterDatesToDom(dates.last_modified_from, dates.last_modified_to);
+                onRequestOrDateFilterChange();
+            });
+        });
+    }
+
+    function applyViewFiltersToUi() {
+        applyFilterDatesToDom(viewFilters.last_modified_from, viewFilters.last_modified_to);
+        renderTicketTypeFilters();
+    }
+
+    function mergeViewFiltersFromDom(incoming) {
+        const merged = normalizeViewFilters(incoming);
+        const domTypes = selectedTicketTypes();
+        const domRequests = selectedRequestByType();
+        if (domTypes.length) {
+            merged.ticket_types = domTypes;
+        }
+        Object.keys(domRequests).forEach(ttype => {
+            if (domRequests[ttype] && domRequests[ttype].length) {
+                merged.request_by_type[ttype] = domRequests[ttype];
+            }
+        });
+        const domDates = readFilterDatesFromDom();
+        if (domDates.last_modified_from) {
+            merged.last_modified_from = domDates.last_modified_from;
+        }
+        if (domDates.last_modified_to) {
+            merged.last_modified_to = domDates.last_modified_to;
+        }
+        return merged;
+    }
+
+    function ensurePreviewOutputColumns(forReport) {
+        const wantKeys = new Set(selectedSemanticGoals());
+        wantKeys.add('ticket_id');
+        if (forReport || viewFilters.ticket_types.length || Object.keys(viewFilters.request_by_type || {}).length
+            || viewFilters.last_modified_from || viewFilters.last_modified_to) {
+            wantKeys.add('ticket_type');
+            wantKeys.add('request_type');
+        }
+        const hasKey = key => projections.some(p => p.key === key);
+        const base = document.getElementById('baseSource').value;
+        const add = (key, column, label) => {
+            if (!column || hasKey(key)) return;
+            projections.push({ key, column, label, source: base });
+        };
+        add('ticket_type', 'ORDERID', 'Ticket type');
+        add('ticket_id', 'ORDERID', 'Ticket ID');
+        if (wantKeys.has('request_type')) {
+            const groups = computeJoinViewColumnGroups();
+            const flat = [];
+            groups.forEach(g => flat.push(...g.items));
+            const reqCol = flat.find(item => /REQUEST|CNRREQUEST|CVMREQUEST/i.test(item.id));
+            if (reqCol) {
+                add('request_type', reqCol.id, 'Request type');
+            }
+        }
+        wantKeys.forEach(key => {
+            if (hasKey(key)) return;
+            const groups = computeJoinViewColumnGroups();
+            for (const g of groups) {
+                for (const item of g.items) {
+                    if (item.id.toUpperCase() === key.toUpperCase()
+                        || item.id.toUpperCase().endsWith('.' + key.toUpperCase())) {
+                        add(key, item.id, key);
+                        return;
+                    }
+                }
+            }
+        });
+    }
+
+    function formatFiltersForPreviewMeta() {
+        const types = viewFilters.ticket_types.length
+            ? viewFilters.ticket_types.join(', ')
+            : 'all';
+        const reqParts = [];
+        Object.keys(viewFilters.request_by_type || {}).forEach(ttype => {
+            const ids = viewFilters.request_by_type[ttype] || [];
+            if (!ids.length) return;
+            const labels = ids.map(id => {
+                const hit = (requestOptionsCache[ttype] || []).find(o => o.id === id);
+                return hit ? hit.label : id;
+            });
+            reqParts.push(`${ttype}: ${labels.join(', ')}`);
+        });
+        const req = reqParts.length ? reqParts.join(' · ') : 'all';
+        const dates = [];
+        if (viewFilters.last_modified_from) dates.push(`from=${viewFilters.last_modified_from}`);
+        if (viewFilters.last_modified_to) dates.push(`to=${viewFilters.last_modified_to}`);
+        const datePart = dates.length ? dates.join(' ') : 'dates=any';
+        return `types=${types}; request=${req}; ${datePart}`;
+    }
+
+    async function applyDefinitionToWizard(def, meta) {
+        viewFilters = normalizeViewFilters((def && def.filters) || {});
+        applyFilterDatesToDom(viewFilters.last_modified_from, viewFilters.last_modified_to);
+        const baseSel = document.getElementById('baseSource');
+        const base = def.base_source || csvSources[0];
+        if (base && csvSources.includes(base)) {
+            baseSel.value = base;
+        } else if (def.base_source) {
+            baseSel.value = def.base_source;
+        }
+        joins = (def.joins || []).map(normalizeJoinRow);
+        projections = (def.projections || []).map(normalizeProjectionRow);
+        pageBindings = { ...(def.page_bindings || {}) };
+        if (meta && meta.page_key) {
+            document.getElementById('pageKey').value = meta.page_key;
+        }
+        if (meta && meta.name !== undefined) {
+            document.getElementById('viewName').value = meta.name || '';
+        }
+        if (meta && meta.notes !== undefined) {
+            document.getElementById('viewNotes').value = meta.notes || '';
+        }
+        renderTicketTypeFilters();
+        renderJoins();
+        renderProjections();
+        syncSemanticGoalsFromProjections();
+        await refreshRequestTypeFilters();
+        updateViewFiltersSummary();
+        updatePublishButtonVisibility();
+        updateEditModeChrome();
+    }
+
+    function resetWizardForNew() {
+        currentViewId = null;
+        currentViewPublished = false;
+        document.getElementById('viewName').value = '';
+        document.getElementById('viewNotes').value = '';
+        document.getElementById('pageKey').value = 'all_tickets';
+        joins = [];
+        projections = [];
+        pageBindings = {};
+        viewFilters = normalizeViewFilters({});
+        document.getElementById('suggestNotes').innerHTML = '';
+        document.getElementById('suggestStatus').textContent = '';
+        setSavedViewSelection(null);
+        applyFilterDatesToDom('', '');
+        renderTicketTypeFilters();
+        document.querySelectorAll('.tan-request-type-wrap').forEach(w => w.classList.add('d-none'));
+        document.querySelectorAll('.tan-request-type-host').forEach(h => { h.innerHTML = ''; });
+        updateViewFiltersSummary();
+        renderJoins();
+        renderProjections();
+        updatePublishButtonVisibility();
+        updateEditModeChrome();
+        showStep(1);
+    }
+
+    async function loadViewForEdit(viewId, options) {
+        const opts = options || {};
+        const id = String(viewId || '').trim();
+        if (!id) {
+            return false;
+        }
+        let res;
+        try {
+            res = await fetch(viewDetailUrl(id), { credentials: 'same-origin' });
+        } catch (err) {
+            alert('Could not load saved view (network error).');
+            return false;
+        }
+        let data;
+        try {
+            data = await res.json();
+        } catch (err) {
+            alert('Could not load saved view (invalid response).');
+            return false;
+        }
+        if (!data.success) {
+            alert(data.message || 'Could not load this saved view.');
+            return false;
+        }
+        const v = data.view;
+        currentViewId = v.id;
+        currentViewPublished = !!v.is_published;
+        await applyDefinitionToWizard(v.definition || {}, {
+            page_key: v.page_key,
+            name: v.name,
+            notes: v.notes,
+        });
+        setSavedViewSelection(v.id);
+        const step = opts.step !== undefined ? opts.step : 2;
+        showStep(step);
+        document.getElementById('saveStatus').textContent = `Loaded view #${v.id} for editing.`;
+        if (opts.preview) {
+            await runPreview({ joinPreview: false, allFields: true });
+        }
+        document.getElementById('wizardCol').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return true;
+    }
+
+    function headersFor(source) {
+        return schemaSources[source] || [];
+    }
+
+    /** Left join keys are bare column names on merged row (base + prior join payloads). */
+    function headersForJoinLeftKey(joinIndex) {
+        const base = document.getElementById('baseSource').value;
+        const options = headersFor(base).slice();
+        const seen = new Set(options);
+        for (let i = 0; i < joinIndex; i += 1) {
+            const j = joins[i];
+            if (!j.source || !j.left_key || !j.right_key) {
+                continue;
+            }
+            headersFor(j.source).forEach(h => {
+                if (!seen.has(h)) {
+                    seen.add(h);
+                    options.push(h);
+                }
+            });
+        }
+        const current = joins[joinIndex]?.left_key;
+        if (current && !seen.has(current)) {
+            options.push(current);
+        }
+        return options;
+    }
+
+    function completeJoins() {
+        syncJoinsFromDom();
+        return joins.filter(j => j.source && j.left_key && j.right_key);
+    }
+
+    function normalizeSourceTag(name) {
+        return (name || '').replace(/\.csv$/i, '');
+    }
+
+    function configuredJoins() {
+        syncJoinsFromDom();
+        return joins.filter(j => j.source && j.left_key && j.right_key);
+    }
+
+    function joinColumnPrefixes(joinsList) {
+        const list = joinsList || joins;
+        const completeCounts = {};
+        list.forEach(j => {
+            if (!j.source || !j.left_key || !j.right_key) return;
+            const src = normalizeSourceTag(j.source);
+            completeCounts[src] = (completeCounts[src] || 0) + 1;
+        });
+        const occ = {};
+        const prefixes = [];
+        list.forEach(j => {
+            if (!j.source || !j.left_key || !j.right_key) {
+                prefixes.push('');
+                return;
+            }
+            const src = normalizeSourceTag(j.source);
+            occ[src] = (occ[src] || 0) + 1;
+            if (completeCounts[src] > 1) {
+                prefixes.push(`${src}__${occ[src]}`);
+            } else {
+                prefixes.push(src);
+            }
+        });
+        return prefixes;
+    }
+
+    function computeJoinViewColumnGroups() {
+        syncJoinsFromDom();
+        const base = document.getElementById('baseSource').value;
+        const groups = [];
+        const baseHeaders = headersFor(base);
+        if (baseHeaders.length) {
+            groups.push({
+                group: `Base · ${base}`,
+                items: baseHeaders.map(h => ({ id: h, label: h })),
+            });
+        }
+        const tags = joinColumnPrefixes(joins);
+        joins.forEach((j, idx) => {
+            if (!j.source || !j.left_key || !j.right_key) return;
+            const tag = tags[idx] || normalizeSourceTag(j.source);
+            const headers = headersFor(j.source);
+            if (!headers.length) return;
+            groups.push({
+                group: `Join ${idx + 1} · ${j.source}`,
+                items: headers.map(h => ({ id: `${tag}.${h}`, label: `${tag}.${h}` })),
+            });
+        });
+        return groups;
+    }
+
+    function filterColumnGroups(groups, needle) {
+        const q = (needle || '').trim().toLowerCase();
+        if (!q) return groups;
+        return groups.map(g => ({
+            group: g.group,
+            items: g.items.filter(
+                item => item.id.toLowerCase().includes(q) || item.label.toLowerCase().includes(q)
+                    || g.group.toLowerCase().includes(q),
+            ),
+        })).filter(g => g.items.length > 0);
+    }
+
+    function fillSelectGrouped(el, groups, selected) {
+        el.innerHTML = '';
+        const flat = [];
+        groups.forEach(g => {
+            flat.push(...g.items);
+            const og = document.createElement('optgroup');
+            og.label = g.group;
+            g.items.forEach(item => {
+                const o = document.createElement('option');
+                o.value = item.id;
+                o.textContent = item.label;
+                if (item.id === selected) o.selected = true;
+                og.appendChild(o);
+            });
+            el.appendChild(og);
+        });
+        if (!flat.length) {
+            const o = document.createElement('option');
+            o.textContent = '(complete step 2 joins and refresh schema)';
+            o.disabled = true;
+            el.appendChild(o);
+        }
+        return flat.length;
+    }
+
+    function fillMultiSelectGrouped(el, groups) {
+        el.innerHTML = '';
+        let count = 0;
+        const used = new Set(projections.map(p => p.column).filter(Boolean));
+        groups.forEach(g => {
+            g.items.forEach(item => {
+                const o = document.createElement('option');
+                o.value = item.id;
+                const suffix = used.has(item.id) ? ' ✓ in output' : '';
+                o.textContent = `${g.group} → ${item.label}${suffix}`;
+                el.appendChild(o);
+                count += 1;
+            });
+        });
+        if (!count) {
+            const o = document.createElement('option');
+            o.textContent = '(no columns — finish step 2 Base & joins)';
+            o.disabled = true;
+            el.appendChild(o);
+        }
+        return count;
+    }
+
+    /** Searchable grouped picker for one output column (step 3 rows). */
+    function attachGroupedColumnSearch(selectEl, getGroups, selectedValue, onChange, labelText) {
+        const host = selectEl.parentNode;
+        const wrap = document.createElement('div');
+        wrap.className = 'tan-col-search-wrap';
+        host.replaceChild(wrap, selectEl);
+        if (labelText) {
+            const lbl = document.createElement('label');
+            lbl.className = 'form-label small fw-semibold';
+            lbl.textContent = labelText;
+            wrap.appendChild(lbl);
+        }
+        const search = document.createElement('input');
+        search.type = 'search';
+        search.className = 'form-control form-control-sm tan-col-search';
+        search.placeholder = 'Search column…';
+        search.autocomplete = 'off';
+        selectEl.classList.add('tan-join-key-list');
+        selectEl.size = 6;
+        wrap.appendChild(search);
+        wrap.appendChild(selectEl);
+
+        function repopulate() {
+            const groups = filterColumnGroups(getGroups(), search.value);
+            fillSelectGrouped(selectEl, groups, selectEl.value || selectedValue || '');
+        }
+
+        search.addEventListener('input', repopulate);
+        selectEl.addEventListener('change', () => {
+            selectedValue = selectEl.value;
+            if (onChange) onChange(selectEl.value);
+        });
+        repopulate();
+    }
+
+    function renderJoinViewColumnPicker() {
+        const picker = document.getElementById('joinViewColPicker');
+        const search = document.getElementById('joinViewColSearch');
+        const countEl = document.getElementById('joinViewColCount');
+        if (!picker) return;
+        const groups = filterColumnGroups(computeJoinViewColumnGroups(), search ? search.value : '');
+        const count = fillMultiSelectGrouped(picker, groups);
+        if (countEl) {
+            countEl.textContent = count
+                ? `${count} column(s) available · ${configuredJoins().length} join(s) configured`
+                : 'No columns — complete joins in step 2.';
+        }
+    }
+
+    function addProjectionFromColumnId(colId) {
+        if (!colId || projections.some(p => p.column === colId)) {
+            return false;
+        }
+        projections.push({
+            key: defaultOutputKey(colId),
+            label: colId,
+            column: colId,
+            source: document.getElementById('baseSource').value,
+        });
+        return true;
+    }
+
+    function defaultOutputKey(columnId) {
+        return (columnId || '').replace(/\./g, '_').replace(/[^\w]+/g, '_').replace(/^_|_$/g, '').toLowerCase();
+    }
+
+    function fillSelect(el, options, selected) {
+        el.innerHTML = '';
+        if (!options.length) {
+            const o = document.createElement('option');
+            o.textContent = '(no columns — refresh schema or pick a table)';
+            o.disabled = true;
+            el.appendChild(o);
+            return;
+        }
+        options.forEach(opt => {
+            const o = document.createElement('option');
+            o.value = opt;
+            o.textContent = opt;
+            if (opt === selected) o.selected = true;
+            el.appendChild(o);
+        });
+    }
+
+    /** Search box + fixed-height column list (Base key / Right key). */
+    function attachColumnSearch(selectEl, allOptions, selectedValue, onChange, labelText) {
+        const host = selectEl.parentNode;
+        const wrap = document.createElement('div');
+        wrap.className = 'tan-col-search-wrap';
+        host.replaceChild(wrap, selectEl);
+
+        if (labelText) {
+            const lbl = document.createElement('label');
+            lbl.className = 'form-label';
+            lbl.textContent = labelText;
+            wrap.appendChild(lbl);
+        }
+
+        const search = document.createElement('input');
+        search.type = 'search';
+        search.className = 'form-control form-control-sm tan-col-search';
+        search.placeholder = 'Search column…';
+        search.autocomplete = 'off';
+        search.setAttribute('aria-label', labelText ? `Search ${labelText}` : 'Search columns');
+
+        selectEl.classList.add('tan-join-key-list');
+        selectEl.size = 8;
+
+        wrap.appendChild(search);
+        wrap.appendChild(selectEl);
+
+        let opts = (allOptions || []).slice();
+
+        function repopulate() {
+            const needle = search.value.trim().toLowerCase();
+            let list = needle
+                ? opts.filter(col => col.toLowerCase().includes(needle))
+                : opts.slice();
+            const keep = selectEl.value || selectedValue || '';
+            if (keep && !list.includes(keep)) {
+                list = [keep, ...list];
+            }
+            fillSelect(selectEl, list, list.includes(keep) ? keep : (list.includes(selectedValue) ? selectedValue : ''));
+        }
+
+        search.addEventListener('input', repopulate);
+        selectEl.addEventListener('change', () => {
+            selectedValue = selectEl.value;
+            if (onChange) onChange(selectEl.value);
+        });
+
+        repopulate();
+
+        return {
+            setOptions(newOpts, newSelected) {
+                opts = (newOpts || []).slice();
+                if (newSelected !== undefined) selectedValue = newSelected;
+                search.value = '';
+                repopulate();
+            },
+            setSelected(val) {
+                selectedValue = val || '';
+                repopulate();
+            },
+        };
+    }
+
+    function setWizardLayoutFullWidth(fullWidth) {
+        const savedCol = document.getElementById('savedViewsCol');
+        const wizardCol = document.getElementById('wizardCol');
+        if (!savedCol || !wizardCol) return;
+        savedCol.classList.toggle('d-none', fullWidth);
+        wizardCol.classList.toggle('col-lg-8', !fullWidth);
+        wizardCol.classList.toggle('col-12', fullWidth);
+    }
+
+    function showStep(n) {
+        document.querySelectorAll('#wizardSteps .nav-link').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.step === String(n));
+        });
+        document.querySelectorAll('.wizard-pane').forEach(pane => {
+            pane.classList.toggle('d-none', pane.dataset.pane !== String(n));
+        });
+        setWizardLayoutFullWidth(n === 2 || n === 5);
+        updatePublishButtonVisibility();
+        if (n === 3) {
+            const err = validateJoinsForStep3();
+            if (err) {
+                alert(err + '\n\nComplete step 2 (Base & joins) first.');
+                showStep(2);
+                return;
+            }
+            renderProjections();
+        }
+        if (n === 4) renderPageBindings();
+        if (n === 5) {
+            syncViewFiltersFromDom();
+            applyViewFiltersToUi();
+            refreshRequestTypeFilters();
+            updateReportFiltersEcho();
+        }
+    }
+
+    function updatePublishButtonVisibility() {
+        const pageKey = document.getElementById('pageKey').value;
+        const pub = document.getElementById('publishBtn');
+        if (!pub) return;
+        const overlay = pageKey !== 'custom_report';
+        pub.classList.toggle('d-none', !overlay);
+        pub.disabled = !overlay;
+    }
+
+    document.querySelectorAll('#wizardSteps .nav-link').forEach(btn => {
+        btn.addEventListener('click', () => showStep(Number(btn.dataset.step)));
+    });
+
+    function renderJoins() {
+        const box = document.getElementById('joinsContainer');
+        box.innerHTML = '';
+        joins.forEach((j, idx) => {
+            const card = document.createElement('div');
+            card.className = 'tan-join-card';
+            card.innerHTML = `
+                <div class="tan-join-card-header">
+                    <p class="tan-join-title mb-0">Join ${idx + 1}</p>
+                    <button type="button" class="btn btn-sm btn-outline-danger remove-join" data-idx="${idx}">
+                        <i class="fas fa-trash-alt me-1"></i>Remove
+                    </button>
+                </div>
+                <div class="row g-3 mb-2">
+                    <div class="col-md-8">
+                        <label class="form-label small fw-semibold mb-1">Right table</label>
+                        <select class="form-select form-select-sm join-source" data-idx="${idx}"></select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold mb-1">Join type</label>
+                        <select class="form-select form-select-sm join-type" data-idx="${idx}">
+                            <option value="left">LEFT JOIN</option>
+                            <option value="inner">INNER JOIN</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="row g-3 tan-join-keys-row">
+                    <div class="col-12 col-md-5 tan-join-key-slot" data-side="left"></div>
+                    <div class="col-12 col-md-2 tan-join-bridge" aria-hidden="true">
+                        <i class="fas fa-link" title="Join on selected keys"></i>
+                    </div>
+                    <div class="col-12 col-md-5 tan-join-key-slot" data-side="right"></div>
+                </div>`;
+            box.appendChild(card);
+            const srcSel = card.querySelector('.join-source');
+            fillSelect(srcSel, csvSources.filter(s => s !== document.getElementById('baseSource').value), j.source);
+            srcSel.value = j.source || srcSel.value;
+            card.querySelector('.join-type').value = j.join_type || 'left';
+            const base = document.getElementById('baseSource').value;
+            const leftSel = document.createElement('select');
+            leftSel.className = 'form-select form-select-sm join-left-key';
+            leftSel.dataset.idx = String(idx);
+            const rightSel = document.createElement('select');
+            rightSel.className = 'form-select form-select-sm join-right-key';
+            rightSel.dataset.idx = String(idx);
+            card.querySelector('.tan-join-key-slot[data-side="left"]').appendChild(leftSel);
+            card.querySelector('.tan-join-key-slot[data-side="right"]').appendChild(rightSel);
+            const leftPicker = attachColumnSearch(
+                leftSel,
+                headersForJoinLeftKey(idx),
+                j.left_key || '',
+                val => { joins[idx].left_key = val; },
+                'Left key (base + prior joins)',
+            );
+            const rightPicker = attachColumnSearch(
+                rightSel,
+                headersFor(srcSel.value),
+                j.right_key || '',
+                val => { joins[idx].right_key = val; },
+                'Right key',
+            );
+            srcSel.addEventListener('change', e => {
+                joins[idx].source = e.target.value;
+                joins[idx].right_key = '';
+                rightPicker.setOptions(headersFor(e.target.value), '');
+                leftPicker.setOptions(headersForJoinLeftKey(idx), joins[idx].left_key || '');
+            });
+            card.querySelector('.join-type').addEventListener('change', e => { joins[idx].join_type = e.target.value; });
+            card.querySelector('.remove-join').addEventListener('click', () => {
+                joins.splice(idx, 1);
+                renderJoins();
+            });
+        });
+        if (!document.querySelector('.wizard-pane[data-pane="3"]').classList.contains('d-none')) {
+            renderProjections();
+        }
+    }
+
+    function pruneProjectionsToJoinView() {
+        const groups = computeJoinViewColumnGroups();
+        const allowed = new Set();
+        groups.forEach(g => g.items.forEach(item => allowed.add(item.id)));
+        projections = projections.filter(p => !p.column || allowed.has(p.column));
+    }
+
+    function renderProjections() {
+        pruneProjectionsToJoinView();
+        renderJoinViewColumnPicker();
+        const box = document.getElementById('columnsContainer');
+        box.innerHTML = '';
+        const getGroups = () => computeJoinViewColumnGroups();
+        projections.forEach((p, idx) => {
+            const row = document.createElement('div');
+            row.className = 'row g-2 align-items-start border rounded p-2 bg-white tan-proj-row';
+            row.innerHTML = `
+                <div class="col-md-5">
+                    <select class="form-select form-select-sm proj-column" data-idx="${idx}" aria-label="Join view column"></select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small mb-1">Output key</label>
+                    <input class="form-control form-control-sm proj-key" data-idx="${idx}" value="${p.key || ''}">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small mb-1">Label</label>
+                    <input class="form-control form-control-sm proj-label" data-idx="${idx}" value="${p.label || ''}">
+                </div>
+                <div class="col-md-1 text-md-end">
+                    <button type="button" class="btn btn-sm btn-outline-danger remove-proj w-100" data-idx="${idx}" title="Remove">×</button>
+                </div>`;
+            box.appendChild(row);
+            const colSel = row.querySelector('.proj-column');
+            attachGroupedColumnSearch(
+                colSel,
+                getGroups,
+                p.column || '',
+                colId => {
+                    if (!colId) return;
+                    if (projections.some((x, i) => i !== idx && x.column === colId)) {
+                        alert('This join column is already in the output list.');
+                        renderProjections();
+                        return;
+                    }
+                    projections[idx].column = colId;
+                    projections[idx].source = document.getElementById('baseSource').value;
+                    if (!projections[idx].key) {
+                        projections[idx].key = defaultOutputKey(colId);
+                        row.querySelector('.proj-key').value = projections[idx].key;
+                    }
+                    if (!projections[idx].label) {
+                        projections[idx].label = colId;
+                        row.querySelector('.proj-label').value = projections[idx].label;
+                    }
+                    renderJoinViewColumnPicker();
+                },
+                'Join view column',
+            );
+            row.querySelector('.proj-key').addEventListener('input', e => { projections[idx].key = e.target.value; });
+            row.querySelector('.proj-label').addEventListener('input', e => { projections[idx].label = e.target.value; });
+            row.querySelector('.remove-proj').addEventListener('click', () => {
+                projections.splice(idx, 1);
+                renderProjections();
+            });
+        });
+    }
+
+    function renderPageBindings() {
+        const pageKey = document.getElementById('pageKey').value;
+        const slots = pageSlots[pageKey] || [];
+        const box = document.getElementById('pageBindingsContainer');
+        box.innerHTML = '';
+        const projKeys = projections.map(p => p.key).filter(Boolean);
+        slots.forEach(slot => {
+            const row = document.createElement('div');
+            row.className = 'row g-2 align-items-center mb-2';
+            const sel = document.createElement('select');
+            sel.className = 'form-select form-select-sm binding-select';
+            sel.dataset.pageField = slot.key;
+            const empty = document.createElement('option');
+            empty.value = '';
+            empty.textContent = '— not mapped —';
+            sel.appendChild(empty);
+            projKeys.forEach(k => {
+                const o = document.createElement('option');
+                o.value = k;
+                o.textContent = k;
+                if (pageBindings[slot.key] === k) o.selected = true;
+                sel.appendChild(o);
+            });
+            row.innerHTML = `<div class="col-4"><span class="fw-semibold">${slot.label}</span>${slot.required ? ' *' : ''}</div>`;
+            const col = document.createElement('div');
+            col.className = 'col-8';
+            col.appendChild(sel);
+            row.appendChild(col);
+            sel.addEventListener('change', () => {
+                if (sel.value) pageBindings[slot.key] = sel.value;
+                else delete pageBindings[slot.key];
+            });
+            box.appendChild(row);
+        });
+    }
+
+    function syncJoinsFromDom() {
+        document.querySelectorAll('#joinsContainer .tan-join-card').forEach((card, idx) => {
+            if (!joins[idx]) {
+                return;
+            }
+            const src = card.querySelector('.join-source');
+            const typ = card.querySelector('.join-type');
+            const left = card.querySelector('.join-left-key');
+            const right = card.querySelector('.join-right-key');
+            if (src) joins[idx].source = src.value;
+            if (typ) joins[idx].join_type = typ.value;
+            if (left && left.value) {
+                joins[idx].left_key = left.value;
+            }
+            if (right && right.value) {
+                joins[idx].right_key = right.value;
+            }
+        });
+    }
+
+    function validateJoinsForStep3() {
+        syncJoinsFromDom();
+        if (!(document.getElementById('baseSource').value || '').trim()) {
+            return 'Select a base table (FROM).';
+        }
+        for (let i = 0; i < joins.length; i += 1) {
+            const j = joins[i];
+            if (!j.source && !j.left_key && !j.right_key) {
+                continue;
+            }
+            if (!j.source) {
+                return `Join ${i + 1}: select a right table.`;
+            }
+            if (!j.left_key) {
+                return `Join ${i + 1}: select a left key (base or prior join column).`;
+            }
+            if (!j.right_key) {
+                return `Join ${i + 1}: select a Right key.`;
+            }
+        }
+        return null;
+    }
+
+    function validateJoinsForPreview() {
+        syncJoinsFromDom();
+        if (!(document.getElementById('baseSource').value || '').trim()) {
+            return 'Select a base table (FROM).';
+        }
+        const complete = completeJoins();
+        if (!complete.length) {
+            return 'Add at least one join, then choose left key and right key.';
+        }
+        for (let i = 0; i < joins.length; i += 1) {
+            const j = joins[i];
+            if (!j.source && !j.left_key && !j.right_key) {
+                continue;
+            }
+            if (!j.source) {
+                return `Join ${i + 1}: select a right table.`;
+            }
+            if (!j.left_key) {
+                return `Join ${i + 1}: select a left key (base or prior join column).`;
+            }
+            if (!j.right_key) {
+                return `Join ${i + 1}: select a Right key.`;
+            }
+        }
+        return null;
+    }
+
+    function renderSemanticGoals() {
+        const box = document.getElementById('semanticGoalsChecks');
+        if (!box) return;
+        box.innerHTML = '';
+        const defaultChecked = new Set(['ticket_id', 'title', 'creator', 'manager', 'project_name', 'last_modified']);
+        (semanticGoals || []).forEach(goal => {
+            const col = document.createElement('div');
+            col.className = 'col';
+            const id = `semGoal_${goal.id}`;
+            const checked = defaultChecked.has(goal.id) ? ' checked' : '';
+            col.innerHTML = `
+                <div class="form-check tan-semantic-goal-label">
+                    <input class="form-check-input sem-goal-cb" type="checkbox" value="${goal.id}" id="${id}"${checked}>
+                    <label class="form-check-label" for="${id}" title="${goal.hint || ''}">
+                        ${goal.label}
+                    </label>
+                </div>`;
+            box.appendChild(col);
+        });
+    }
+
+    function selectedSemanticGoals() {
+        return Array.from(document.querySelectorAll('.sem-goal-cb:checked')).map(el => el.value);
+    }
+
+    async function applySuggestedDefinition(def) {
+        if (!def) return;
+        await applyDefinitionToWizard(def, {});
+    }
+
+    function renderSuggestNotes(notes) {
+        const ul = document.getElementById('suggestNotes');
+        if (!ul) return;
+        ul.innerHTML = '';
+        (notes || []).forEach(text => {
+            const li = document.createElement('li');
+            li.textContent = text;
+            ul.appendChild(li);
+        });
+    }
+
+    async function runSuggest() {
+        const wanted = selectedSemanticGoals();
+        if (!wanted.length) {
+            alert('Select at least one field you need (Ticket ID, Creator, Manager, …).');
+            return null;
+        }
+        const statusEl = document.getElementById('suggestStatus');
+        if (statusEl) statusEl.textContent = 'Suggesting…';
+        const res = await fetch('{% url "ajax_tan_view_builder_suggest" %}', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
+            body: JSON.stringify({
+                wanted,
+                page_key: document.getElementById('pageKey').value,
+                base_source: document.getElementById('baseSource').value,
+                ticket_types: selectedTicketTypes(),
+            }),
+        });
+        const data = await res.json();
+        if (!data.success) {
+            if (statusEl) {
+                statusEl.textContent = '';
+                statusEl.classList.add('text-danger');
+            }
+            renderSuggestNotes([data.message || 'Suggest failed.']);
+            return null;
+        }
+        if (statusEl) {
+            statusEl.textContent = 'Suggestion applied — review joins below, then Preview suggested view.';
+            statusEl.classList.remove('text-danger');
+        }
+        await applySuggestedDefinition(data.definition);
+        renderSuggestNotes(data.notes || []);
+        return data;
+    }
+
+    function buildDefinition() {
+        syncViewFiltersFromDom();
+        return {
+            base_source: document.getElementById('baseSource').value,
+            joins: completeJoins().map(j => ({
+                source: j.source,
+                join_type: j.join_type || 'left',
+                left_key: j.left_key,
+                right_key: j.right_key,
+            })),
+            projections: projections,
+            page_bindings: pageBindings,
+            filters: viewFilters,
+        };
+    }
+
+    function scrollToPreview() {
+        const el = document.querySelector('.tan-view-builder-preview');
+        if (el) {
+            el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    }
+
+    function initBaseSources() {
+        const baseSel = document.getElementById('baseSource');
+        fillSelect(baseSel, csvSources, csvSources.includes('NF_SYS_PROCESS.csv') ? 'NF_SYS_PROCESS.csv' : csvSources[0]);
+        baseSel.addEventListener('change', () => {
+            renderJoins();
+            if (!document.querySelector('.wizard-pane[data-pane="3"]').classList.contains('d-none')) {
+                renderProjections();
+            }
+        });
+    }
+
+    document.getElementById('suggestViewBtn').addEventListener('click', () => runSuggest());
+
+    document.getElementById('previewSuggestedViewBtn').addEventListener('click', async () => {
+        syncViewFiltersFromDom();
+        const statusEl = document.getElementById('suggestStatus');
+        if (statusEl) statusEl.textContent = 'Refreshing suggest for current fields & filters…';
+        const data = await runSuggest();
+        if (!data) return;
+        const joinErr = validateJoinsForPreview();
+        if (joinErr) {
+            alert(joinErr);
+            return;
+        }
+        syncViewFiltersFromDom();
+        ensurePreviewOutputColumns(true);
+        if (!projections.length) {
+            alert('No output columns — check step 2 field selections and Suggest.');
+            return;
+        }
+        await runPreview({
+            joinPreview: false,
+            allFields: true,
+            fromSuggestedPreview: true,
+        });
+    });
+
+    document.getElementById('editSuggestedColsBtn').addEventListener('click', () => {
+        const err = validateJoinsForStep3();
+        if (err) {
+            alert(err);
+            return;
+        }
+        showStep(3);
+    });
+
+    document.getElementById('addJoinBtn').addEventListener('click', () => {
+        joins.push({ source: '', join_type: 'left', left_key: '', right_key: '' });
+        renderJoins();
+    });
+
+    document.getElementById('addColumnBtn').addEventListener('click', () => {
+        const err = validateJoinsForPreview();
+        if (err) {
+            alert(err);
+            return;
+        }
+        projections.push({
+            key: '',
+            label: '',
+            source: document.getElementById('baseSource').value,
+            column: '',
+        });
+        renderProjections();
+    });
+
+    document.getElementById('joinViewColSearch').addEventListener('input', renderJoinViewColumnPicker);
+
+    document.getElementById('addPickedColsBtn').addEventListener('click', () => {
+        const err = validateJoinsForPreview();
+        if (err) {
+            alert(err);
+            return;
+        }
+        const picker = document.getElementById('joinViewColPicker');
+        let added = 0;
+        Array.from(picker.selectedOptions).forEach(opt => {
+            if (addProjectionFromColumnId(opt.value)) {
+                added += 1;
+            }
+        });
+        if (!added) {
+            alert('Select one or more columns on the left (Ctrl+click for multiple), then click Add to output.');
+        }
+        renderProjections();
+    });
+
+    document.getElementById('selectAllJoinColsBtn').addEventListener('click', () => {
+        const picker = document.getElementById('joinViewColPicker');
+        Array.from(picker.options).forEach(o => {
+            if (!o.disabled) {
+                o.selected = true;
+            }
+        });
+    });
+
+    document.getElementById('pageKey').addEventListener('change', () => {
+        renderPageBindings();
+        updatePublishButtonVisibility();
+    });
+
+    function reportDateFilters() {
+        syncViewFiltersFromDom();
+        return {
+            last_modified_from: viewFilters.last_modified_from || null,
+            last_modified_to: viewFilters.last_modified_to || null,
+        };
+    }
+
+    function reportRowLimitValue(forExport) {
+        const sel = document.getElementById('reportRowLimit');
+        const n = sel ? parseInt(sel.value, 10) : 200;
+        if (forExport) {
+            return Math.min(Math.max(n || 200, 1), 10000);
+        }
+        return Math.min(Math.max(n || 200, 1), 500);
+    }
+
+    async function runReportPreview() {
+        syncViewFiltersFromDom();
+        const err = validateJoinsForStep3();
+        if (err) {
+            alert(err);
+            return;
+        }
+        if (!projections.length) {
+            alert('Add output columns in step 3 first.');
+            return;
+        }
+        ensurePreviewOutputColumns(true);
+        const hasScope = viewFilters.ticket_types.length
+            || Object.keys(viewFilters.request_by_type || {}).length
+            || viewFilters.last_modified_from
+            || viewFilters.last_modified_to;
+        if (!hasScope) {
+            alert(
+                'Set at least one report filter (Ticket type, Request type, or Date range) '
+                + 'before running the report. Unscoped reports scan the full SFTP batch and may time out (HTTP 502).',
+            );
+            return;
+        }
+        document.getElementById('reportStatus').textContent = 'Running report…';
+        await runPreview({
+            joinPreview: false,
+            allFields: true,
+            reportMode: true,
+            reportLimit: reportRowLimitValue(false),
+        });
+    }
+
+    async function exportReportExcel() {
+        const err = validateJoinsForStep3();
+        if (err) {
+            alert(err);
+            return;
+        }
+        if (!projections.length) {
+            alert('Add output columns in step 3 first.');
+            return;
+        }
+        syncViewFiltersFromDom();
+        ensurePreviewOutputColumns(true);
+        const dates = reportDateFilters();
+        const exportLimit = reportRowLimitValue(true);
+        const res = await fetch('{% url "ajax_tan_view_builder_export_excel" %}', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
+            body: JSON.stringify({
+                name: document.getElementById('viewName').value.trim() || 'tan_report',
+                definition: buildDefinition(),
+                export_limit: exportLimit,
+                all_fields: true,
+                ...dates,
+            }),
+        });
+        if (!res.ok) {
+            const data = await res.json().catch(() => ({}));
+            alert(data.message || 'Export failed.');
+            return;
+        }
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = (document.getElementById('viewName').value.trim() || 'tan_report').replace(/\s+/g, '_') + '.xlsx';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        document.getElementById('reportStatus').textContent = 'Excel download started.';
+    }
+
+    document.getElementById('runReportBtn').addEventListener('click', runReportPreview);
+    document.getElementById('exportExcelBtn').addEventListener('click', exportReportExcel);
+    document.getElementById('saveFiltersBtn').addEventListener('click', () => {
+        syncViewFiltersFromDom();
+        saveView(false);
+    });
+
+    document.getElementById('newViewBtn').addEventListener('click', () => {
+        resetWizardForNew();
+        document.getElementById('saveStatus').textContent = 'New view — fill step 1 and save when ready.';
+        if (window.history && window.history.replaceState) {
+            const url = new URL(window.location.href);
+            url.searchParams.delete('view');
+            window.history.replaceState({}, '', url.pathname + url.search);
+        }
+    });
+
+    async function refreshSchema() {
+        const res = await fetch('{% url "ajax_tan_view_builder_schema" %}');
+        const data = await res.json();
+        if (data.success) {
+            schemaSources = data.sources || {};
+            document.getElementById('activeBatchLabel').textContent = data.batch_id || '—';
+        }
+    }
+
+    document.getElementById('refreshSchemaBtn').addEventListener('click', refreshSchema);
+
+    async function saveView(publish) {
+        const body = {
+            id: currentViewId,
+            name: document.getElementById('viewName').value.trim(),
+            page_key: document.getElementById('pageKey').value,
+            notes: document.getElementById('viewNotes').value.trim(),
+            definition: buildDefinition(),
+            publish: publish,
+        };
+        const res = await fetch('{% url "ajax_tan_view_builder_save" %}', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
+            body: JSON.stringify(body),
+        });
+        const data = await res.json();
+        document.getElementById('saveStatus').textContent = data.message || (data.success ? 'OK' : 'Error');
+        if (data.success) {
+            currentViewId = data.id;
+            currentViewPublished = !!data.is_published;
+            setSavedViewSelection(data.id);
+            updateEditModeChrome();
+            if (window.history && window.history.replaceState) {
+                const url = new URL(window.location.href);
+                url.searchParams.set('view', String(data.id));
+                window.history.replaceState({}, '', url.pathname + '?' + url.searchParams.toString());
+            }
+            if (publish) {
+                currentViewPublished = true;
+                updateEditModeChrome();
+                document.getElementById('saveStatus').textContent = data.message || 'Published.';
+            }
+        }
+    }
+
+    document.getElementById('saveBtn').addEventListener('click', () => saveView(false));
+    document.getElementById('publishBtn').addEventListener('click', () => saveView(true));
+
+    async function runPreview(options) {
+        const opts = options || {};
+        const joinPreview = opts.joinPreview === true;
+        if (joinPreview) {
+            const joinErr = validateJoinsForPreview();
+            if (joinErr) {
+                document.getElementById('previewMeta').textContent = joinErr;
+                scrollToPreview();
+                return;
+            }
+        } else {
+            syncJoinsFromDom();
+        }
+
+        const useAllFields = opts.allFields !== undefined ? opts.allFields : !joinPreview;
+        const res = await fetch('{% url "ajax_tan_view_builder_preview" %}', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
+            body: JSON.stringify({
+                definition: buildDefinition(),
+                limit: opts.reportMode ? (opts.reportLimit || 200) : 50,
+                report_limit: opts.reportLimit || 200,
+                max_base_scan: opts.reportMode ? 80000 : undefined,
+                all_fields: useAllFields,
+                join_preview: joinPreview,
+                report_mode: !!opts.reportMode,
+                ...reportDateFilters(),
+            }),
+        });
+        let data;
+        try {
+            data = await res.json();
+        } catch (parseErr) {
+            const msg = `Preview failed (HTTP ${res.status})`;
+            document.getElementById('previewMeta').textContent = msg;
+            alert(msg);
+            scrollToPreview();
+            return;
+        }
+        const head = document.getElementById('previewHead');
+        const body = document.getElementById('previewBody');
+        head.innerHTML = '';
+        body.innerHTML = '';
+        if (!res.ok || !data.success) {
+            const msg = data.message || `Preview failed (HTTP ${res.status})`;
+            document.getElementById('previewMeta').textContent = msg;
+            alert(msg);
+            scrollToPreview();
+            return;
+        }
+        (data.columns || []).forEach(c => {
+            const th = document.createElement('th');
+            th.textContent = c.label || c.key;
+            head.appendChild(th);
+        });
+        (data.rows || []).forEach(row => {
+            const tr = document.createElement('tr');
+            (data.columns || []).forEach(c => {
+                const td = document.createElement('td');
+                const cell = row[c.key];
+                td.textContent = (cell === undefined || cell === null || cell === '') ? '—' : cell;
+                tr.appendChild(td);
+            });
+            body.appendChild(tr);
+        });
+        const colCount = (data.columns || []).length;
+        const modeLabel = data.join_preview ? 'Join preview (raw columns)' : 'View preview';
+        const filterNote = opts.fromSuggestedPreview || viewFilters.ticket_types.length
+            ? ` · ${formatFiltersForPreviewMeta()}`
+            : '';
+        document.getElementById('previewMeta').textContent =
+            `${modeLabel} · Batch ${data.batch_id || '—'} · ${data.total} row(s) · ${colCount} column(s)${data.truncated ? ' · truncated' : ''}${filterNote}`;
+        if ((data.total || 0) === 0 && colCount > 0) {
+            document.getElementById('previewMeta').textContent += ' · No rows match filters/joins — widen ticket or request filters.';
+        }
+        if (data.scanned_base_rows) {
+            document.getElementById('previewMeta').textContent += ` · scanned ${data.scanned_base_rows} base row(s)`;
+        }
+        if (opts.reportMode) {
+            const af = data.applied_filters || {};
+            const types = (af.ticket_types || []).join(', ') || '—';
+            document.getElementById('reportStatus').textContent =
+                `Report: ${data.total} row(s) · filters: types=[${types}] · ${formatFiltersForPreviewMeta()}`;
+        }
+        scrollToPreview();
+    }
+
+    document.getElementById('previewJoinBtn').addEventListener('click', () => {
+        if (!confirm('Join preview shows hundreds of raw join columns (slow). Use “Preview suggested view” for report columns. Continue?')) {
+            return;
+        }
+        runPreview({ joinPreview: true, allFields: true });
+    });
+    document.getElementById('previewBtn').addEventListener('click', async () => {
+        syncViewFiltersFromDom();
+        if (!projections.length) {
+            alert('Run Suggest or add columns in step 3 first.');
+            return;
+        }
+        ensurePreviewOutputColumns(true);
+        await runPreview({ joinPreview: false, allFields: true });
+    });
+
+    document.getElementById('savedViewsList').addEventListener('click', async (ev) => {
+        const btn = ev.target.closest('.tan-view-item');
+        if (!btn || !btn.dataset.viewId) {
+            return;
+        }
+        ev.preventDefault();
+        if (window.history && window.history.replaceState) {
+            const url = new URL(window.location.href);
+            url.searchParams.set('view', btn.dataset.viewId);
+            window.history.replaceState({}, '', url.pathname + '?' + url.searchParams.toString());
+        }
+        await loadViewForEdit(btn.dataset.viewId, { step: 2 });
+    });
+
+    initBaseSources();
+    initFilterDateInputs();
+    renderSemanticGoals();
+    renderTicketTypeFilters();
+    updateViewFiltersSummary();
+    updatePublishButtonVisibility();
+    (async () => {
+        const params = new URLSearchParams(window.location.search);
+        const viewParam = params.get('view');
+        if (viewParam) {
+            await loadViewForEdit(viewParam, { step: 2 });
+            return;
+        }
+        resetWizardForNew();
+    })();
+})();
+</script>
+{% endblock %}

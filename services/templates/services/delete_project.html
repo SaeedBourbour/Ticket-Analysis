@@ -1,0 +1,452 @@
+{% extends 'services/base.html' %}
+{% load static %}
+{% load shamsi_date %}
+
+{% block title %}حذف سرویس - {{ project.final_code }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    :root {
+        --danger-red: #dc3545;
+        --danger-dark: #721c24;
+        --success-green: #198754;
+        --warning-yellow: #ffc107;
+    }
+
+    .delete-container {
+        max-width: 700px;
+        margin: 2rem auto;
+    }
+
+    .warning-header {
+        text-align: center;
+        margin-bottom: 2rem;
+        padding: 2rem;
+        background: linear-gradient(135deg, #fff5f5 0%, #ffe0e0 100%);
+        border-radius: 16px;
+        border: 2px solid var(--danger-red);
+    }
+
+    .warning-icon {
+        font-size: 4rem;
+        color: var(--danger-red);
+        margin-bottom: 1rem;
+        animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+        0%, 100% { transform: scale(1); opacity: 1; }
+        50% { transform: scale(1.1); opacity: 0.8; }
+    }
+
+    .project-card {
+        background: white;
+        border-radius: 12px;
+        padding: 1.5rem;
+        margin-bottom: 1.5rem;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        border-left: 4px solid var(--warning-yellow);
+    }
+
+    .project-code {
+        font-size: 1.5rem;
+        font-weight: 700;
+        font-family: 'Courier New', monospace;
+        color: #212529;
+        background: #f8f9fa;
+        padding: 0.5rem 1rem;
+        border-radius: 8px;
+        display: inline-block;
+    }
+
+    .danger-zone {
+        background: linear-gradient(135deg, #fff5f5 0%, #ffe0e0 100%);
+        border: 2px solid var(--danger-red);
+        border-radius: 12px;
+        padding: 2rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .danger-zone h4 {
+        color: var(--danger-red);
+        margin-bottom: 1rem;
+        font-weight: 600;
+    }
+
+    .warning-list {
+        background: white;
+        border-radius: 8px;
+        padding: 1rem;
+        margin: 1rem 0;
+    }
+
+    .warning-list li {
+        padding: 0.5rem 0;
+        color: #495057;
+    }
+
+    .warning-list li i {
+        color: var(--danger-red);
+        margin-left: 0.5rem;
+    }
+
+    .form-group {
+        margin-bottom: 1.5rem;
+    }
+
+    .form-label {
+        font-weight: 600;
+        color: #212529;
+        margin-bottom: 0.5rem;
+        display: block;
+    }
+
+    .form-control {
+        border-radius: 8px;
+        border: 2px solid #dee2e6;
+        padding: 0.75rem 1rem;
+        font-size: 1rem;
+        transition: all 0.3s ease;
+    }
+
+    .form-control:focus {
+        border-color: var(--danger-red);
+        box-shadow: 0 0 0 0.2rem rgba(220, 53, 69, 0.25);
+        outline: none;
+    }
+
+    .form-control.error {
+        border-color: var(--danger-red);
+        background-color: #fff5f5;
+    }
+
+    .form-control.success {
+        border-color: var(--success-green);
+        background-color: #f0fff4;
+    }
+
+    .form-check {
+        background: white;
+        padding: 1rem;
+        border-radius: 8px;
+        border: 2px solid #dee2e6;
+        margin-top: 1rem;
+    }
+
+    .form-check-input {
+        width: 1.25rem;
+        height: 1.25rem;
+        margin-left: 0.5rem;
+        cursor: pointer;
+    }
+
+    .form-check-label {
+        cursor: pointer;
+        color: #212529;
+        font-weight: 500;
+    }
+
+    .btn-group {
+        display: flex;
+        gap: 1rem;
+        margin-top: 2rem;
+    }
+
+    .btn {
+        flex: 1;
+        padding: 0.875rem 1.5rem;
+        border-radius: 8px;
+        font-weight: 600;
+        font-size: 1rem;
+        transition: all 0.3s ease;
+        border: none;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+    }
+
+    .btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+
+    .btn-cancel {
+        background: linear-gradient(135deg, #6c757d 0%, #495057 100%);
+        color: white;
+    }
+
+    .btn-cancel:hover:not(:disabled) {
+        background: linear-gradient(135deg, #495057 0%, #343a40 100%);
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+
+    .btn-delete {
+        background: linear-gradient(135deg, var(--danger-red) 0%, var(--danger-dark) 100%);
+        color: white;
+    }
+
+    .btn-delete:hover:not(:disabled) {
+        background: linear-gradient(135deg, var(--danger-dark) 0%, #5a1a1f 100%);
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(220, 53, 69, 0.3);
+    }
+
+    .btn-delete:disabled {
+        background: #adb5bd;
+    }
+
+    .help-text {
+        font-size: 0.875rem;
+        color: #6c757d;
+        margin-top: 0.5rem;
+        display: flex;
+        align-items: center;
+        gap: 0.25rem;
+    }
+
+    .help-text i {
+        color: var(--danger-red);
+    }
+
+    .info-card {
+        background: #e7f3ff;
+        border: 1px solid #b3d9ff;
+        border-radius: 8px;
+        padding: 1rem;
+        margin-top: 1.5rem;
+    }
+
+    .info-card h6 {
+        color: #004085;
+        margin-bottom: 0.5rem;
+        font-weight: 600;
+    }
+
+    .info-card ul {
+        margin: 0;
+        padding-right: 1.5rem;
+        color: #004085;
+        font-size: 0.9rem;
+    }
+
+    .info-card li {
+        margin: 0.25rem 0;
+    }
+
+    @media (max-width: 768px) {
+        .delete-container {
+            margin: 1rem;
+        }
+
+        .btn-group {
+            flex-direction: column;
+        }
+
+        .warning-icon {
+            font-size: 3rem;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="delete-container">
+    <!-- Header با هشدار -->
+    <div class="warning-header">
+        <div class="warning-icon">
+            <i class="fas fa-exclamation-triangle"></i>
+        </div>
+        <h2 class="text-danger mb-2" style="font-weight: 700;">حذف سرویس</h2>
+        <p class="text-muted mb-0">این عملیات قابل بازگشت نیست</p>
+    </div>
+
+    <!-- جزئیات سرویس -->
+    <div class="project-card">
+        <h5 class="mb-3" style="color: #495057; font-weight: 600;">
+            <i class="fas fa-info-circle me-2" style="color: var(--warning-yellow);"></i>
+            Service Information
+        </h5>
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <div class="form-label">Primary Service Code</div>
+                <div class="project-code">{{ project.final_code }}</div>
+            </div>
+            <div class="col-md-6 mb-3">
+                <div class="form-label">تاریخ ایجاد</div>
+                <div style="color: #6c757d;">{{ project.created_at|shamsi_date:"%Y/%m/%d %H:%M" }}</div>
+            </div>
+        </div>
+        <div class="mt-3">
+            <div class="form-label">Service Path</div>
+            <div style="background: #f8f9fa; padding: 0.75rem; border-radius: 8px; color: #495057;">
+                <strong>{{ project.service.service_name }}</strong>
+                <i class="fas fa-arrow-left mx-2" style="color: #adb5bd;"></i>
+                <strong>{{ project.subservice.subservice_name }}</strong>
+                <i class="fas fa-arrow-left mx-2" style="color: #adb5bd;"></i>
+                <span>{% if project.microservice %}{{ project.microservice.microservice_name }}{% else %}پیش‌فرض{% endif %}</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- منطقه خطر -->
+    <div class="danger-zone">
+        <h4>
+            <i class="fas fa-skull-crossbones me-2"></i>
+            منطقه خطر
+        </h4>
+        
+        <div class="warning-list">
+            <ul class="mb-0">
+                <li>
+                    <i class="fas fa-times-circle"></i>
+                    تمام اطلاعات Service <strong>برای همیشه</strong> حذف خواهد شد
+                </li>
+                <li>
+                    <i class="fas fa-times-circle"></i>
+                    اطلاعات سرویس و مالکیت نیز حذف می‌شود
+                </li>
+                <li>
+                    <i class="fas fa-times-circle"></i>
+                    Primary Service Code <code style="background: #fff; padding: 0.2rem 0.4rem; border-radius: 4px;">{{ project.final_code }}</code> آزاد خواهد شد
+                </li>
+                <li>
+                    <i class="fas fa-times-circle"></i>
+                    این عملیات <strong>قابل بازگشت نیست</strong>
+                </li>
+            </ul>
+        </div>
+
+        <!-- فرم تأیید حذف -->
+        <form method="post" id="deleteForm">
+            {% csrf_token %}
+            
+            <div class="form-group">
+                <label for="confirm_code" class="form-label">
+                    برای تأیید، Primary Service Code را تایپ کنید
+                </label>
+                <input type="text" 
+                       class="form-control text-center" 
+                       id="confirm_code" 
+                       name="confirm_code" 
+                       placeholder="کد {{ project.final_code }} را اینجا بنویسید"
+                       maxlength="20"
+                       autocomplete="off"
+                       required>
+                <div class="help-text">
+                    <i class="fas fa-info-circle"></i>
+                    دقیقاً کد <strong>{{ project.final_code }}</strong> را تایپ کنید
+                </div>
+            </div>
+
+            <div class="form-check">
+                <input class="form-check-input" 
+                       type="checkbox" 
+                       id="final_confirm" 
+                       name="final_confirm" 
+                       value="yes" 
+                       required>
+                <label class="form-check-label" for="final_confirm">
+                    من از حذف این سرویس و تمام اطلاعات آن اطمینان دارم
+                </label>
+            </div>
+
+            <!-- دکمه‌های عملیات -->
+            <div class="btn-group">
+                <a href="{% url 'my_projects' %}" class="btn btn-cancel">
+                    <i class="fas fa-times"></i>
+                    انصراف
+                </a>
+                <button type="submit" class="btn btn-delete" id="deleteBtn" disabled>
+                    <i class="fas fa-trash"></i>
+                    <span id="deleteBtnText">حذف سرویس</span>
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- راهنما -->
+    <div class="info-card">
+        <h6>
+            <i class="fas fa-lightbulb me-2"></i>
+            راهنما
+        </h6>
+        <ul>
+            <li>اگر فقط می‌خواهید Primary Service را موقتاً غیرفعال کنید، از گزینه "تغییر وضعیت" استفاده کنید</li>
+            <li>اگر می‌خواهید اطلاعات را نگه دارید، فقط دسترسی را محدود کنید</li>
+            <li>پیشنهاد: ابتدا یک backup از اطلاعات تهیه کنید</li>
+        </ul>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const confirmCodeInput = document.getElementById('confirm_code');
+    const finalConfirmCheck = document.getElementById('final_confirm');
+    const deleteBtn = document.getElementById('deleteBtn');
+    const deleteBtnText = document.getElementById('deleteBtnText');
+    const expectedCode = '{{ project.final_code }}';
+    
+    // بررسی شرایط فعال‌سازی دکمه حذف
+    function checkDeleteConditions() {
+        const codeValue = confirmCodeInput.value.trim();
+        const codeMatches = codeValue === expectedCode;
+        const finalConfirmed = finalConfirmCheck.checked;
+        
+        // تغییر استایل input بر اساس صحت کد
+        confirmCodeInput.classList.remove('error', 'success');
+        if (codeValue.length > 0) {
+            if (codeMatches) {
+                confirmCodeInput.classList.add('success');
+            } else {
+                confirmCodeInput.classList.add('error');
+            }
+        }
+        
+        // فعال/غیرفعال کردن دکمه
+        if (codeMatches && finalConfirmed) {
+            deleteBtn.disabled = false;
+            deleteBtnText.textContent = 'حذف سرویس';
+        } else {
+            deleteBtn.disabled = true;
+            if (!codeMatches && !finalConfirmed) {
+                deleteBtnText.textContent = 'کد و تأیید لازم است';
+            } else if (!codeMatches) {
+                deleteBtnText.textContent = 'کد اشتباه است';
+            } else {
+                deleteBtnText.textContent = 'تأیید نهایی لازم است';
+            }
+        }
+    }
+    
+    // Event listeners
+    confirmCodeInput.addEventListener('input', checkDeleteConditions);
+    confirmCodeInput.addEventListener('paste', function(e) {
+        setTimeout(checkDeleteConditions, 10);
+    });
+    finalConfirmCheck.addEventListener('change', checkDeleteConditions);
+    
+    // تأیید نهایی قبل از ارسال
+    document.getElementById('deleteForm').addEventListener('submit', function(e) {
+        if (!confirm('⚠️ آیا واقعاً می‌خواهید این Primary Service را برای همیشه حذف کنید؟\n\nاین عملیات قابل بازگشت نیست!')) {
+            e.preventDefault();
+            return false;
+        }
+        
+        // Loading state
+        deleteBtn.disabled = true;
+        deleteBtnText.innerHTML = '<i class="fas fa-spinner fa-spin"></i> در حال حذف...';
+        
+        return true;
+    });
+    
+    // Focus روی input
+    confirmCodeInput.focus();
+    
+});
+</script>
+{% endblock %}

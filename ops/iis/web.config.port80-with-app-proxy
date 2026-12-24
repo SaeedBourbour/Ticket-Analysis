@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  For IIS site that serves Landing on :80 (Default Web Site / portal).
+  Adds ONLY /app/* reverse-proxy to Waitress 127.0.0.1:8090.
+  If the site already has a web.config, MERGE the <rule> entries into its <rewrite><rules>.
+  Or run: ops\scripts\fix_ops_iis_and_db.ps1
+-->
+<configuration>
+  <system.webServer>
+    <rewrite>
+      <rules>
+        <rule name="MCatalog_AppRoot" stopProcessing="true">
+          <match url="^app/?$" />
+          <action type="Rewrite" url="http://127.0.0.1:8090/app/services/" appendQueryString="true" />
+        </rule>
+        <rule name="MCatalog_AppProxy" stopProcessing="true">
+          <match url="^app/(.*)" />
+          <action type="Rewrite" url="http://127.0.0.1:8090/app/{R:1}" appendQueryString="true" />
+        </rule>
+      </rules>
+    </rewrite>
+    <httpErrors existingResponse="PassThrough" />
+  </system.webServer>
+</configuration>

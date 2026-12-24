@@ -1,0 +1,174 @@
+{% extends 'services/base.html' %}
+{% load static %}
+
+{% block title %}فیلدهای جدول {{ table.table_name }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <nav aria-label="breadcrumb" class="mb-3">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{% url 'magicdata_tables' %}">جداول MagicData</a></li>
+                <li class="breadcrumb-item active">{{ table.table_name }} ({{ table.db_label|default:table.db_alias }})</li>
+            </ol>
+        </nav>
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2><i class="fas fa-list me-2"></i>انتخاب و ترتیب فیلدهای جدول <code>{{ table.table_name }}</code>
+            <span class="badge bg-secondary fs-6">{{ table.db_label|default:table.db_alias }}</span></h2>
+            <a href="{% url 'magicdata_tables' %}" class="btn btn-outline-secondary"><i class="fas fa-arrow-right me-1"></i>بازگشت به لیست</a>
+        </div>
+        <p class="text-muted">فیلدهای مورد نیاز را انتخاب کنید. با دکمه‌های بالا/پایین ترتیب نمایش در تحویل سرویس (Add Item) را مشخص کنید — همان ترتیب ذخیره و اعمال می‌شود.</p>
+
+        {% if messages %}
+        {% for message in messages %}
+        <div class="alert alert-{{ message.tags }} alert-dismissible fade show">{{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+        {% endfor %}
+        {% endif %}
+
+        <form method="post" action="" id="magicdataFieldsForm">
+            {% csrf_token %}
+            <div id="fieldOrderHiddenContainer"></div>
+            <div class="card mb-3">
+                <div class="card-header">تنظیمات تحویل سرویس</div>
+                <div class="card-body row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label">نوع آیتم تحویل (Mediator)</label>
+                        <select class="form-select" name="delivery_type_key">
+                            <option value="">— تشخیص خودکار از نام جدول —</option>
+                            {% for val, label in delivery_item_types %}
+                            <option value="{{ val }}" {% if table.delivery_type_key == val %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">ستون کلید منبع (sync)</label>
+                        <input type="text" class="form-control" name="source_key_column" value="{{ table.source_key_column }}" placeholder="ID_Main — خالی = تشخیص خودکار">
+                    </div>
+                    {% if table.source_db_alias %}
+                    <div class="col-12"><span class="badge bg-info">منبع sync: {{ table.source_db_alias }}</span> <span class="badge bg-secondary">خواندن تحویل از: {{ table.db_alias }}</span></div>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <span>ستون‌های جدول (از: <code>{{ columns_source|default:table.db_alias }}</code> — schema: {{ table.schema_name|default:"dbo" }})</span>
+                    <button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i>ذخیره فیلدها و ترتیب</button>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle" id="mdFieldsTable">
+                            <thead>
+                                <tr>
+                                    <th style="width: 90px;">ترتیب</th>
+                                    <th style="width: 50px;">انتخاب</th>
+                                    <th>نام فیلد</th>
+                                    <th>نوع داده</th>
+                                    <th>عنوان نمایشی (اختیاری)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="mdFieldsTbody">
+                                {% for col in columns %}
+                                <tr data-field-name="{{ col.name }}" class="{% if col.saved %}table-primary{% endif %}">
+                                    <td class="md-reorder-cell">
+                                        <div class="btn-group btn-group-sm" role="group">
+                                            <button type="button" class="btn btn-outline-secondary md-move-up" title="بالا"><i class="fas fa-arrow-up"></i></button>
+                                            <button type="button" class="btn btn-outline-secondary md-move-down" title="پایین"><i class="fas fa-arrow-down"></i></button>
+                                        </div>
+                                        <span class="badge bg-light text-dark md-order-badge ms-1">—</span>
+                                    </td>
+                                    <td>
+                                        <input type="checkbox" name="field_names" value="{{ col.name }}" id="chk_{{ col.name }}" {% if col.saved %}checked{% endif %} class="form-check-input md-field-check">
+                                    </td>
+                                    <td><label for="chk_{{ col.name }}" class="form-label mb-0"><code>{{ col.name }}</code></label></td>
+                                    <td><span class="badge bg-secondary">{{ col.type }}</span></td>
+                                    <td>
+                                        <input type="text" class="form-control form-control-sm" name="field_display_{{ col.name }}" value="{{ col.display_name }}" placeholder="عنوان نمایشی">
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="5" class="text-center text-muted py-4">
+                                        {% if table.table_name %}اتصال به MagicData برقرار نشد یا جدول «{{ table.table_name }}» ستونی ندارد.{% else %}ستونی یافت نشد.{% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function() {
+    var $tbody = $('#mdFieldsTbody');
+    if (!$tbody.length) return;
+
+    function updateRowStyles() {
+        $tbody.find('tr').each(function() {
+            var $tr = $(this);
+            var checked = $tr.find('.md-field-check').is(':checked');
+            $tr.toggleClass('table-primary', checked);
+        });
+    }
+
+    function updateOrderBadges() {
+        var n = 1;
+        $tbody.find('tr').each(function() {
+            var $tr = $(this);
+            var $badge = $tr.find('.md-order-badge');
+            if ($tr.find('.md-field-check').is(':checked')) {
+                $badge.text(n).removeClass('bg-light text-muted').addClass('bg-primary');
+                n += 1;
+            } else {
+                $badge.text('—').removeClass('bg-primary').addClass('bg-light text-dark');
+            }
+        });
+    }
+
+    function swapRows($row, direction) {
+        var $other = direction < 0 ? $row.prev('tr') : $row.next('tr');
+        if (!$other.length) return;
+        if (direction < 0) {
+            $row.insertBefore($other);
+        } else {
+            $row.insertAfter($other);
+        }
+        updateOrderBadges();
+    }
+
+    $tbody.on('click', '.md-move-up', function(e) {
+        e.preventDefault();
+        swapRows($(this).closest('tr'), -1);
+    });
+    $tbody.on('click', '.md-move-down', function(e) {
+        e.preventDefault();
+        swapRows($(this).closest('tr'), 1);
+    });
+    $tbody.on('change', '.md-field-check', function() {
+        updateRowStyles();
+        updateOrderBadges();
+    });
+
+    $('#magicdataFieldsForm').on('submit', function() {
+        var $container = $('#fieldOrderHiddenContainer');
+        $container.empty();
+        $tbody.find('tr').each(function() {
+            var $tr = $(this);
+            var $cb = $tr.find('.md-field-check');
+            if (!$cb.is(':checked')) return;
+            $container.append(
+                $('<input type="hidden" name="field_order">').val($cb.val())
+            );
+        });
+    });
+
+    updateRowStyles();
+    updateOrderBadges();
+})();
+</script>
+{% endblock %}

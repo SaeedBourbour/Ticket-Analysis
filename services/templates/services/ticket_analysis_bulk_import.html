@@ -1,0 +1,202 @@
+{% extends 'services/base.html' %}
+{% load static %}
+
+{% block title %}Ticket Analysis — Bulk Import{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <h2 class="mb-0"><i class="fas fa-file-import me-2"></i>Bulk Import — Ticket Analysis</h2>
+            <div class="d-flex gap-2">
+                <a href="{% url 'ticket_analysis_bulk_import_template' %}" class="btn btn-outline-primary">
+                    <i class="fas fa-download me-1"></i>دانلود قالب Excel
+                </a>
+                <a href="{% url 'ticket_analysis_process_paths_template' %}" class="btn btn-outline-secondary">
+                    <i class="fas fa-route me-1"></i>Process Paths + History
+                </a>
+                <a href="{% url 'ticket_analysis_sdm_import' %}" class="btn btn-outline-success">
+                    <i class="fas fa-database me-1"></i>SDM_Moj Import
+                </a>
+                <a href="{% url 'ticket_analysis' %}" class="btn btn-secondary">
+                    <i class="fas fa-arrow-right me-1"></i>بازگشت
+                </a>
+            </div>
+        </div>
+        <hr>
+
+        <div class="card mb-4">
+            <div class="card-header bg-teal text-white" style="background-color:#0F766E;">
+                <h5 class="mb-0"><i class="fas fa-info-circle me-2"></i>قوانین Import</h5>
+            </div>
+            <div class="card-body">
+                <ul class="mb-0">
+                    <li><strong>Ticket ID</strong> الزامی است — هر Ticket ID فقط <strong>یک رکورد</strong> در سیستم دارد (تیکت تکراری ساخته نمی‌شود).</li>
+                    <li>اگر یک Ticket ID در چند ردیف Excel تکرار شده باشد (به‌خاطر Actionهای مختلف)، همه ردیف‌ها روی همان رکورد <strong>ادغام</strong> می‌شوند.</li>
+                    {% if can_attribute_as_other_user %}
+                    <li>همه رکوردها، Revisionها، Actionها و Root Causeها به نام <strong>کاربر انتخاب‌شده</strong> ثبت می‌شوند (فقط Superuser).</li>
+                    {% else %}
+                    <li>همه رکوردها، Revisionها، Actionها و Root Causeها به نام <strong>شما</strong> ثبت می‌شوند.</li>
+                    {% endif %}
+                    <li>فیلدهای خالی روی رکورد موجود فقط وقتی پر می‌شوند که در فایل مقدار داشته باشند.</li>
+                    <li><strong>ISM Action</strong> هر ردیف به تاریخچه Action همان تیکت اضافه می‌شود (Action تکراری با Description یکسان رد می‌شود).</li>
+                    <li>اگر Description خالی باشد، Action همچنان وارد می‌شود و Description برابر <code>—</code> ذخیره می‌شود.</li>
+                    <li>برای وارد کردن <strong>هیستوری فرآیند</strong>، یا چند ردیف با یک Ticket ID در قالب بگذارید، یا خروجی SDM مثل <code>Data.xlsx</code> (ستون‌های OrderId / ActionRaw / StepComment / OperatorName / CommentTime) را مستقیم آپلود کنید.</li>
+                    <li>فایل <strong>Process Paths + History</strong> مسیر کامل مراحل (مثلاً VMR بر اساس <code>MCI-VMR-20260413-00004</code>) و نمونه هیستوری را برای ساخت قالب می‌دهد.</li>
+                    <li><strong>Root Cause Category / Specific</strong> به تاریخچه Root Cause اضافه می‌شوند.</li>
+                    <li>Ticket Type از روی Ticket ID استخراج می‌شود؛ RAM/CPU/HDD Request خودکار محاسبه می‌شود.</li>
+                    <li>ردیف ۲ فایل قالب (کلید فیلدها) را حذف نکنید یا هنگام import آن را خالی بگذارید.</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="fas fa-upload me-2"></i>آپلود فایل</h5>
+            </div>
+            <div class="card-body">
+                <form id="taBulkImportForm" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    {% if can_attribute_as_other_user %}
+                    <div class="mb-3">
+                        <label for="attribution_username" class="form-label">
+                            ثبت اطلاعات به نام کاربر <span class="text-danger">*</span>
+                        </label>
+                        <select class="form-select" id="attribution_username" name="attribution_username" required>
+                            <option value="">— انتخاب کاربر فعال —</option>
+                            {% for user_item in attribution_users %}
+                            <option value="{{ user_item.username }}"
+                                    {% if user_item.username == default_attribution_username %}selected{% endif %}>
+                                {{ user_item.get_full_name|default:user_item.username }} ({{ user_item.username }})
+                            </option>
+                            {% endfor %}
+                        </select>
+                        <div class="form-text">
+                            فقط Superuser می‌تواند به نام کاربر دیگری ثبت کند. ورود اطلاعات دقیقاً به نام این کاربر ذخیره می‌شود.
+                        </div>
+                    </div>
+                    {% endif %}
+                    <div class="mb-3">
+                        <label for="import_file" class="form-label">فایل Excel / CSV / TSV <span class="text-danger">*</span></label>
+                        <input type="file" class="form-control" id="import_file" name="import_file"
+                               accept=".xlsx,.xls,.csv,.tsv,.txt" required>
+                        <div class="form-text">پیشنهاد: از قالب Excel استفاده کنید ({{ column_count }} ستون).</div>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-lg" id="taUploadBtn">
+                        <i class="fas fa-file-import me-2"></i>شروع Import
+                    </button>
+                </form>
+
+                <div id="taProgressWrap" class="mt-4" style="display:none;">
+                    <div class="progress" style="height:28px;">
+                        <div class="progress-bar progress-bar-striped progress-bar-animated" id="taProgressBar" style="width:100%">در حال پردازش…</div>
+                    </div>
+                </div>
+
+                <div id="taResultsWrap" class="mt-4" style="display:none;">
+                    <div class="card border-success">
+                        <div class="card-header bg-success text-white">
+                            <h6 class="mb-0"><i class="fas fa-check-circle me-2"></i>نتیجه</h6>
+                        </div>
+                        <div class="card-body" id="taResultsBody"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mt-4">
+            <div class="card-header">
+                <h6 class="mb-0">ستون‌های قالب ({{ column_count }})</h6>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive" style="max-height:320px;">
+                    <table class="table table-sm table-striped mb-0">
+                        <thead class="table-light sticky-top">
+                            <tr><th>ستون</th><th>کلید</th><th>قانون</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for col in bulk_import_columns %}
+                            <tr>
+                                <td>{{ col.label }}</td>
+                                <td><code>{{ col.field_key }}</code></td>
+                                <td class="small text-muted">
+                                    {% if col.merge_mode == 'append_action' %}افزودن به تاریخچه Action{% elif col.merge_mode == 'append_root_cause' %}افزودن Root Cause{% elif col.field_key == 'ticket_id' %}الزامی — یک رکورد به‌ازای هر Ticket ID{% else %}پر کردن فیلد خالی{% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(function() {
+    $('#taBulkImportForm').on('submit', function(e) {
+        e.preventDefault();
+        var $attr = $('#attribution_username');
+        if ($attr.length && !$attr.val()) {
+            alert('لطفاً کاربری را که اطلاعات باید به نام او ثبت شود انتخاب کنید.');
+            $attr.trigger('focus');
+            return;
+        }
+        var fileInput = $('#import_file')[0];
+        if (!fileInput.files.length) {
+            alert('لطفاً فایل را انتخاب کنید.');
+            return;
+        }
+        var formData = new FormData(this);
+        $('#taUploadBtn').prop('disabled', true);
+        $('#taProgressWrap').show();
+        $('#taResultsWrap').hide();
+
+        $.ajax({
+            url: '{% url "ticket_analysis_bulk_import_process" %}',
+            type: 'POST',
+            data: formData,
+            processData: false,
+            contentType: false,
+            success: function(res) {
+                $('#taProgressWrap').hide();
+                $('#taUploadBtn').prop('disabled', false);
+                var html = '<p><strong>' + (res.message || '') + '</strong></p>';
+                html += '<ul>';
+                html += '<li>ثبت‌شده به نام: <strong>' + (res.attributed_to || '') + '</strong></li>';
+                html += '<li>ایجاد شده: ' + (res.created || 0) + '</li>';
+                html += '<li>به‌روزرسانی: ' + (res.updated || 0) + '</li>';
+                html += '<li>ردیف‌های پردازش‌شده: ' + (res.rows_processed || 0) + '</li>';
+                html += '<li>Ticket یکتا: ' + (res.unique_tickets || 0) + '</li>';
+                html += '<li>Action اضافه‌شده: ' + (res.actions_appended || 0) + '</li>';
+                html += '<li>Action تکراری ردشده: ' + (res.actions_skipped_duplicate || 0) + '</li>';
+                html += '<li>Root Cause اضافه‌شده: ' + (res.root_causes_appended || 0) + '</li>';
+                html += '<li>فیلدهای پرشده: ' + (res.fields_filled_count || 0) + '</li>';
+                html += '</ul>';
+                if (res.errors && res.errors.length) {
+                    html += '<div class="alert alert-warning"><strong>خطاها:</strong><ul>';
+                    res.errors.forEach(function(err) {
+                        html += '<li>' + (err.ticket_id || '') + ': ' + (err.error || '') + '</li>';
+                    });
+                    html += '</ul></div>';
+                }
+                $('#taResultsBody').html(html);
+                $('#taResultsWrap').show();
+            },
+            error: function(xhr) {
+                $('#taProgressWrap').hide();
+                $('#taUploadBtn').prop('disabled', false);
+                var msg = 'خطا در ارتباط با سرور';
+                try {
+                    var j = JSON.parse(xhr.responseText);
+                    if (j.message) msg = j.message;
+                } catch (e) {}
+                alert(msg);
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

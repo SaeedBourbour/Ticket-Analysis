@@ -1,0 +1,2445 @@
+{% extends 'services/base.html' %}
+{% load static %}
+
+{% block title %}ICS_PMO{% endblock %}
+
+{% block extra_css %}
+<style>
+  .tl-shell {
+    --tl-violet: #0f766e;
+    --tl-pink: #0369a1;
+    --tl-bg: linear-gradient(160deg, #f0fdfa 0%, #f8fafc 42%, #eef2ff 100%);
+    --tl-high: #e11d48;
+    --tl-med: #d97706;
+    --tl-low: #059669;
+    --tl-ink: #0f172a;
+    --tl-muted: #64748b;
+    display: flex;
+    gap: 0;
+    min-height: calc(100vh - 140px);
+    margin: -0.5rem -0.75rem 0;
+    background: var(--tl-bg);
+    font-family: "Segoe UI", "Trebuchet MS", sans-serif;
+  }
+  .tl-side {
+    width: 250px; flex-shrink: 0; background: rgba(255,255,255,.92);
+    backdrop-filter: blur(8px);
+    border-inline-end: 1px solid #dbe4ee; padding: 1.1rem .9rem;
+    display: flex; flex-direction: column; gap: .75rem;
+    transition: width .22s ease, padding .22s ease, opacity .18s ease;
+    overflow: hidden;
+  }
+  .tl-side-body {
+    display: flex; flex-direction: column; gap: .75rem; flex: 1; min-height: 0;
+  }
+  .tl-brand {
+    display: flex; align-items: center; gap: .6rem;
+    font-weight: 700; color: #1e1b4b; padding: .25rem .35rem .75rem;
+  }
+  .tl-burger {
+    width: 38px; height: 38px; border-radius: 10px; border: 1px solid #dbe4ee;
+    background: #fff; color: #0f172a; display: inline-flex; align-items: center;
+    justify-content: center; cursor: pointer; padding: 0; flex-shrink: 0;
+    transition: background .15s ease, border-color .15s ease, box-shadow .15s ease;
+  }
+  .tl-burger:hover { background: #f0fdfa; border-color: #99f6e4; }
+  .tl-burger:focus-visible { outline: 2px solid #0f766e; outline-offset: 2px; }
+  .tl-burger-lines {
+    width: 16px; height: 12px; display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .tl-burger-lines span {
+    display: block; height: 2px; width: 100%; background: currentColor; border-radius: 2px;
+    transition: transform .2s ease, opacity .2s ease;
+  }
+  /* Open sidebar → X; collapsed → hamburger */
+  .tl-shell:not(.side-collapsed) .tl-burger-lines span:nth-child(1) { transform: translateY(5px) rotate(45deg); }
+  .tl-shell:not(.side-collapsed) .tl-burger-lines span:nth-child(2) { opacity: 0; }
+  .tl-shell:not(.side-collapsed) .tl-burger-lines span:nth-child(3) { transform: translateY(-5px) rotate(-45deg); }
+  .tl-shell.side-collapsed .tl-side {
+    width: 0; padding-left: 0; padding-right: 0; border-inline-end: 0; opacity: 0;
+    pointer-events: none;
+  }
+  .tl-side-reopen {
+    display: none; align-items: center; gap: .5rem; margin-bottom: .85rem;
+  }
+  .tl-shell.side-collapsed .tl-side-reopen { display: inline-flex; }
+  .tl-side-reopen .lbl {
+    font-size: .82rem; font-weight: 600; color: #475569;
+  }
+  .tl-brand-mark {
+    width: 34px; height: 34px; border-radius: 10px;
+    background: linear-gradient(135deg, #0f766e, #0369a1);
+    color: #fff; display:inline-flex; align-items:center; justify-content:center;
+  }
+  .tl-side-label {
+    font-size: .72rem; text-transform: uppercase; letter-spacing: .04em;
+    color: #94a3b8; padding: 0 .35rem; font-weight: 600;
+  }
+  .tl-proj {
+    display: flex; align-items: center; gap: .55rem;
+    padding: .55rem .65rem; border-radius: 12px; text-decoration: none;
+    color: #334155; border: 0; background: transparent; width: 100%; text-align: start;
+  }
+  .tl-proj:hover { background: #f3f0ff; color: #4c1d95; }
+  .tl-proj.active { background: #ede9fe; color: #5b21b6; font-weight: 600; }
+  .tl-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .tl-proj-count {
+    margin-inline-start: auto; background: #f1f5f9; color: #64748b;
+    border-radius: 999px; font-size: .68rem; padding: .1rem .45rem; min-width: 1.4rem; text-align: center;
+  }
+  .tl-proj.active .tl-proj-count { background: #ddd6fe; color: #5b21b6; }
+  .tl-main { flex: 1; min-width: 0; padding: 1.1rem 1.25rem 1.5rem; }
+  .tl-hero {
+    border-radius: 20px; overflow: hidden; color: #fff; margin-bottom: 1rem;
+    background: linear-gradient(120deg, #134e4a 0%, #0f766e 48%, #0369a1 100%);
+    padding: 1.35rem 1.5rem 1.2rem; position: relative;
+    box-shadow: 0 16px 40px rgba(15, 118, 110, .18);
+  }
+  .tl-hero h2 { margin: 0 0 .35rem; font-size: 1.55rem; font-weight: 700; }
+  .tl-hero p { margin: 0; opacity: .92; font-size: .9rem; max-width: 52rem; }
+  .tl-crumb { font-size: .78rem; opacity: .85; margin-bottom: .45rem; }
+  .tl-actions { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; margin-bottom: 1rem; }
+  .tl-tabs { display:inline-flex; background:#fff; border-radius:12px; padding:3px; border:1px solid #ebe7f5; }
+  .tl-tabs button {
+    border:0; background:transparent; padding:.4rem .85rem; border-radius:9px;
+    font-size:.85rem; color:#64748b; font-weight:500;
+  }
+  .tl-tabs button.active { background: var(--tl-violet); color:#fff; }
+  .tl-btn-primary {
+    background: linear-gradient(135deg, #0f766e, #0369a1); color:#fff; border:0; border-radius:12px;
+    padding:.45rem 1rem; font-weight:600; font-size:.88rem;
+  }
+  .tl-btn-primary:hover { filter: brightness(1.06); color:#fff; }
+  .tl-tabs button.active { background: #0f766e; color:#fff; }
+  .tl-btn-ghost {
+    background:#fff; border:1px solid #e2e8f0; border-radius:12px;
+    padding:.45rem .85rem; color:#475569; font-size:.85rem;
+  }
+  .tl-search {
+    border:1px solid #e2e8f0; border-radius:12px; padding:.45rem .8rem;
+    background:#fff; min-width: 180px; font-size:.85rem;
+  }
+  .tl-stats { display:grid; grid-template-columns: repeat(5,1fr); gap:.75rem; margin-bottom:1rem; }
+  .tl-stat {
+    background:#fff; border-radius:16px; padding:.9rem 1rem; border:1px solid #ebe7f5;
+  }
+  .tl-stat .lbl { font-size:.75rem; color:#94a3b8; }
+  .tl-stat .val { font-size:1.45rem; font-weight:700; color:#1e1b4b; }
+  .tl-kanban {
+    display:grid; grid-template-columns: repeat(4, minmax(230px,1fr)); gap: .9rem; overflow-x:auto;
+    padding-bottom: .5rem;
+  }
+  .tl-col {
+    background: rgba(255,255,255,.72); border:1px solid #ebe7f5; border-radius:18px;
+    padding: .75rem; min-height: 480px;
+  }
+  .tl-col-h {
+    display:flex; justify-content:space-between; align-items:center;
+    margin-bottom: .75rem; font-weight:700; color:#312e81; font-size:.9rem;
+  }
+  .tl-col-h .n {
+    background:#ede9fe; color:#6d28d9; border-radius:999px; font-size:.72rem;
+    padding:.12rem .5rem; font-weight:600;
+  }
+  .tl-card {
+    background:#fff; border-radius:16px; padding: .9rem; margin-bottom:.7rem;
+    border:1px solid #f1eef8; box-shadow: 0 8px 20px rgba(76,29,149,.05);
+    cursor: grab; transition: transform .15s ease, box-shadow .15s ease;
+  }
+  .tl-card.pending {
+    border: 1.5px dashed #f59e0b; background: #fffbeb;
+  }
+  .tl-card-subtask {
+    border-inline-start: 3px solid #0ea5e9;
+    background: #f0f9ff;
+    cursor: pointer;
+  }
+  .tl-card-parent-wrap { margin-bottom: .7rem; }
+  .tl-card-parent-wrap > .tl-card { margin-bottom: 0; }
+  .tl-card-chain {
+    margin: .15rem 0 0 .55rem;
+    padding: .35rem 0 .1rem .7rem;
+    border-inline-start: 2px solid #7dd3fc;
+    display: flex; flex-direction: column; gap: .35rem;
+  }
+  .tl-card-nested {
+    background: #f0f9ff;
+    border: 1px solid #bae6fd;
+    border-radius: 12px;
+    padding: .55rem .7rem;
+    cursor: pointer;
+    position: relative;
+  }
+  .tl-card-nested::before {
+    content: '';
+    position: absolute;
+    inset-inline-start: -0.75rem;
+    top: 1.05rem;
+    width: .55rem;
+    height: 2px;
+    background: #7dd3fc;
+  }
+  .tl-card-nested h6 { font-size: .82rem; margin: 0 0 .2rem; color: #0c4a6e; font-weight: 650; }
+  .tl-card-nested .meta-row { font-size: .68rem; color: #64748b; margin: 0; }
+  .tl-chain-label {
+    font-size: .65rem; font-weight: 700; color: #0369a1; letter-spacing: .02em;
+    text-transform: uppercase; margin-bottom: .1rem;
+  }
+  .tl-list-subtask { background: #f0f9ff; border-radius: 12px; padding: .35rem .5rem; }
+  .tl-list-nested {
+    margin-inline-start: 1.35rem;
+    border-inline-start: 2px solid #7dd3fc;
+    padding-inline-start: .65rem;
+    background: #f0f9ff;
+  }
+  .tl-table-nested td:first-child { position: relative; padding-inline-start: 1.5rem; }
+  .tl-table-nested td:first-child::before {
+    content: '↳';
+    position: absolute;
+    inset-inline-start: .35rem;
+    color: #0284c7;
+    font-weight: 700;
+  }
+  .tl-card:hover { transform: translateY(-1px); box-shadow: 0 12px 24px rgba(76,29,149,.08); }
+  .tl-card:active { cursor: grabbing; }
+  .tl-pri {
+    display:inline-block; font-size:.68rem; font-weight:700; text-transform:uppercase;
+    padding:.15rem .45rem; border-radius:999px; margin-bottom:.35rem;
+  }
+  .tl-pri.high { background:#ffe4e6; color:var(--tl-high); }
+  .tl-pri.medium { background:#fef3c7; color:#b45309; }
+  .tl-pri.low { background:#d1fae5; color:#047857; }
+  .tl-badge-pending {
+    display:inline-block; font-size:.65rem; font-weight:700; background:#fef3c7; color:#92400e;
+    padding:.12rem .4rem; border-radius:6px; margin-inline-start:.25rem;
+  }
+  .tl-badge-paused {
+    display:inline-block; font-size:.65rem; font-weight:700; background:#e0e7ff; color:#3730a3;
+    padding:.12rem .4rem; border-radius:6px;
+  }
+  .tl-card h6 { font-size:.92rem; margin:0 0 .3rem; color:#1e1b4b; font-weight:650; line-height:1.35; }
+  .tl-card .desc { font-size:.78rem; color:#64748b; margin:0 0 .45rem; line-height:1.4; min-height:2.1em; }
+  .tl-card .meta-row { font-size:.7rem; color:#94a3b8; margin-bottom:.45rem; }
+  .tl-card-foot { display:flex; justify-content:space-between; align-items:center; gap:.35rem; flex-wrap:wrap; }
+  .tl-progress { font-size:.72rem; color:#64748b; display:flex; align-items:center; gap:.3rem; font-variant-numeric: tabular-nums; }
+  .tl-avatar {
+    width:28px; height:28px; border-radius:50%;
+    background: linear-gradient(135deg,#c4b5fd,#a78bfa);
+    color:#4c1d95; display:inline-flex; align-items:center; justify-content:center;
+    font-size:.68rem; font-weight:700;
+  }
+  .tl-avatars { display:inline-flex; align-items:center; }
+  .tl-avatars .tl-avatar { margin-inline-start: -6px; border: 2px solid #fff; }
+  .tl-avatars .tl-avatar:first-child { margin-inline-start: 0; }
+  .tl-avatars .tl-more {
+    margin-inline-start: .25rem; font-size: .68rem; color: #64748b; font-weight: 600;
+  }
+  #todoAssignee { min-height: 7.5rem; }
+  .tl-time-ok { color: #047857; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .tl-time-critical { color: #dc2626; font-weight: 800; font-variant-numeric: tabular-nums; animation: tlPulse 1.2s ease-in-out infinite; }
+  .tl-time-overdue { color: #991b1b; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .tl-overdue-badge {
+    display:inline-block; background:#fee2e2; color:#991b1b; font-size:.65rem; font-weight:800;
+    padding:.12rem .4rem; border-radius:6px; margin-inline-start:.25rem; text-transform:uppercase;
+  }
+  @keyframes tlPulse { 0%,100%{ opacity:1 } 50%{ opacity:.55 } }
+  .tl-subtasks-box {
+    border: 1px solid #ebe7f5; border-radius: 14px; padding: .85rem; background: #faf8ff; margin-top: .5rem;
+  }
+  .tl-subtask-card {
+    border: 1px dashed #ddd6fe; border-radius: 12px; padding: .75rem; margin-bottom: .65rem; background: #fff;
+  }
+  .tl-track-box {
+    border: 1px solid #ebe7f5; border-radius: 12px; padding: .75rem .9rem; background: #fff;
+  }
+  .tl-track-box .lbl { font-size: .72rem; color: #94a3b8; text-transform: uppercase; letter-spacing: .03em; }
+  .tl-track-box .val { font-size: 1.15rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .tl-approve-row { display:flex; gap:.35rem; margin-top:.5rem; width:100%; }
+  .tl-approve-row button { flex:1; font-size:.72rem; padding:.25rem .4rem; border-radius:8px; border:0; font-weight:600; }
+  .tl-btn-ok { background:#10b981; color:#fff; }
+  .tl-btn-no { background:#fee2e2; color:#b91c1c; }
+  .tl-empty {
+    text-align:center; color:#94a3b8; padding:2.5rem 1rem; background:#fff;
+    border-radius:18px; border:1px dashed #ddd6fe;
+  }
+  .tl-table-wrap {
+    background:#fff; border-radius:18px; border:1px solid #ebe7f5; overflow:hidden;
+  }
+  .tl-table th { font-size:.78rem; color:#64748b; white-space:nowrap; background:#faf8ff; }
+  .tl-table td { font-size:.85rem; vertical-align:middle; }
+  .tl-list-row {
+    background:#fff; border:1px solid #ebe7f5; border-radius:14px; padding:.85rem 1rem;
+    margin-bottom:.55rem; display:flex; gap:.85rem; align-items:center;
+  }
+  .tl-list-row .grow { flex:1; min-width:0; }
+  .tl-list-row .title { font-weight:650; color:#1e1b4b; margin:0; }
+  .tl-list-row .meta { font-size:.78rem; color:#64748b; }
+  .tl-proj-chip {
+    display:inline-block; font-size:.72rem; font-weight:600; color:var(--chip, var(--tl-violet));
+  }
+  @media (max-width: 992px) {
+    .tl-shell { flex-direction: column; }
+    .tl-side {
+      width: 100%; border:0; max-height: none; border-bottom:1px solid #dbe4ee;
+    }
+    .tl-shell.side-collapsed .tl-side {
+      width: 100%; max-height: 0; padding-top: 0; padding-bottom: 0;
+      border-bottom: 0; opacity: 0; overflow: hidden;
+    }
+    .tl-kanban { grid-template-columns: repeat(2, minmax(240px, 1fr)); }
+    .tl-stats { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 576px) {
+    .tl-kanban { grid-template-columns: 1fr; }
+  }
+  .tdt-wrap { position: relative; }
+  .tdt-row { display: flex; gap: .4rem; align-items: stretch; }
+  .tdt-date-wrap { position: relative; flex: 1.4; min-width: 0; display: flex; gap: .25rem; }
+  .tdt-date-wrap .tdt-date { flex: 1; min-width: 0; }
+  .tdt-cal-btn { flex: 0 0 auto; padding: .35rem .55rem; }
+  .tdt-time { flex: 0 0 7.5rem; }
+  .tdt-cal-toggle { flex: 0 0 auto; min-width: 2.6rem; font-weight: 700; }
+  .tdt-cal-toggle.active { background: #0f766e; color: #fff; border-color: #0f766e; }
+  .tdt-popup {
+    display: none; position: absolute; z-index: 1080; top: calc(100% + 4px); left: 0;
+    width: 280px; background: #fff; border: 1px solid #dbe4ee; border-radius: 12px;
+    box-shadow: 0 12px 32px rgba(15,23,42,.16); padding: .65rem;
+  }
+  .tdt-popup.open { display: block; }
+  .tdt-pop-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: .4rem; }
+  .tdt-pop-title { font-weight: 700; font-size: .88rem; color: #0f172a; }
+  .tdt-prev, .tdt-next {
+    border: 0; background: #f1f5f9; width: 28px; height: 28px; border-radius: 8px; cursor: pointer;
+  }
+  .tdt-pop-grid {
+    display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center;
+  }
+  .tdt-wd { font-size: .68rem; color: #94a3b8; padding: .2rem 0; font-weight: 600; }
+  .tdt-day {
+    border: 0; background: transparent; border-radius: 8px; padding: .35rem 0;
+    font-size: .82rem; cursor: pointer; color: #0f172a;
+  }
+  .tdt-day:hover { background: #ecfdf5; }
+  .tdt-day.selected { background: #0f766e; color: #fff; font-weight: 700; }
+  .tdt-day.empty { cursor: default; }
+  .tdt-pop-foot { text-align: start; margin-top: .35rem; }
+  .tl-alert-banner {
+    border-radius: 14px; border: 1px solid #fde68a; background: #fffbeb;
+    padding: .75rem 1rem; margin-bottom: 1rem;
+  }
+  .tl-alert-banner.danger { border-color: #fecaca; background: #fef2f2; }
+  .tl-alert-banner h6 { margin: 0 0 .45rem; font-size: .9rem; font-weight: 700; color: #92400e; }
+  .tl-alert-banner.danger h6 { color: #991b1b; }
+  .tl-alert-item {
+    display: flex; justify-content: space-between; gap: .75rem; align-items: baseline;
+    font-size: .84rem; padding: .25rem 0; border-top: 1px dashed #f3e8c8;
+  }
+  .tl-alert-item:first-of-type { border-top: 0; }
+  .tl-alert-item button {
+    border: 0; background: transparent; color: #0f766e; font-weight: 600; font-size: .8rem;
+  }
+  .tl-prio-high { color: #e11d48; font-weight: 700; font-size: .68rem; }
+  .tl-prio-medium { color: #d97706; font-weight: 700; font-size: .68rem; }
+  .tl-prio-low { color: #059669; font-weight: 700; font-size: .68rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="tl-shell" dir="ltr" lang="en" id="tlShell">
+  <aside class="tl-side" id="tlSide" aria-label="Todo projects sidebar">
+    <div class="tl-brand">
+      <button type="button" class="tl-burger" id="tlSideToggle" aria-controls="tlSide" aria-expanded="true" title="Collapse sidebar" aria-label="Collapse sidebar">
+        <span class="tl-burger-lines" aria-hidden="true"><span></span><span></span><span></span></span>
+      </button>
+      <span class="tl-brand-mark">✓</span>
+      <div class="tl-brand-text">
+        <div>ICS_PMO</div>
+        <div class="small text-muted" style="font-weight:500;font-size:.72rem">My Projects</div>
+      </div>
+    </div>
+    <div class="tl-side-body">
+      <button type="button" class="tl-proj {% if filter_mine %}active{% endif %}" id="btnMineInbox" data-mine="1" title="All tasks assigned to me">
+        <span class="tl-dot" style="background:#0f766e"></span>
+        <span class="text-truncate">Assigned to me</span>
+      </button>
+      <div class="tl-side-label">Projects</div>
+      <div id="projectList" class="d-flex flex-column gap-1" style="overflow:auto; max-height:55vh;"></div>
+      {% if can_manage_project %}
+      <button type="button" class="tl-btn-ghost w-100" id="btnNewProject">+ New Project</button>
+      {% endif %}
+      <a href="{% url 'todo_daily_log' %}" class="tl-btn-ghost w-100 text-center text-decoration-none">Daily work log</a>
+      {% if can_manage_todo_org %}
+      <a href="{% url 'todo_org_manage' %}" class="tl-btn-ghost w-100 text-center text-decoration-none">Org / Management</a>
+      {% endif %}
+      {% if can_view_reports %}
+      <a href="{% url 'todo_dashboard' %}" class="tl-btn-ghost w-100 text-center text-decoration-none">Admin Reports</a>
+      {% endif %}
+      <div class="mt-auto small text-muted px-1">
+        Grant <strong>todo_admin</strong> on a Work Group for project CRUD, all logs, and Approve/Reject. Member board moves need admin approval.
+      </div>
+    </div>
+  </aside>
+
+  <main class="tl-main">
+    <div class="tl-side-reopen">
+      <button type="button" class="tl-burger" id="tlSideReopen" aria-controls="tlSide" aria-expanded="false" title="Open sidebar" aria-label="Open sidebar">
+        <span class="tl-burger-lines" aria-hidden="true"><span></span><span></span><span></span></span>
+      </button>
+      <span class="lbl">Projects</span>
+    </div>
+    {% if filter_mine %}
+    <div class="tl-hero" id="projectHero" style="background: linear-gradient(120deg, #0f766e 0%, #0ea5e9 55%, #6366f1 100%);">
+      <div class="tl-crumb">My workbasket</div>
+      <h2 id="heroTitle">Assigned to me</h2>
+      <p id="heroDesc">All tasks assigned to you across projects. Open a project from the sidebar to work inside one board.</p>
+    </div>
+    {% elif selected_project %}
+    <div class="tl-hero" id="projectHero" style="background: linear-gradient(120deg, {{ selected_project.color }} 0%, #a855f7 50%, #ec4899 100%);">
+      <div class="tl-crumb">My Projects / {{ selected_project.name }}</div>
+      <h2 id="heroTitle">{{ selected_project.name }}</h2>
+      <p id="heroDesc">{% if selected_project.description %}{{ selected_project.description }}{% else %}Member Kanban moves need Todo Admin approval. Reject always requires a comment.{% endif %}</p>
+    </div>
+    {% else %}
+    <div class="tl-empty mb-3" id="projectEmpty">
+      <h5 class="mb-2">No projects yet</h5>
+      <p class="mb-3">Create a project first, then add tasks under that project. Assigned tasks also appear under <strong>Assigned to me</strong>.</p>
+      {% if can_manage_project %}
+      <button type="button" class="tl-btn-primary" id="btnNewProjectEmpty">+ New Project</button>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    <div id="deadlineAlertBanner" class="d-none"></div>
+
+    <div class="tl-stats">
+      <div class="tl-stat"><div class="lbl">Projects</div><div class="val" data-stat="projects">{{ stats.projects }}</div></div>
+      <div class="tl-stat"><div class="lbl">Total Tasks</div><div class="val" data-stat="total">{{ stats.total }}</div></div>
+      <div class="tl-stat"><div class="lbl">In Progress</div><div class="val" data-stat="progress">{{ stats.progress }}</div></div>
+      <div class="tl-stat"><div class="lbl">Pending Approval</div><div class="val" data-stat="pending">{{ stats.pending }}</div></div>
+      <div class="tl-stat"><div class="lbl">Completed</div><div class="val" data-stat="done">{{ stats.done }}</div></div>
+    </div>
+
+    <form class="tl-actions" method="get" id="filterForm">
+      <input type="hidden" name="view" id="viewModeInput" value="{{ view_mode }}">
+      <input type="hidden" name="project_id" id="projectIdInput" value="{{ filter_project_id }}">
+      <input type="hidden" name="mine" id="mineModeInput" value="{% if filter_mine %}1{% else %}{% endif %}">
+      <div class="tl-tabs" role="group">
+        <button type="button" data-view="kanban" class="{% if view_mode == 'kanban' %}active{% endif %}">Kanban</button>
+        <button type="button" data-view="table" class="{% if view_mode == 'table' %}active{% endif %}">Table</button>
+        <button type="button" data-view="list" class="{% if view_mode == 'list' %}active{% endif %}">List</button>
+      </div>
+      <input class="tl-search" name="q" value="{{ filter_q }}" placeholder="Search tasks / members...">
+      <select class="tl-search" name="status" id="filterStatus" style="max-width:150px">
+        <option value="all" {% if filter_status == 'all' %}selected{% endif %}>All Status</option>
+        {% for val,label in statuses %}
+        <option value="{{ val }}" {% if filter_status == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      {% if can_member_filter %}
+      <input class="tl-search" type="search" id="memberSearchBox" placeholder="Find member…" style="max-width:130px" autocomplete="off">
+      <select class="tl-search" name="assigned_to" id="filterAssignedTo" style="max-width:180px">
+        <option value="">All members</option>
+        {% for a in assignees %}
+        <option value="{{ a.id }}" {% if filter_assigned_to|stringformat:'s' == a.id|stringformat:'s' %}selected{% endif %}>{{ a.label }}</option>
+        {% endfor %}
+      </select>
+      <label class="small text-muted mb-0">Sched</label>
+      <input class="tl-search" type="date" name="sched_from" id="filterSchedFrom" value="{{ filter_sched_from }}" title="Schedule from" style="max-width:138px">
+      <input class="tl-search" type="date" name="sched_to" id="filterSchedTo" value="{{ filter_sched_to }}" title="Schedule to" style="max-width:138px">
+      {% endif %}
+      {% if is_todo_admin %}
+      <select class="tl-search" name="created_by" id="filterCreatedBy" style="max-width:180px">
+        <option value="">Added by (anyone)</option>
+        {% for a in assignees %}
+        <option value="{{ a.id }}" {% if filter_created_by|stringformat:'s' == a.id|stringformat:'s' %}selected{% endif %}>{{ a.label }}</option>
+        {% endfor %}
+      </select>
+      <label class="small text-muted mb-0">Added</label>
+      <input class="tl-search" type="date" name="date_from" id="filterDateFrom" value="{{ filter_date_from }}" title="Added from" style="max-width:138px">
+      <input class="tl-search" type="date" name="date_to" id="filterDateTo" value="{{ filter_date_to }}" title="Added to" style="max-width:138px">
+      {% endif %}
+      <button class="tl-btn-ghost" type="submit">Filter</button>
+      <div class="ms-auto d-flex gap-2">
+        {% if can_create and selected_project %}
+        <button type="button" class="tl-btn-primary" id="btnAddTodo">+ New Task</button>
+        {% endif %}
+      </div>
+    </form>
+
+    <div id="kanbanView" class="{% if view_mode != 'kanban' %}d-none{% endif %}">
+      <div class="tl-kanban" id="todoKanban"></div>
+    </div>
+
+    <div id="tableView" class="{% if view_mode != 'table' %}d-none{% endif %}">
+      <div class="tl-table-wrap table-responsive">
+        <table class="table table-hover tl-table mb-0">
+          <thead>
+            <tr>
+              <th>Task No.</th>
+              <th>Project</th>
+              <th>Category</th>
+              <th>Task Title</th>
+              <th>Assignee</th>
+              <th>Priority</th>
+              <th>Status</th>
+              <th>Tracked</th>
+              <th>Delivery hour</th>
+              <th>Duration</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="todoTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="listView" class="{% if view_mode != 'list' %}d-none{% endif %}">
+      <div id="todoListBody"></div>
+    </div>
+  </main>
+</div>
+
+<!-- Move comment modal -->
+<div class="modal fade" id="moveCommentModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form class="modal-content" id="moveCommentForm">
+      <div class="modal-header">
+        <h5 class="modal-title">Update &amp; move task</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="moveTodoId">
+        <input type="hidden" id="moveToStatus">
+        <p class="small text-muted">Add a progress comment. Todo Admin must approve before the column change becomes final.</p>
+        <label class="form-label">Comment *</label>
+        <textarea class="form-control" id="moveCommentBody" rows="4" required placeholder="What did you complete?"></textarea>
+        <div class="text-danger small mt-2 d-none" id="moveCommentError"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-success">Comment &amp; request approval</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Reject comment modal -->
+<div class="modal fade" id="rejectCommentModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form class="modal-content" id="rejectCommentForm">
+      <div class="modal-header">
+        <h5 class="modal-title">Reject move</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="rejectTodoId">
+        <p class="small text-muted">Rejection returns the task to the previous confirmed column. A comment is mandatory.</p>
+        <label class="form-label">Rejection comment *</label>
+        <textarea class="form-control" id="rejectCommentBody" rows="4" required placeholder="Required: why this returns to the previous stage"></textarea>
+        <div class="text-danger small mt-2 d-none" id="rejectCommentError"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-danger">Reject with comment</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Task comments quick modal -->
+<div class="modal fade" id="taskCommentsModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="taskCommentsTitle">Task comments</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div id="taskCommentsList" class="mb-3" style="max-height:280px;overflow:auto"></div>
+        <form id="taskCommentForm" class="d-flex flex-column gap-2">
+          <input type="hidden" id="commentTodoId">
+          <textarea class="form-control" id="commentBody" rows="3" required placeholder="Write an update..."></textarea>
+          <button type="submit" class="tl-btn-primary align-self-end">Post comment</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Task Modal -->
+<div class="modal fade" id="todoModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+    <form class="modal-content" id="todoForm">
+      <div class="modal-header">
+        <h5 class="modal-title" id="todoModalTitle">New Task</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" name="todo_id" id="todoId">
+        <input type="hidden" name="subtasks_json" id="subtasksJson" value="[]">
+        <div class="row g-3">
+          <div class="col-12 d-none" id="todoMemberTitleBar">
+            <div class="fw-semibold" id="todoMemberTitleText"></div>
+            <div class="small text-muted" id="todoMemberProjectText"></div>
+          </div>
+          <div class="col-md-8 todo-admin-field">
+            <label class="form-label">Task Title</label>
+            <input class="form-control" name="title" id="todoTitle" required maxlength="255">
+          </div>
+          <div class="col-md-4 todo-admin-field">
+            <label class="form-label">Project *</label>
+            <select class="form-select" name="project_id" id="todoProject" required></select>
+          </div>
+          <div class="col-12 todo-admin-field">
+            <label class="form-label">Description</label>
+            <textarea class="form-control" name="description" id="todoDesc" rows="2"></textarea>
+          </div>
+          <div class="col-md-4 todo-admin-field">
+            <label class="form-label">Category</label>
+            <input class="form-control" name="category" id="todoCategory" placeholder="e.g. Housekeeping">
+          </div>
+          <div class="col-md-5 todo-admin-field">
+            <label class="form-label">Type</label>
+            <div class="input-group">
+              <select class="form-select" name="task_type" id="todoType"></select>
+              {% if can_manage_types %}
+              <button type="button" class="btn btn-outline-secondary" id="btnAddType" title="Add type">+</button>
+              {% endif %}
+            </div>
+          </div>
+          <div class="col-md-3 todo-admin-field">
+            <label class="form-label">Priority</label>
+            <select class="form-select" name="priority" id="todoPriority">
+              {% for val,label in priorities %}<option value="{{ val }}">{{ label }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="col-md-4 todo-admin-field">
+            <label class="form-label">Status</label>
+            <select class="form-select" name="status" id="todoStatus">
+              {% for val,label in statuses %}<option value="{{ val }}">{{ label }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="col-md-6 todo-admin-field">
+            <label class="form-label">Assign to <span class="text-muted fw-normal">(multi-select)</span></label>
+            <select class="form-select" name="assigned_to_ids" id="todoAssignee" multiple size="4" {% if not can_assign %}disabled{% endif %}></select>
+            <div class="form-text">Hold Ctrl (Windows) or Cmd (Mac) to select multiple people.</div>
+          </div>
+          <div class="col-md-6 todo-admin-field">
+            <label class="form-label">Viewers <span class="text-muted fw-normal">(read-only)</span></label>
+            <select class="form-select" name="viewer_ids" id="todoViewers" multiple size="4" {% if not can_set_viewers %}disabled{% endif %}></select>
+            <div class="form-text">Admins / supervisors only. Viewers see the task but not work time.</div>
+          </div>
+          <div class="col-md-4 todo-admin-field">
+            <label class="form-label">Duration (days)</label>
+            <input type="number" min="1" class="form-control" name="duration_days" id="todoDuration" placeholder="e.g. 3">
+            <div class="form-text" id="todoDurationHint">Working days (Sat–Wed 08:00–17:00). Locked after assign.</div>
+          </div>
+          <div class="col-md-4 todo-admin-field">
+            <label class="form-label">Delivery hour</label>
+            <input class="form-control" id="todoDeliveryHour" readonly placeholder="—" style="font-variant-numeric:tabular-nums;font-weight:700">
+            <div class="form-text">Shown to assignees (auto from Duration).</div>
+          </div>
+          <div class="col-md-6 todo-admin-field">
+            <label class="form-label">Project / task start date</label>
+            <div id="todoSchedStartWrap" data-tdt-name="scheduled_start" data-tdt-id="todoSchedStart"></div>
+            <div class="form-text">Jalali / Gregorian date picker.</div>
+          </div>
+          <div class="col-md-6 todo-admin-field">
+            <label class="form-label">Project / task end date</label>
+            <div id="todoSchedEndWrap" data-tdt-name="scheduled_end" data-tdt-id="todoSchedEnd"></div>
+            <div class="form-text">Jalali / Gregorian date picker — alerts near / past due.</div>
+          </div>
+          <div class="col-12">
+            <div class="tl-subtasks-box" id="todoWorkLogBox">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <strong>Work Log</strong>
+                <span class="small text-muted">time spent · complete my part</span>
+              </div>
+              <div class="row g-2 align-items-end mb-2">
+                <div class="col-md-3">
+                  <label class="form-label small mb-0">Minutes spent</label>
+                  <input type="number" min="0" class="form-control form-control-sm" id="workLogMinutes" placeholder="e.g. 90">
+                </div>
+                <div class="col-md-5">
+                  <label class="form-label small mb-0">Note</label>
+                  <input type="text" class="form-control form-control-sm" id="workLogNote" placeholder="What did you finish?">
+                </div>
+                <div class="col-md-4">
+                  <div class="form-check mb-1">
+                    <input class="form-check-input" type="checkbox" id="workLogComplete" value="1">
+                    <label class="form-check-label small" for="workLogComplete">Mark my part Completed</label>
+                  </div>
+                  <button type="button" class="btn btn-sm btn-success w-100" id="btnWorkLogSave">Log Work</button>
+                </div>
+              </div>
+              <div id="todoAssigneeStates" class="small mb-2"></div>
+              <div id="todoWorkLogList" class="small" style="max-height:140px;overflow:auto"></div>
+            </div>
+          </div>
+          <div class="col-12 todo-admin-field">
+            <div class="small text-muted" id="todoMetaStamp"></div>
+          </div>
+          <div class="col-12">
+            <div class="tl-subtasks-box">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <strong>Activity / Visit log</strong>
+                <span class="small text-muted">visits, comments &amp; work logs</span>
+              </div>
+              <div id="todoActivityLog" class="small" style="max-height:180px;overflow:auto">
+                <div class="text-muted">Open a task to load activity.</div>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="tl-track-box">
+              <div class="lbl">Elapsed Since Assign</div>
+              <div class="val" id="todoElapsedAssign">—</div>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="tl-track-box">
+              <div class="lbl">Tracked VS Deadline</div>
+              <div class="val" id="todoDeadlineTrack">—</div>
+            </div>
+          </div>
+          <div class="col-md-4 todo-admin-field">
+            <div class="form-check form-switch">
+              <input class="form-check-input" type="checkbox" role="switch" id="todoNeedsSubtasks" name="needs_subtasks" value="1">
+              <label class="form-check-label" for="todoNeedsSubtasks">Need SubTasks</label>
+            </div>
+          </div>
+          <div class="col-md-4 todo-admin-field">
+            <div class="form-check form-switch">
+              <input class="form-check-input" type="checkbox" role="switch" id="todoDependencyLog" name="dependency_log_enabled" value="1">
+              <label class="form-check-label" for="todoDependencyLog">Dependency Log</label>
+            </div>
+            <div class="form-text">Shared multi-group tasks wait on prior group before countdown.</div>
+          </div>
+          <div class="col-md-4 todo-admin-field">
+            <div class="form-check form-switch">
+              <input class="form-check-input" type="checkbox" role="switch" id="todoAllowExtend" name="allow_extend" value="1">
+              <label class="form-check-label" for="todoAllowExtend">Allow Extend</label>
+            </div>
+            <div class="form-text">Repeatable: add another full duration period.</div>
+            <button type="button" class="btn btn-sm btn-outline-primary mt-1 d-none" id="btnExtendDuration">Extend duration</button>
+          </div>
+          <div class="col-12 d-none todo-admin-field" id="subtasksPanel">
+            <div class="tl-subtasks-box">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <strong>SubTasks</strong>
+                <button type="button" class="tl-btn-ghost" id="btnAddSubtask">+ Add SubTask</button>
+              </div>
+              <div id="subtasksList"></div>
+            </div>
+          </div>
+        </div>
+        <div class="text-danger small mt-2 d-none" id="todoFormError"></div>
+      </div>
+      <div class="modal-footer">
+        {% if can_delete %}
+        <button type="button" class="btn btn-outline-danger me-auto d-none" id="btnDeleteTodo">Delete</button>
+        {% endif %}
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" id="btnTodoCancel">Cancel</button>
+        <button type="submit" class="btn" style="background:#7c3aed;color:#fff" id="btnSaveTask">Save Task</button>
+        <button type="button" class="btn btn-success d-none" id="btnLogWorkFooter">Log Work</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Project Modal -->
+<div class="modal fade" id="projectModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form class="modal-content" id="projectForm">
+      <div class="modal-header">
+        <h5 class="modal-title" id="projectModalTitle">New Project</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="editProjectId">
+        <div class="mb-3">
+          <label class="form-label">Project name</label>
+          <input class="form-control" id="projectName" name="name" required maxlength="200" placeholder="Project name">
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Description</label>
+          <textarea class="form-control" id="projectDesc" name="description" rows="2" placeholder="Short project description"></textarea>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Priority</label>
+          <select class="form-select" id="projectPriority" name="priority">
+            {% for val,label in project_priorities %}
+            <option value="{{ val }}" {% if val == 'medium' %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <input type="hidden" id="projectGroup" name="work_group_id" value="{% if groups %}{{ groups.0.group_id }}{% endif %}">
+        <div class="mb-2">
+          <label class="form-label">Color</label>
+          <div class="d-flex flex-wrap gap-2" id="colorPicker">
+            {% for code,label in color_choices %}
+            <button type="button" class="btn p-0 border color-swatch" data-color="{{ code }}" title="{{ label }}"
+              style="width:28px;height:28px;border-radius:50%;background:{{ code }};"></button>
+            {% endfor %}
+          </div>
+          <input type="hidden" name="color" id="projectColor" value="#7c3aed">
+        </div>
+        <div class="text-danger small d-none" id="projectFormError"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-danger me-auto d-none" id="btnDeleteProject">Delete</button>
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn" style="background:#7c3aed;color:#fff">Save Project</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'services/js/todo_datetime.js' %}?v=20261107"></script>
+<script>
+(function() {
+  const CSRF = '{{ csrf_token }}';
+  const canCreate = {{ can_create|yesno:"true,false" }};
+  const canDelete = {{ can_delete|yesno:"true,false" }};
+  const canManageProject = {{ can_manage_project|yesno:"true,false" }};
+  const canSetViewers = {{ can_set_viewers|yesno:"true,false" }};
+  const canManageTypes = {{ can_manage_types|yesno:"true,false" }};
+  const isTodoAdmin = {{ is_todo_admin|yesno:"true,false" }};
+  const isPmo = {{ is_pmo|yesno:"true,false" }};
+  const canManageSubtasks = {{ can_manage_subtasks|yesno:"true,false" }};
+  // Supervisors / unit managers / Todo Admin / PMO get full edit (incl. SubTasks + Assign).
+  const canEditFullTask = !!(isTodoAdmin || isPmo || canManageProject || canManageSubtasks);
+  const columns = {{ status_columns_json|safe }};
+  let todos = {{ todos_json|safe }};
+  let projects = {{ projects_json|safe }};
+  let typeOptions = {{ types_json|safe }};
+  const assignees = {{ assignees_json|safe }};
+  const deadlineAlerts = {{ deadline_alerts_json|safe }};
+  // Working window: Sat–Wed 08:00–17:00 (local). Overdue Duration runs 24/7.
+  const WORK_WEEKDAYS = new Set([5, 6, 0, 1, 2]); // Sat Sun Mon Tue Wed
+  function isWorkTimeNow(d) {
+    const dt = d || new Date();
+    if (!WORK_WEEKDAYS.has(dt.getDay())) return false;
+    const mins = dt.getHours() * 60 + dt.getMinutes();
+    return mins >= 8 * 60 && mins < 17 * 60;
+  }
+  (function stampInitial() {
+    const now = Date.now();
+    (todos || []).forEach(t => { if (t) t._fetchedAt = now; });
+  })();
+  let currentProjectId = '{{ filter_project_id }}' || '';
+  let mineMode = {% if filter_mine %}true{% else %}false{% endif %};
+  if (!mineMode && !currentProjectId && projects[0]) currentProjectId = String(projects[0].id);
+  let draftSubtasks = [];
+  let activeModalTodo = null;
+  let schedStartRoot = null;
+  let schedEndRoot = null;
+
+  function mountDateTimes() {
+    if (!window.TodoDateTime) return;
+    const startWrap = document.getElementById('todoSchedStartWrap');
+    const endWrap = document.getElementById('todoSchedEndWrap');
+    if (startWrap && !schedStartRoot) {
+      schedStartRoot = TodoDateTime.mount(startWrap, { name: 'scheduled_start', id: 'todoSchedStart' });
+    }
+    if (endWrap && !schedEndRoot) {
+      schedEndRoot = TodoDateTime.mount(endWrap, { name: 'scheduled_end', id: 'todoSchedEnd' });
+    }
+  }
+  mountDateTimes();
+
+  function renderDeadlineAlerts() {
+    const box = document.getElementById('deadlineAlertBanner');
+    if (!box) return;
+    if (!deadlineAlerts || !deadlineAlerts.length) {
+      box.className = 'd-none';
+      box.innerHTML = '';
+      return;
+    }
+    const hasOverdue = deadlineAlerts.some(a => a.overdue);
+    box.className = 'tl-alert-banner' + (hasOverdue ? ' danger' : '');
+    box.innerHTML = '<h6>' + (hasOverdue ? '⚠ Deadline alerts (overdue / due soon)' : '⏰ Upcoming deadlines') + '</h6>' +
+      deadlineAlerts.map(a => (
+        '<div class="tl-alert-item">' +
+          '<div><strong>#' + a.id + '</strong> ' + esc(a.title) +
+            (a.project_name ? ' <span class="text-muted">· ' + esc(a.project_name) + '</span>' : '') +
+            '<div class="text-muted small">' + esc(a.message) + '</div></div>' +
+          '<button type="button" data-open-todo="' + a.id + '">Open</button>' +
+        '</div>'
+      )).join('');
+    box.querySelectorAll('[data-open-todo]').forEach(btn => {
+      btn.addEventListener('click', () => openEdit(+btn.dataset.openTodo));
+    });
+  }
+
+  const CREATE_URL = "{% url 'todo_create_ajax' %}";
+  const UPDATE_URL = "{% url 'todo_update_ajax' todo_id=0 %}".replace('/0/', '/{id}/');
+  const MOVE_URL = "{% url 'todo_move_ajax' todo_id=0 %}".replace('/0/', '/{id}/');
+  const APPROVE_URL = "{% url 'todo_approve_move_ajax' todo_id=0 %}".replace('/0/', '/{id}/');
+  const REJECT_URL = "{% url 'todo_reject_move_ajax' todo_id=0 %}".replace('/0/', '/{id}/');
+  const COMMENT_URL = "{% url 'todo_comment_ajax' todo_id=0 %}".replace('/0/', '/{id}/');
+  const WORK_LOG_URL = "{% url 'todo_work_log_ajax' todo_id=0 %}".replace('/0/', '/{id}/');
+  const EXTEND_URL = "{% url 'todo_extend_ajax' todo_id=0 %}".replace('/0/', '/{id}/');
+  const COMMENTS_LIST_URL = "{% url 'todo_comments_list_ajax' todo_id=0 %}".replace('/0/', '/{id}/');
+  const DETAIL_URL = "{% url 'todo_detail_ajax' todo_id=0 %}".replace('/0/', '/{id}/');
+  const DELETE_URL = "{% url 'todo_delete_ajax' todo_id=0 %}".replace('/0/', '/{id}/');
+  const BOARD_URL = "{% url 'todo_board_ajax' %}";
+  const TYPE_CREATE = "{% url 'todo_type_create_ajax' %}";
+  const PROJ_CREATE = "{% url 'todo_project_create_ajax' %}";
+  const PROJ_UPDATE = "{% url 'todo_project_update_ajax' project_id=0 %}".replace('/0/', '/{id}/');
+  const PROJ_DELETE = "{% url 'todo_project_delete_ajax' project_id=0 %}".replace('/0/', '/{id}/');
+  const CRITICAL_SEC = 5 * 3600;
+  let boardLoading = false;
+  let kanbanBound = false;
+
+  const moveModal = bootstrap.Modal.getOrCreateInstance(document.getElementById('moveCommentModal'));
+  const rejectModal = bootstrap.Modal.getOrCreateInstance(document.getElementById('rejectCommentModal'));
+  const commentsModal = bootstrap.Modal.getOrCreateInstance(document.getElementById('taskCommentsModal'));
+
+  const kanbanEl = document.getElementById('todoKanban');
+  const tableBody = document.getElementById('todoTableBody');
+  const listBody = document.getElementById('todoListBody');
+  const projectList = document.getElementById('projectList');
+  const assigneeSel = document.getElementById('todoAssignee');
+  const viewerSel = document.getElementById('todoViewers');
+  const todoProjectSel = document.getElementById('todoProject');
+  const form = document.getElementById('todoForm');
+  const projectForm = document.getElementById('projectForm');
+  const errEl = document.getElementById('todoFormError');
+  const projErr = document.getElementById('projectFormError');
+  const todoModal = bootstrap.Modal.getOrCreateInstance(document.getElementById('todoModal'));
+  const projectModal = bootstrap.Modal.getOrCreateInstance(document.getElementById('projectModal'));
+
+  assignees.forEach(a => {
+    const o = document.createElement('option');
+    o.value = a.id; o.textContent = a.label;
+    assigneeSel.appendChild(o);
+    if (viewerSel) {
+      const ov = document.createElement('option');
+      ov.value = a.id; ov.textContent = a.label;
+      viewerSel.appendChild(ov);
+    }
+  });
+
+  function esc(s) {
+    return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  function toLocalInput(iso) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return iso.slice(0, 16);
+    const pad = n => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+
+  function fillProjectSelect(selected) {
+    todoProjectSel.innerHTML = projects.map(p =>
+      `<option value="${p.id}" ${String(p.id)===String(selected||currentProjectId)?'selected':''}>${esc(p.name)}</option>`
+    ).join('');
+  }
+
+  function setAssigneeSelection(ids) {
+    const selected = new Set((ids || []).map(String));
+    Array.from(assigneeSel.options).forEach(opt => {
+      opt.selected = selected.has(String(opt.value));
+    });
+  }
+
+  function setViewerSelection(ids) {
+    if (!viewerSel) return;
+    const selected = new Set((ids || []).map(String));
+    Array.from(viewerSel.options).forEach(opt => {
+      opt.selected = selected.has(String(opt.value));
+    });
+  }
+
+  function avatarStack(t) {
+    const list = (t.assignees && t.assignees.length) ? t.assignees : (
+      t.assigned_to_id ? [{ id: t.assigned_to_id, label: t.assigned_to, initials: t.assigned_initials }] : []
+    );
+    if (!list.length) {
+      return `<span class="tl-avatar" title="Unassigned">?</span>`;
+    }
+    const shown = list.slice(0, 3);
+    const extra = list.length - shown.length;
+    return `<span class="tl-avatars" title="${esc(t.assignee_labels || t.assigned_to || 'Unassigned')}">
+      ${shown.map(a => `<span class="tl-avatar">${esc(a.initials)}</span>`).join('')}
+      ${extra > 0 ? `<span class="tl-more">+${extra}</span>` : ''}
+    </span>`;
+  }
+
+  function fmtDhms(seconds, signed) {
+    const neg = seconds < 0;
+    let sec = Math.abs(Math.floor(seconds || 0));
+    const d = Math.floor(sec / 86400); sec %= 86400;
+    const h = Math.floor(sec / 3600); sec %= 3600;
+    const m = Math.floor(sec / 60);
+    const parts = [];
+    if (d) parts.push(d + 'd');
+    parts.push(h + 'h');
+    parts.push(m + 'm');
+    const text = parts.join(' ');
+    if (signed && neg) return '-' + text;
+    return text;
+  }
+
+  function liveTiming(t) {
+    const now = Date.now();
+    const hideWork = !!(t.hide_work_time || t.viewer_only);
+    const backlog = (t.status === 'backlog') || !!t.countdown_inactive;
+    const depWait = !!t.dependency_waiting;
+    // Prefer server remaining_seconds (working-hours burndown); tick only in work window
+    // unless already overdue (then Duration runs 24/7).
+    let remaining = (typeof t.remaining_seconds === 'number') ? t.remaining_seconds : null;
+    if (backlog) {
+      remaining = 0;
+    } else if (remaining === null && t.deadline_at && !t.countdown_paused) {
+      remaining = Math.floor((new Date(t.deadline_at).getTime() - now) / 1000);
+    }
+    const fetchedAt = t._fetchedAt || now;
+    const clientDelta = Math.max(0, Math.floor((now - fetchedAt) / 1000));
+    if (remaining !== null && !t.countdown_paused && !depWait && !backlog && clientDelta > 0) {
+      const overdue = remaining < 0 || !!t.is_overdue;
+      if (overdue || isWorkTimeNow()) {
+        remaining = remaining - clientDelta;
+      }
+    }
+    let since = backlog ? 0 : (hideWork ? null : (t.since_assign_seconds || 0));
+    if (!hideWork && !backlog && !t.is_time_final && (t.assigned_at || t.created_at)) {
+      // Soft client tick only during work hours (server is source of truth on refresh)
+      if (isWorkTimeNow() && typeof t.since_assign_seconds === 'number') {
+        since = Math.max(0, (t.since_assign_seconds || 0) + clientDelta);
+      } else if (typeof t.since_assign_seconds === 'number') {
+        since = t.since_assign_seconds;
+      }
+    }
+    let urgency = 'none';
+    if (depWait) {
+      urgency = 'waiting';
+    } else if (remaining !== null && !backlog) {
+      if (remaining < 0) urgency = 'overdue';
+      else if (remaining <= CRITICAL_SEC) urgency = 'critical';
+      else urgency = 'ok';
+    }
+    const deliveryHour = backlog ? '' : (t.delivery_hour || (t.deadline_at ? (() => {
+      const d = new Date(t.deadline_at);
+      return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+    })() : ''));
+    const shownRem = remaining === null ? null : (remaining < 0 ? remaining : -remaining);
+    return {
+      since,
+      sinceDisplay: backlog ? '0' : (since === null ? '' : fmtDhms(since, false)),
+      remaining,
+      remainingDisplay: backlog
+        ? '0'
+        : (depWait
+          ? 'Waiting (Dependency)'
+          : (remaining === null ? '' : fmtDhms(shownRem, true))),
+      urgency,
+      deliveryHour,
+      hideWork,
+      backlog,
+      depWait,
+    };
+  }
+
+  function trackHtml(t) {
+    const tm = liveTiming(t);
+    if (tm.backlog) {
+      return `<span class="tl-progress" title="Backlog — timer is zero">⏱ 0</span>`;
+    }
+    if (tm.depWait || tm.urgency === 'waiting') {
+      return `<span class="tl-time-critical" title="Waiting for prior work group">⛓ Waiting Dependency</span>`;
+    }
+    if (tm.urgency === 'overdue') {
+      return `<span class="tl-time-overdue" title="Overdue">⏱ ${esc(tm.remainingDisplay)} <span class="tl-overdue-badge">Overdue</span></span>`;
+    }
+    if (tm.urgency === 'critical') {
+      return `<span class="tl-time-critical" title="Less than 5 hours left">⏱ ${esc(tm.remainingDisplay)} · due ${esc(tm.deliveryHour)}</span>`;
+    }
+    if (tm.hideWork) {
+      if (tm.urgency === 'ok') {
+        return `<span class="tl-time-ok" title="Duration remaining">⏱ left ${esc(tm.remainingDisplay)}</span>`;
+      }
+      return `<span class="tl-progress" title="Viewer (no work time)">👁 View only</span>`;
+    }
+    if (tm.urgency === 'ok') {
+      return `<span class="tl-time-ok" title="Elapsed since assign / remaining">⏱ ${esc(tm.sinceDisplay)} · left ${esc(tm.remainingDisplay)}</span>`;
+    }
+    return `<span class="tl-progress" title="Elapsed since assign">⏱ ${esc(tm.sinceDisplay || '—')}</span>`;
+  }
+
+  function fillTypeSelect(selected) {
+    const sel = document.getElementById('todoType');
+    sel.innerHTML = typeOptions.map(t =>
+      `<option value="${esc(t.code)}" ${t.code===selected?'selected':''}>${esc(t.name)}</option>`
+    ).join('');
+  }
+
+  function typeOptionsHtml(selected) {
+    return typeOptions.map(t =>
+      `<option value="${esc(t.code)}" ${t.code===(selected||'')?'selected':''}>${esc(t.name)}</option>`
+    ).join('');
+  }
+
+  function assigneeOptionsHtml(selectedIds) {
+    const set = new Set((selectedIds || []).map(String));
+    return assignees.map(a =>
+      `<option value="${a.id}" ${set.has(String(a.id))?'selected':''}>${esc(a.label)}</option>`
+    ).join('');
+  }
+
+  function setSubtasksPanel(on) {
+    document.getElementById('subtasksPanel').classList.toggle('d-none', !on);
+    document.getElementById('todoNeedsSubtasks').checked = !!on;
+  }
+
+  function renderSubtasksEditor() {
+    const list = document.getElementById('subtasksList');
+    if (!draftSubtasks.length) {
+      list.innerHTML = '<div class="small text-muted">No subtasks yet. Click + Add SubTask.</div>';
+      return;
+    }
+    list.innerHTML = draftSubtasks.map((st, idx) => `
+      <div class="tl-subtask-card" data-idx="${idx}">
+        <div class="row g-2">
+          <div class="col-md-8">
+            <label class="form-label small mb-0">SubTask title</label>
+            <input class="form-control form-control-sm st-title" value="${esc(st.title || '')}" maxlength="255">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small mb-0">Type</label>
+            <select class="form-select form-select-sm st-type">${typeOptionsHtml(st.task_type)}</select>
+          </div>
+          <div class="col-12">
+            <label class="form-label small mb-0">Description</label>
+            <textarea class="form-control form-control-sm st-desc" rows="1">${esc(st.description || '')}</textarea>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small mb-0">Priority</label>
+            <select class="form-select form-select-sm st-priority">
+              <option value="high" ${st.priority==='high'?'selected':''}>High</option>
+              <option value="medium" ${st.priority==='medium'||!st.priority?'selected':''}>Medium</option>
+              <option value="low" ${st.priority==='low'?'selected':''}>Low</option>
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small mb-0">Status</label>
+            <select class="form-select form-select-sm st-status">
+              <option value="backlog" ${st.status==='backlog'||!st.status?'selected':''}>Backlog</option>
+              <option value="progress" ${st.status==='progress'?'selected':''}>In Progress</option>
+              <option value="review" ${st.status==='review'?'selected':''}>Need Review</option>
+              <option value="done" ${st.status==='done'?'selected':''}>Completed</option>
+            </select>
+          </div>
+          <div class="col-md-2">
+            <label class="form-label small mb-0">Duration (days)</label>
+            <input type="number" min="1" class="form-control form-control-sm st-duration" value="${st.duration_days || ''}">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small mb-0">Assign to</label>
+            <select class="form-select form-select-sm st-assignees" multiple size="3">${assigneeOptionsHtml(st.assignee_ids || [])}</select>
+          </div>
+          <div class="col-12 text-end">
+            <button type="button" class="btn btn-sm btn-outline-danger st-remove">Remove</button>
+          </div>
+        </div>
+      </div>
+    `).join('');
+    list.querySelectorAll('.st-remove').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const idx = +btn.closest('.tl-subtask-card').dataset.idx;
+        draftSubtasks.splice(idx, 1);
+        renderSubtasksEditor();
+      });
+    });
+  }
+
+  function collectSubtasksFromDom() {
+    const cards = document.querySelectorAll('#subtasksList .tl-subtask-card');
+    draftSubtasks = Array.from(cards).map((card, idx) => {
+      const prev = draftSubtasks[idx] || {};
+      const assigneeSel = card.querySelector('.st-assignees');
+      return {
+        id: prev.id || null,
+        title: card.querySelector('.st-title').value.trim(),
+        description: card.querySelector('.st-desc').value,
+        task_type: card.querySelector('.st-type').value,
+        priority: card.querySelector('.st-priority').value,
+        status: card.querySelector('.st-status').value,
+        duration_days: card.querySelector('.st-duration').value || null,
+        assignee_ids: Array.from(assigneeSel.selectedOptions).map(o => +o.value),
+      };
+    }).filter(s => s.title);
+    document.getElementById('subtasksJson').value = JSON.stringify(draftSubtasks);
+  }
+
+  function stampFetchedAt(list) {
+    const now = Date.now();
+    (list || []).forEach(t => { if (t) t._fetchedAt = now; });
+    return list;
+  }
+
+  function addWorkingDaysApprox(base, days) {
+    // Advance roughly across Sat–Wed workdays; delivery hour snaps to 17:00 on last day.
+    let d = new Date(base.getTime());
+    let left = Math.max(0, days | 0);
+    let guard = 0;
+    while (left > 0 && guard < 800) {
+      guard++;
+      d = new Date(d.getTime() + 24 * 3600000);
+      if (WORK_WEEKDAYS.has(d.getDay())) left--;
+    }
+    d.setHours(17, 0, 0, 0);
+    return d;
+  }
+
+  function previewDeliveryHour() {
+    const durEl = document.getElementById('todoDuration');
+    const hourEl = document.getElementById('todoDeliveryHour');
+    if (!hourEl) return;
+    if (activeModalTodo && activeModalTodo.delivery_hour) {
+      hourEl.value = activeModalTodo.delivery_hour;
+    }
+    const days = parseInt(durEl && durEl.value ? durEl.value : '', 10);
+    if (!days || Number.isNaN(days)) {
+      if (!(activeModalTodo && activeModalTodo.delivery_hour)) hourEl.value = '—';
+      return;
+    }
+    if (activeModalTodo && activeModalTodo.delivery_hour && activeModalTodo.duration_days == days) {
+      hourEl.value = activeModalTodo.delivery_hour;
+      return;
+    }
+    const base = (activeModalTodo && (activeModalTodo.assigned_at || activeModalTodo.created_at))
+      ? new Date(activeModalTodo.assigned_at || activeModalTodo.created_at)
+      : new Date();
+    const end = addWorkingDaysApprox(base, days);
+    hourEl.value = String(end.getHours()).padStart(2,'0') + ':' + String(end.getMinutes()).padStart(2,'0');
+  }
+
+  function applyViewerUi(t) {
+    const hide = !!(t && (t.hide_work_time || t.viewer_only));
+    const workBox = document.getElementById('todoWorkLogBox');
+    if (workBox) workBox.classList.toggle('d-none', hide);
+    const elapsedBox = document.getElementById('todoElapsedAssign');
+    if (elapsedBox && hide) elapsedBox.textContent = 'Hidden for viewers';
+    if (viewerSel) viewerSel.disabled = !canSetViewers;
+  }
+
+  function setTaskModalMode(mode) {
+    // mode: 'full' | 'worklog' | 'create'
+    const worklogOnly = mode === 'worklog';
+    document.querySelectorAll('.todo-admin-field').forEach(el => {
+      el.classList.toggle('d-none', worklogOnly);
+    });
+    const titleBar = document.getElementById('todoMemberTitleBar');
+    if (titleBar) titleBar.classList.toggle('d-none', !worklogOnly);
+    const titleInput = document.getElementById('todoTitle');
+    const projectSel = document.getElementById('todoProject');
+    if (titleInput) titleInput.required = !worklogOnly;
+    if (projectSel) projectSel.required = !worklogOnly;
+    const btnSave = document.getElementById('btnSaveTask');
+    const btnDelete = document.getElementById('btnDeleteTodo');
+    const btnLogFooter = document.getElementById('btnLogWorkFooter');
+    const btnWorkLog = document.getElementById('btnWorkLogSave');
+    if (btnSave) btnSave.classList.toggle('d-none', worklogOnly);
+    if (btnDelete) {
+      if (worklogOnly) btnDelete.classList.add('d-none');
+    }
+    if (btnLogFooter) btnLogFooter.classList.toggle('d-none', !worklogOnly);
+    if (btnWorkLog) btnWorkLog.classList.toggle('d-none', worklogOnly);
+  }
+
+  function updateModalTrackers() {
+    const elElapsed = document.getElementById('todoElapsedAssign');
+    const elTrack = document.getElementById('todoDeadlineTrack');
+    if (!elElapsed || !elTrack) return;
+    if (!activeModalTodo) {
+      elElapsed.textContent = '—';
+      elTrack.textContent = '—';
+      elTrack.className = 'val';
+      return;
+    }
+    const tm = liveTiming(activeModalTodo);
+    elElapsed.textContent = tm.hideWork ? 'Hidden for viewers' : (tm.sinceDisplay || '—');
+    if (tm.urgency === 'overdue') {
+      elTrack.className = 'val tl-time-overdue';
+      elTrack.innerHTML = `${esc(tm.remainingDisplay)} <span class="tl-overdue-badge">Overdue</span>`;
+    } else if (tm.urgency === 'critical') {
+      elTrack.className = 'val tl-time-critical';
+      elTrack.textContent = tm.remainingDisplay + ' left';
+    } else if (tm.urgency === 'ok') {
+      elTrack.className = 'val tl-time-ok';
+      elTrack.textContent = tm.remainingDisplay + ' left';
+    } else {
+      elTrack.className = 'val';
+      elTrack.textContent = 'No deadline';
+    }
+    previewDeliveryHour();
+  }
+
+  function renderProjects() {
+    const mineBtn = document.getElementById('btnMineInbox');
+    if (mineBtn) mineBtn.classList.toggle('active', !!mineMode);
+    if (!projects.length) {
+      projectList.innerHTML = '<div class="small text-muted px-2">No projects yet</div>';
+      return;
+    }
+    const sorted = [...projects].sort((a, b) => (a.priority_order || 2) - (b.priority_order || 2) || String(a.name || '').localeCompare(String(b.name || '')));
+    projectList.innerHTML = sorted.map(p => `
+      <button type="button" class="tl-proj ${!mineMode && String(p.id)===String(currentProjectId)?'active':''}" data-id="${p.id}">
+        <span class="tl-dot" style="background:${esc(p.color)}"></span>
+        <span class="text-truncate">${esc(p.name)}
+          <span class="tl-prio-${esc(p.priority || 'medium')}">${esc((p.priority_label || p.priority || '').toUpperCase())}</span>
+        </span>
+        <span class="tl-proj-count">${p.task_count || 0}</span>
+      </button>
+    `).join('');
+    projectList.querySelectorAll('.tl-proj').forEach(btn => {
+      btn.addEventListener('click', () => {
+        loadBoard({ projectId: btn.dataset.id, mine: false });
+      });
+      btn.addEventListener('dblclick', () => {
+        if (!canManageProject) return;
+        openProjectEdit(+btn.dataset.id);
+      });
+    });
+  }
+
+  function updateHeroForMode() {
+    const hero = document.getElementById('projectHero');
+    const empty = document.getElementById('projectEmpty');
+    if (mineMode) {
+      if (empty) empty.classList.add('d-none');
+      if (!hero) return;
+      hero.style.background = 'linear-gradient(120deg, #0f766e 0%, #0ea5e9 55%, #6366f1 100%)';
+      const crumb = hero.querySelector('.tl-crumb');
+      const title = document.getElementById('heroTitle');
+      const desc = document.getElementById('heroDesc');
+      if (crumb) crumb.textContent = 'My workbasket';
+      if (title) title.textContent = 'Assigned to me';
+      if (desc) desc.textContent = 'All tasks assigned to you across projects.';
+      return;
+    }
+    const p = projects.find(x => String(x.id) === String(currentProjectId));
+    if (!p) return;
+    if (empty) empty.classList.add('d-none');
+    if (!hero) return;
+    hero.style.background = `linear-gradient(120deg, ${p.color || '#0f766e'} 0%, #a855f7 50%, #ec4899 100%)`;
+    const crumb = hero.querySelector('.tl-crumb');
+    const title = document.getElementById('heroTitle');
+    const desc = document.getElementById('heroDesc');
+    if (crumb) crumb.textContent = `My Projects / ${p.name}`;
+    if (title) title.textContent = p.name;
+    if (desc) desc.textContent = p.description || 'Member Kanban moves need Todo Admin approval.';
+  }
+
+  function currentView() {
+    return document.getElementById('viewModeInput')?.value || 'kanban';
+  }
+
+  function updateStats(stats) {
+    if (!stats) return;
+    const map = {
+      total: stats.total,
+      progress: stats.progress,
+      review: stats.review,
+      done: stats.done,
+      pending: stats.pending,
+    };
+    Object.keys(map).forEach(k => {
+      const el = document.querySelector(`[data-stat="${k}"]`);
+      if (el && map[k] != null) el.textContent = String(map[k]);
+    });
+  }
+
+  function appendFilterParams(params) {
+    const assigned = document.getElementById('filterAssignedTo')?.value || '';
+    const createdBy = document.getElementById('filterCreatedBy')?.value || '';
+    const dateFrom = document.getElementById('filterDateFrom')?.value || '';
+    const dateTo = document.getElementById('filterDateTo')?.value || '';
+    const schedFrom = document.getElementById('filterSchedFrom')?.value || '';
+    const schedTo = document.getElementById('filterSchedTo')?.value || '';
+    if (assigned) params.set('assigned_to', assigned);
+    if (createdBy) params.set('created_by', createdBy);
+    if (dateFrom) params.set('date_from', dateFrom);
+    if (dateTo) params.set('date_to', dateTo);
+    if (schedFrom) params.set('sched_from', schedFrom);
+    if (schedTo) params.set('sched_to', schedTo);
+  }
+
+  async function loadBoard({ projectId, status, q, mine } = {}) {
+    if (boardLoading) return;
+    boardLoading = true;
+    if (mine === true) {
+      mineMode = true;
+      currentProjectId = '';
+    } else if (mine === false || projectId != null) {
+      mineMode = false;
+    }
+    if (projectId != null) currentProjectId = String(projectId);
+    const input = document.getElementById('projectIdInput');
+    if (input) input.value = mineMode ? '' : (currentProjectId || '');
+    const mineInput = document.getElementById('mineModeInput');
+    if (mineInput) mineInput.value = mineMode ? '1' : '';
+    const params = new URLSearchParams();
+    if (mineMode) {
+      params.set('mine', '1');
+      params.set('project_id', '');
+    } else {
+      params.set('project_id', currentProjectId || '');
+    }
+    params.set('status', status != null ? status : (document.getElementById('filterStatus')?.value || 'all'));
+    params.set('q', q != null ? q : (document.querySelector('#filterForm [name=q]')?.value || ''));
+    const gid = document.querySelector('#filterForm [name=group_id]')?.value;
+    if (gid && !mineMode) params.set('group_id', gid);
+    appendFilterParams(params);
+    try {
+      if (kanbanEl) kanbanEl.style.opacity = '0.55';
+      const res = await fetch(BOARD_URL + '?' + params.toString(), {
+        headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' },
+        credentials: 'same-origin',
+      });
+      const data = await res.json();
+      if (!data.success) throw new Error(data.message || 'Board load failed');
+      todos = stampFetchedAt(data.todos || []);
+      if (data.mine) mineMode = true;
+      updateStats(data.stats);
+      updateHeroForMode();
+      renderProjects();
+      renderActiveView();
+      const view = currentView();
+      try {
+        const qs = new URLSearchParams(params);
+        qs.set('view', view);
+        history.replaceState({}, '', `{% url 'todo_list' %}?${qs.toString()}`);
+      } catch (_) {}
+    } catch (err) {
+      console.error(err);
+      document.getElementById('filterForm')?.submit();
+    } finally {
+      boardLoading = false;
+      if (kanbanEl) kanbanEl.style.opacity = '1';
+    }
+  }
+
+  function renderActivityLog(logs) {
+    const box = document.getElementById('todoActivityLog');
+    if (!box) return;
+    if (!logs || !logs.length) {
+      box.innerHTML = '<div class="text-muted">No activity yet for this task.</div>';
+      return;
+    }
+    box.innerHTML = logs.map(l => {
+      const kind = l.kind || 'visit';
+      const tone = kind === 'comment' ? 'text-primary'
+        : (kind === 'work_log' || l.is_modification ? 'text-danger' : 'text-teal');
+      const detail = l.detail
+        ? `<div class="text-muted" style="white-space:pre-wrap">${esc(l.detail)}</div>`
+        : '';
+      return `
+      <div class="py-1 border-bottom" style="border-color:#eef2f7!important">
+        <div class="d-flex justify-content-between gap-2">
+          <div>
+            <strong class="${tone}">${esc(l.source_label || l.source)}</strong>
+            <span class="text-muted"> · ${esc(l.user || '—')}</span>
+          </div>
+          <span class="text-muted" style="white-space:nowrap">${esc((l.visited_at || '').replace('T', ' ').slice(0, 16))}</span>
+        </div>
+        ${detail}
+      </div>`;
+    }).join('');
+  }
+
+  const memberSearchBox = document.getElementById('memberSearchBox');
+  const filterAssignedTo = document.getElementById('filterAssignedTo');
+  if (memberSearchBox && filterAssignedTo) {
+    const allOpts = Array.from(filterAssignedTo.options).map(o => ({
+      value: o.value, label: o.textContent || '', selected: o.selected
+    }));
+    memberSearchBox.addEventListener('input', () => {
+      const term = (memberSearchBox.value || '').trim().toLowerCase();
+      const current = filterAssignedTo.value;
+      filterAssignedTo.innerHTML = '';
+      allOpts.forEach(o => {
+        if (o.value && term && !(o.label || '').toLowerCase().includes(term)) return;
+        const opt = document.createElement('option');
+        opt.value = o.value;
+        opt.textContent = o.label;
+        if (o.value === current) opt.selected = true;
+        filterAssignedTo.appendChild(opt);
+      });
+      if (!filterAssignedTo.querySelector('option[value=""]')) {
+        const all = document.createElement('option');
+        all.value = '';
+        all.textContent = 'All members';
+        filterAssignedTo.insertBefore(all, filterAssignedTo.firstChild);
+      }
+    });
+  }
+
+  function boardKey(t) {
+    const k = t.display_status || t.status || 'backlog';
+    // Pause column removed — keep legacy pause tasks visible under Backlog
+    return k === 'pause' ? 'backlog' : k;
+  }
+
+  /** Nest SubTasks under their parent Task for Kanban / Table / List. */
+  function groupTodosTree(items) {
+    const parents = [];
+    const parentMap = new Map();
+    const orphans = [];
+    (items || []).forEach(t => {
+      if (t && t.is_subtask) return;
+      const node = { ...t, _children: [] };
+      parents.push(node);
+      parentMap.set(t.id, node);
+    });
+    (items || []).forEach(t => {
+      if (!t || !t.is_subtask) return;
+      const pid = t.parent_id || t.id;
+      const parent = parentMap.get(pid);
+      if (parent) parent._children.push(t);
+      else orphans.push(t);
+    });
+    parents.forEach(p => {
+      p._children.sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0) || (a.subtask_id || 0) - (b.subtask_id || 0));
+    });
+    return { parents, orphans };
+  }
+
+  function nestedSubtaskHtml(t) {
+    const openId = t.parent_id || t.id;
+    const stLabel = t.display_status_label || t.status_label || t.status || '';
+    return `
+      <div class="tl-card-nested" data-id="${openId}" data-board-uid="${esc(t.board_uid || ('sub-' + t.subtask_id))}"
+           data-subtask="${t.subtask_id}" data-status="${esc(boardKey(t))}" title="Open parent task">
+        <div class="d-flex flex-wrap align-items-center gap-1 mb-1">
+          <span class="badge text-bg-info">SubTask</span>
+          <span class="tl-pri ${esc(t.priority)}">${esc(t.priority_label)}</span>
+          ${stLabel ? `<span class="badge text-bg-light border">${esc(stLabel)}</span>` : ''}
+        </div>
+        <h6>${esc(t.title)}</h6>
+        <div class="meta-row">
+          ${t.delivery_hour ? 'Due ' + esc(t.delivery_hour) + ' · ' : ''}
+          ${esc(t.assignee_labels || t.assigned_to || 'Unassigned')}
+        </div>
+      </div>`;
+  }
+
+  function cardHtml(t, children) {
+    const kids = Array.isArray(children) ? children : (t._children || []);
+    const pendingBadge = t.is_pending ? `<span class="tl-badge-pending">Pending approval</span>` : '';
+    const pauseBadge = t.timer_paused ? `<span class="tl-badge-paused">Timer paused</span>` : '';
+    const depBadge = t.dependency_log_enabled
+      ? `<span class="tl-badge-paused" title="Dependency Log">${t.dependency_waiting ? '⛓ Waiting' : '⛓ Dep'}</span>`
+      : '';
+    const extBadge = t.allow_extend
+      ? `<span class="badge text-bg-light border" title="Extendable">↻${t.extend_count ? '×'+t.extend_count : ''}</span>`
+      : '';
+    const approve = (t.is_pending && t.can_approve) ? `
+      <div class="tl-approve-row">
+        <button type="button" class="tl-btn-ok" data-approve="${t.id}">Approve</button>
+        <button type="button" class="tl-btn-no" data-reject="${t.id}">Reject</button>
+      </div>` : '';
+    const drag = (!(t.is_time_final && t.status === 'done')) ? 'true' : 'false';
+    const chain = kids.length ? `
+      <div class="tl-card-chain">
+        <div class="tl-chain-label">SubTasks · ${kids.filter(s => (s.status || '') === 'done').length}/${kids.length}</div>
+        ${kids.map(nestedSubtaskHtml).join('')}
+      </div>` : '';
+    return `
+      <div class="tl-card-parent-wrap">
+        <div class="tl-card ${t.is_pending ? 'pending' : ''}" draggable="${drag}"
+             data-id="${t.id}" data-board-uid="${esc(t.board_uid || String(t.id))}"
+             data-subtask="" data-status="${esc(boardKey(t))}"
+             data-can-return-backlog="${t.can_return_to_backlog ? '1' : '0'}">
+          <div>
+            <span class="tl-pri ${esc(t.priority)}">${esc(t.priority_label)}</span>
+            ${pendingBadge} ${pauseBadge} ${depBadge} ${extBadge}
+            <button type="button" class="btn btn-link btn-sm p-0 ms-1" data-comments="${t.id}" title="Comments">💬 ${t.comment_count || 0}</button>
+          </div>
+          <h6>${esc(t.title)}</h6>
+          ${mineMode && t.project_name ? `<div class="small text-muted mb-1">${esc(t.project_name)}</div>` : ''}
+          <p class="desc">${esc((t.description || '').slice(0, 100))}${(t.description||'').length>100?'…':''}</p>
+          <div class="meta-row">
+            ${t.status !== 'backlog' && t.delivery_hour ? 'Due ' + esc(t.delivery_hour) + ' · ' : ''}
+            ${esc(t.assignee_labels || t.assigned_to || 'Unassigned')}
+            ${t.subtasks_total ? ` · SubTasks ${t.subtasks_done}/${t.subtasks_total}` : ''}
+          </div>
+          <div class="tl-card-foot">
+            ${trackHtml(t)}
+            ${avatarStack(t)}
+            ${approve}
+          </div>
+        </div>
+        ${chain}
+      </div>`;
+  }
+
+  function orphanSubtaskCardHtml(t) {
+    const openId = t.parent_id || t.id;
+    return `
+      <div class="tl-card tl-card-subtask" draggable="false"
+           data-id="${openId}" data-board-uid="${esc(t.board_uid || ('sub-' + t.subtask_id))}"
+           data-subtask="${t.subtask_id}" data-status="${esc(boardKey(t))}">
+        <div>
+          <span class="tl-pri ${esc(t.priority)}">${esc(t.priority_label)}</span>
+          <span class="badge text-bg-info">SubTask</span>
+        </div>
+        <h6>${esc(t.title)}</h6>
+        ${t.parent_title ? `<div class="small text-muted mb-1">↳ Parent: ${esc(t.parent_title)}</div>` : ''}
+        <div class="meta-row">
+          ${t.delivery_hour ? 'Due ' + esc(t.delivery_hour) + ' · ' : ''}
+          ${esc(t.assignee_labels || t.assigned_to || 'Unassigned')}
+        </div>
+        <div class="tl-card-foot">${avatarStack(t)}</div>
+      </div>`;
+  }
+
+  function renderKanban() {
+    const { parents, orphans } = groupTodosTree(todos);
+    const by = { backlog: [], progress: [], review: [], done: [] };
+    parents.forEach(t => {
+      const k = boardKey(t);
+      (by[k] || by.backlog).push(t);
+    });
+    // Orphan subtasks (parent filtered out) keep their own status column, with chain hint.
+    orphans.forEach(t => {
+      const k = boardKey(t);
+      (by[k] || by.backlog).push({ __orphan: true, item: t });
+    });
+    kanbanEl.innerHTML = columns.map(([key, label]) => {
+      const colItems = by[key] || [];
+      const count = colItems.reduce((n, x) => n + (x.__orphan ? 1 : 1 + (x._children || []).length), 0);
+      const cards = colItems.map(x => x.__orphan ? orphanSubtaskCardHtml(x.item) : cardHtml(x)).join('');
+      return `<div class="tl-col" data-col="${key}">
+        <div class="tl-col-h"><span>${esc(label)}</span><span class="n">${count}</span></div>
+        ${cards || '<div class="small text-muted text-center py-3">Empty</div>'}
+      </div>`;
+    }).join('');
+    bindDrag();
+    ensureKanbanDelegation();
+  }
+
+  function ensureKanbanDelegation() {
+    if (kanbanBound || !kanbanEl) return;
+    kanbanBound = true;
+    kanbanEl.addEventListener('dblclick', e => {
+      const card = e.target.closest('.tl-card[data-id], .tl-card-nested[data-id]');
+      if (card) openEdit(+card.dataset.id);
+    });
+    kanbanEl.addEventListener('click', e => {
+      const approve = e.target.closest('[data-approve]');
+      if (approve) { e.stopPropagation(); approveMove(+approve.dataset.approve); return; }
+      const reject = e.target.closest('[data-reject]');
+      if (reject) { e.stopPropagation(); openReject(+reject.dataset.reject); return; }
+      const comments = e.target.closest('[data-comments]');
+      if (comments) { e.stopPropagation(); openComments(+comments.dataset.comments); return; }
+      const nested = e.target.closest('.tl-card-nested[data-id]');
+      if (nested) { e.stopPropagation(); openEdit(+nested.dataset.id); }
+    });
+  }
+
+  function tableRowHtml(t, { nested = false } = {}) {
+    const isSub = !!t.is_subtask;
+    const openId = t.parent_id || t.id;
+    return `
+      <tr class="${t.is_pending ? 'table-warning' : ''} ${isSub || nested ? 'table-info tl-table-nested' : ''}">
+        <td>${isSub ? 'S' + t.subtask_id : t.id}</td>
+        <td><span class="tl-proj-chip" style="--chip:${esc(t.project_color)}">${esc(t.project_name || '—')}</span></td>
+        <td>${esc(t.category || '—')}</td>
+        <td>
+          ${isSub ? '<span class="badge text-bg-info me-1">SubTask</span>' : ''}
+          <a href="#" class="todo-edit-link" data-id="${openId}">${esc(t.title)}</a>
+          ${isSub && t.parent_title ? ` <span class="text-muted small">↳ ${esc(t.parent_title)}</span>` : ''}
+          ${t.is_pending ? ' <span class="tl-badge-pending">Pending</span>' : ''}
+          ${(!isSub && (t.assignee_states || []).filter(s => s.is_done).length)
+            ? ` <span class="badge text-bg-success">${(t.assignee_states || []).filter(s => s.is_done).length}/${(t.assignee_states || []).length || (t.assignees || []).length} parts done</span>`
+            : ''}
+          ${!isSub && (t._children || []).length ? ` <span class="badge text-bg-secondary">${(t._children || []).length} SubTasks</span>` : ''}
+        </td>
+        <td title="${esc(t.assignee_labels || '')}">${esc(t.assignee_labels || t.assigned_to || 'Unassigned')}</td>
+        <td><span class="tl-pri ${esc(t.priority)}">${esc(t.priority_label)}</span></td>
+        <td>${esc(t.display_status_label || t.status_label)}</td>
+        <td>${isSub ? '—' : trackHtml(t)}${t.countdown_paused ? ' <span class="badge text-bg-secondary">Paused</span>' : ''}</td>
+        <td>${esc(t.delivery_hour || '—')}</td>
+        <td class="small">${t.duration_days ? esc(String(t.duration_days)) + 'd' : '—'}</td>
+        <td>
+          ${!isSub && t.is_pending && t.can_approve ? `
+            <button type="button" class="btn btn-sm btn-success me-1" data-approve="${t.id}">Approve</button>
+            <button type="button" class="btn btn-sm btn-outline-danger me-1" data-reject="${t.id}">Reject</button>` : ''}
+          <button type="button" class="btn btn-sm btn-outline-primary todo-edit-btn" data-id="${openId}">Edit</button>
+        </td>
+      </tr>`;
+  }
+
+  function rowsFromTree(tree) {
+    const rows = [];
+    tree.parents.forEach(p => {
+      rows.push(tableRowHtml(p));
+      (p._children || []).forEach(c => rows.push(tableRowHtml(c, { nested: true })));
+    });
+    tree.orphans.forEach(c => rows.push(tableRowHtml(c, { nested: true })));
+    return rows.join('');
+  }
+
+  function renderTable() {
+    let html = '';
+    if (mineMode) {
+      const byProj = {};
+      todos.forEach(t => {
+        const key = String(t.project_id || 0);
+        if (!byProj[key]) byProj[key] = { name: t.project_name || 'No project', color: t.project_color || '#0f766e', items: [] };
+        byProj[key].items.push(t);
+      });
+      const keys = Object.keys(byProj).sort((a, b) => (byProj[a].name || '').localeCompare(byProj[b].name || ''));
+      keys.forEach(k => {
+        const g = byProj[k];
+        const tree = groupTodosTree(g.items);
+        const n = tree.parents.length + tree.orphans.length + tree.parents.reduce((a, p) => a + (p._children || []).length, 0);
+        html += `<tr class="table-light"><td colspan="11"><strong style="color:${esc(g.color)}">${esc(g.name)}</strong> <span class="text-muted">(${n})</span></td></tr>`;
+        html += rowsFromTree(tree);
+      });
+      if (!keys.length) html = `<tr><td colspan="11" class="text-center text-muted py-4">No tasks assigned to you</td></tr>`;
+    } else {
+      const tree = groupTodosTree(todos);
+      html = rowsFromTree(tree) || `<tr><td colspan="11" class="text-center text-muted py-4">No tasks in this project</td></tr>`;
+    }
+    tableBody.innerHTML = html;
+    tableBody.querySelectorAll('.todo-edit-link, .todo-edit-btn').forEach(el => {
+      el.addEventListener('click', e => { e.preventDefault(); openEdit(+el.dataset.id); });
+    });
+    tableBody.querySelectorAll('[data-approve]').forEach(btn => {
+      btn.addEventListener('click', () => approveMove(+btn.dataset.approve));
+    });
+    tableBody.querySelectorAll('[data-reject]').forEach(btn => {
+      btn.addEventListener('click', () => openReject(+btn.dataset.reject));
+    });
+  }
+
+  function listRowHtml(t, { nested = false } = {}) {
+    const isSub = !!t.is_subtask;
+    const openId = t.parent_id || t.id;
+    return `
+      <div class="tl-list-row ${t.is_pending ? 'border-warning' : ''} ${isSub || nested ? 'tl-list-subtask tl-list-nested' : ''}">
+        <input type="checkbox" class="form-check-input mt-0" ${!isSub && t.status==='done' && !t.is_pending?'checked':''}
+               ${isSub ? 'disabled' : ''} data-toggle="${t.id}">
+        <div class="grow">
+          <div class="title">
+            ${isSub ? '<span class="badge text-bg-info me-1">SubTask</span>' : ''}
+            ${esc(t.title)} ${t.is_pending ? '<span class="tl-badge-pending">Pending</span>' : ''}
+            ${!isSub && (t._children || []).length ? ` <span class="badge text-bg-secondary">${(t._children || []).length} SubTasks</span>` : ''}
+          </div>
+          <div class="meta">
+            <span class="tl-proj-chip" style="--chip:${esc(t.project_color)}">${esc(t.project_name)}</span>
+            ${isSub && t.parent_title ? ` · ↳ ${esc(t.parent_title)}` : ''}
+            · ${esc(t.priority_label)} · Due ${esc(t.delivery_hour || '—')}
+            ${isSub ? ` · ${esc(t.display_status_label || t.status_label || '')}` : ' · ' + trackHtml(t)}
+          </div>
+        </div>
+        ${avatarStack(t)}
+        <button type="button" class="tl-btn-ghost todo-edit-btn" data-id="${openId}">Edit</button>
+      </div>`;
+  }
+
+  function renderList() {
+    const tree = groupTodosTree(todos);
+    const blocks = [];
+    tree.parents.forEach(p => {
+      blocks.push(listRowHtml(p));
+      (p._children || []).forEach(c => blocks.push(listRowHtml(c, { nested: true })));
+    });
+    tree.orphans.forEach(c => blocks.push(listRowHtml(c, { nested: true })));
+    listBody.innerHTML = blocks.join('') || '<div class="tl-empty">No tasks in this project</div>';
+    listBody.querySelectorAll('.todo-edit-btn').forEach(el => {
+      el.addEventListener('click', () => openEdit(+el.dataset.id));
+    });
+    listBody.querySelectorAll('[data-toggle]').forEach(cb => {
+      cb.addEventListener('change', () => {
+        const id = cb.dataset.toggle;
+        const status = cb.checked ? 'done' : 'progress';
+        cb.checked = !cb.checked; // wait until move succeeds
+        if (isPmo) {
+          performMove(id, status, '').then(ok => { if (ok) cb.checked = status === 'done'; });
+          return;
+        }
+        document.getElementById('moveTodoId').value = id;
+        document.getElementById('moveToStatus').value = status;
+        document.getElementById('moveCommentBody').value = '';
+        document.getElementById('moveCommentError').classList.add('d-none');
+        moveModal.show();
+      });
+    });
+  }
+
+  function bindDrag() {
+    let dragId = null;
+    let dragCanReturnBacklog = false;
+    let dragFromStatus = '';
+    // Only parent task cards are draggable — nested SubTasks stay chained under parent.
+    kanbanEl.querySelectorAll('.tl-card[draggable="true"]').forEach(card => {
+      card.addEventListener('dragstart', () => {
+        dragId = card.dataset.id;
+        dragCanReturnBacklog = card.dataset.canReturnBacklog === '1';
+        dragFromStatus = card.dataset.status || '';
+      });
+    });
+    kanbanEl.querySelectorAll('.tl-col').forEach(col => {
+      col.addEventListener('dragover', e => e.preventDefault());
+      col.addEventListener('drop', async e => {
+        e.preventDefault();
+        if (!dragId) return;
+        const toStatus = col.dataset.col;
+        if (
+          toStatus === 'backlog'
+          && dragFromStatus
+          && dragFromStatus !== 'backlog'
+          && !dragCanReturnBacklog
+          && !isPmo
+        ) {
+          alert('Only the team head (or Todo Admin / PMO) can move a task back to Backlog');
+          return;
+        }
+        // Admins apply immediately; members need a comment + approval.
+        // Backlog → In Progress is direct for experts; return to Backlog only for heads.
+        if (isPmo || (toStatus === 'progress' && dragFromStatus === 'backlog') || (toStatus === 'backlog' && dragCanReturnBacklog)) {
+          await performMove(dragId, toStatus, '');
+          return;
+        }
+        document.getElementById('moveTodoId').value = dragId;
+        document.getElementById('moveToStatus').value = toStatus;
+        document.getElementById('moveCommentBody').value = '';
+        document.getElementById('moveCommentError').classList.add('d-none');
+        moveModal.show();
+      });
+    });
+  }
+
+  async function performMove(id, status, comment) {
+    const fd = new FormData();
+    fd.append('status', status);
+    if (comment) fd.append('comment', comment);
+    const res = await fetch(MOVE_URL.replace('{id}', id), { method:'POST', headers:{'X-CSRFToken':CSRF}, body:fd });
+    const data = await res.json();
+    if (data.success) {
+      upsertTodo(data.todo);
+      return true;
+    }
+    alert(data.message || 'Move failed');
+    return false;
+  }
+
+  async function approveMove(id) {
+    const res = await fetch(APPROVE_URL.replace('{id}', id), { method:'POST', headers:{'X-CSRFToken':CSRF} });
+    const data = await res.json();
+    if (data.success) {
+      upsertTodo(data.todo);
+    } else {
+      alert(data.message || 'Approve failed');
+    }
+  }
+
+  function openReject(id) {
+    document.getElementById('rejectTodoId').value = id;
+    document.getElementById('rejectCommentBody').value = '';
+    document.getElementById('rejectCommentError').classList.add('d-none');
+    rejectModal.show();
+  }
+
+  function renderCommentsList(comments) {
+    const list = document.getElementById('taskCommentsList');
+    list.innerHTML = (comments || []).length ? comments.map(c => `
+      <div class="border-bottom py-2">
+        <div class="small text-muted">${esc(c.author)} · ${esc((c.created_at||'').replace('T',' ').slice(0,16))}${c.is_move_note?' · move note':''}</div>
+        <div>${esc(c.body)}</div>
+      </div>
+    `).join('') : '<div class="text-muted small">No comments yet.</div>';
+  }
+
+  async function openComments(id) {
+    const t = todos.find(x => x.id === id);
+    if (!t) return;
+    document.getElementById('commentTodoId').value = id;
+    document.getElementById('taskCommentsTitle').textContent = `Comments — #${t.id} ${t.title}`;
+    document.getElementById('commentBody').value = '';
+    document.getElementById('taskCommentsList').innerHTML = '<div class="text-muted small">Loading…</div>';
+    commentsModal.show();
+    try {
+      const res = await fetch(COMMENTS_LIST_URL.replace('{id}', id), { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+      const data = await res.json();
+      if (data.success) {
+        t.comments = data.comments || [];
+        t.comment_count = data.comment_count || t.comments.length;
+        renderCommentsList(t.comments);
+        const badge = document.querySelector(`[data-comments="${id}"]`);
+        if (badge) badge.textContent = `💬 ${t.comment_count || 0}`;
+      } else {
+        renderCommentsList([]);
+      }
+    } catch (e) {
+      renderCommentsList([]);
+    }
+  }
+
+  function refreshTimersOnly() {
+    // Update timer text without rebuilding whole board (major FPS win)
+    document.querySelectorAll('.tl-card[data-id]').forEach(card => {
+      const id = +card.dataset.id;
+      const t = todos.find(x => x.id === id);
+      if (!t) return;
+      const el = card.querySelector('.tl-progress, .tl-time-ok, .tl-time-critical, .tl-time-overdue');
+      if (!el) return;
+      const wrap = document.createElement('div');
+      wrap.innerHTML = trackHtml(t);
+      const next = wrap.firstElementChild;
+      if (next) el.replaceWith(next);
+    });
+    updateModalTrackers();
+  }
+
+  function renderActiveView() {
+    const v = currentView();
+    if (v === 'table') renderTable();
+    else if (v === 'list') renderList();
+    else renderKanban();
+  }
+
+  function renderAll() {
+    renderProjects();
+    renderActiveView();
+  }
+
+  function upsertTodo(todo) {
+    if (!todo || todo.id == null) return;
+    todo._fetchedAt = Date.now();
+    const idx = todos.findIndex(t => t.id == todo.id);
+    if (idx >= 0) todos[idx] = todo;
+    else todos.unshift(todo);
+    // Keep board scoped to current project when possible (not in Assigned-to-me mode)
+    if (!mineMode && currentProjectId && todo.project_id && String(todo.project_id) !== String(currentProjectId)) {
+      todos = todos.filter(t => String(t.project_id) === String(currentProjectId));
+    }
+    renderActiveView();
+  }
+
+  function openCreate() {
+    if (!canEditFullTask && !canCreate) {
+      alert('You do not have permission to create tasks.');
+      return;
+    }
+    if (!projects.length) { alert('Create a project first'); return; }
+    form.reset();
+    activeModalTodo = null;
+    draftSubtasks = [];
+    document.getElementById('todoId').value = '';
+    document.getElementById('todoModalTitle').textContent = 'New Task';
+    document.getElementById('btnDeleteTodo')?.classList.add('d-none');
+    document.getElementById('subtasksJson').value = '[]';
+    fillProjectSelect(currentProjectId);
+    fillTypeSelect(typeOptions[0] && typeOptions[0].code);
+    setAssigneeSelection([]);
+    setViewerSelection([]);
+    setSubtasksPanel(false);
+    renderSubtasksEditor();
+    mountDateTimes();
+    if (schedStartRoot && window.TodoDateTime) TodoDateTime.setValue(schedStartRoot, '');
+    if (schedEndRoot && window.TodoDateTime) TodoDateTime.setValue(schedEndRoot, '');
+    updateModalTrackers();
+    applyViewerUi(null);
+    setTaskModalMode('create');
+    const stamp = document.getElementById('todoMetaStamp');
+    if (stamp) stamp.textContent = '';
+    renderActivityLog([]);
+    setDurationLock(false);
+    renderAssigneeStates([]);
+    renderWorkLogs([]);
+    const depEl = document.getElementById('todoDependencyLog');
+    const extEl = document.getElementById('todoAllowExtend');
+    const btnExt = document.getElementById('btnExtendDuration');
+    if (depEl) depEl.checked = false;
+    if (extEl) extEl.checked = false;
+    if (btnExt) btnExt.classList.add('d-none');
+    const wm = document.getElementById('workLogMinutes');
+    const wn = document.getElementById('workLogNote');
+    const wc = document.getElementById('workLogComplete');
+    if (wm) wm.value = '';
+    if (wn) wn.value = '';
+    if (wc) wc.checked = false;
+    errEl.classList.add('d-none');
+    todoModal.show();
+  }
+
+  async function openEdit(id) {
+    let t = todos.find(x => x.id === id);
+    if (!t) return;
+    document.getElementById('todoModalTitle').textContent = 'Loading #' + id + '…';
+    todoModal.show();
+    try {
+      const res = await fetch(DETAIL_URL.replace('{id}', id), { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+      const data = await res.json();
+      if (data.success && data.todo) {
+        t = data.todo;
+        const idx = todos.findIndex(x => x.id === id);
+        if (idx >= 0) todos[idx] = { ...todos[idx], ...t };
+      }
+    } catch (e) { /* keep board cache */ }
+
+    activeModalTodo = t;
+    draftSubtasks = (t.subtasks || []).map(s => ({ ...s }));
+    fillProjectSelect(t.project_id);
+    fillTypeSelect(t.task_type);
+    document.getElementById('todoId').value = t.id;
+    const worklogOnly = !canEditFullTask;
+    document.getElementById('todoModalTitle').textContent = worklogOnly
+      ? ('Work Log · #' + t.id)
+      : ('Edit Task #' + t.id);
+    document.getElementById('todoTitle').value = t.title;
+    document.getElementById('todoDesc').value = t.description || '';
+    document.getElementById('todoCategory').value = t.category || '';
+    document.getElementById('todoPriority').value = t.priority;
+    document.getElementById('todoStatus').value = t.status;
+    const memberTitle = document.getElementById('todoMemberTitleText');
+    const memberProj = document.getElementById('todoMemberProjectText');
+    if (memberTitle) memberTitle.textContent = t.title || '';
+    if (memberProj) memberProj.textContent = t.project_name || '';
+    t._fetchedAt = Date.now();
+    setAssigneeSelection(t.assignee_ids || (t.assigned_to_id ? [t.assigned_to_id] : []));
+    setViewerSelection(t.viewer_ids || []);
+    const dur = document.getElementById('todoDuration');
+    if (dur) dur.value = t.duration_days || '';
+    mountDateTimes();
+    if (schedStartRoot && window.TodoDateTime) TodoDateTime.setValue(schedStartRoot, toLocalInput(t.scheduled_start));
+    if (schedEndRoot && window.TodoDateTime) TodoDateTime.setValue(schedEndRoot, toLocalInput(t.scheduled_end || t.deadline_at));
+    setSubtasksPanel(!!(t.needs_subtasks || (t.subtasks && t.subtasks.length)));
+    const depEl = document.getElementById('todoDependencyLog');
+    const extEl = document.getElementById('todoAllowExtend');
+    const btnExt = document.getElementById('btnExtendDuration');
+    if (depEl) depEl.checked = !!t.dependency_log_enabled;
+    if (extEl) extEl.checked = !!t.allow_extend;
+    if (btnExt) {
+      btnExt.classList.toggle('d-none', !t.can_extend);
+      btnExt.textContent = t.extend_count
+        ? `Extend duration (+${t.duration_days || ''}d · ×${t.extend_count})`
+        : 'Extend duration';
+    }
+    renderSubtasksEditor();
+    updateModalTrackers();
+    applyViewerUi(t);
+    setTaskModalMode(worklogOnly ? 'worklog' : 'full');
+    const stamp = document.getElementById('todoMetaStamp');
+    if (stamp) {
+      const created = (t.created_at || '').replace('T', ' ').slice(0, 16) || '—';
+      const updated = (t.updated_at || '').replace('T', ' ').slice(0, 16) || '—';
+      const by = t.created_by || '—';
+      const viewerNote = (t.hide_work_time || t.viewer_only) ? ' · Viewer (read-only)' : '';
+      stamp.textContent = `Created ${created} by ${by} · Last modified ${updated}${viewerNote}`;
+    }
+    renderActivityLog(t.activity_logs || []);
+    setDurationLock(!!(t.duration_locked || (t.assignee_ids && t.assignee_ids.length)));
+    renderAssigneeStates((t.hide_work_time || t.viewer_only) ? [] : (t.assignee_states || []));
+    renderWorkLogs((t.hide_work_time || t.viewer_only) ? [] : (t.work_logs || []));
+    document.getElementById('workLogMinutes').value = '';
+    document.getElementById('workLogNote').value = '';
+    document.getElementById('workLogComplete').checked = false;
+    document.getElementById('btnDeleteTodo')?.classList.toggle(
+      'd-none',
+      worklogOnly || !canDelete || !!(t.hide_work_time || t.viewer_only)
+    );
+    errEl.classList.add('d-none');
+  }
+
+  function setDurationLock(locked) {
+    const dur = document.getElementById('todoDuration');
+    const hint = document.getElementById('todoDurationHint');
+    if (dur) {
+      dur.readOnly = !!locked;
+      dur.classList.toggle('bg-light', !!locked);
+    }
+    if (hint) {
+      hint.textContent = locked
+        ? 'Duration is locked because this task is already assigned.'
+        : 'Working days (Sat–Wed 08:00–17:00). Locked after the task is assigned.';
+    }
+  }
+
+  function renderAssigneeStates(states) {
+    const el = document.getElementById('todoAssigneeStates');
+    if (!el) return;
+    if (!states.length) {
+      el.innerHTML = '<span class="text-muted">No per-person status yet.</span>';
+      return;
+    }
+    el.innerHTML = states.map(s => `
+      <div class="d-flex justify-content-between border-bottom py-1">
+        <span>
+          ${typeof s.sequence_order === 'number' ? `<span class="badge text-bg-light border me-1">#${s.sequence_order + 1}</span>` : ''}
+          ${esc(s.user)}${s.work_group ? ` <span class="text-muted">· ${esc(s.work_group)}</span>` : ''}
+          ${s.dependency_unlocked === false ? ' <span class="badge text-bg-secondary">locked</span>' : ''}
+        </span>
+        <span>
+          <span class="badge ${s.is_done ? 'text-bg-success' : 'text-bg-warning'}">${esc(s.status_label)}</span>
+          <span class="text-muted ms-1">${s.logged_minutes || 0}m logged</span>
+        </span>
+      </div>
+    `).join('');
+  }
+
+  function renderWorkLogs(logs) {
+    const el = document.getElementById('todoWorkLogList');
+    if (!el) return;
+    if (!logs.length) {
+      el.innerHTML = '<span class="text-muted">No work logs yet.</span>';
+      return;
+    }
+    el.innerHTML = logs.map(w => `
+      <div class="border-bottom py-1">
+        <strong>${esc(w.user)}</strong> · ${w.minutes}m
+        ${w.marks_complete ? ' · <span class="text-success">completed part</span>' : ''}
+        <div class="text-muted">${esc(w.note || '')}</div>
+        <div class="text-muted" style="font-size:.7rem">${esc((w.created_at || '').replace('T',' ').slice(0,16))}</div>
+      </div>
+    `).join('');
+  }
+
+  function openProjectCreate() {
+    projectForm.reset();
+    document.getElementById('editProjectId').value = '';
+    document.getElementById('projectModalTitle').textContent = 'New Project';
+    document.getElementById('projectColor').value = '#7c3aed';
+    document.getElementById('projectPriority').value = 'medium';
+    document.getElementById('btnDeleteProject').classList.add('d-none');
+    projErr.classList.add('d-none');
+    highlightSwatch('#7c3aed');
+    projectModal.show();
+  }
+
+  function openProjectEdit(id) {
+    const p = projects.find(x => x.id === id);
+    if (!p) return;
+    document.getElementById('editProjectId').value = p.id;
+    document.getElementById('projectModalTitle').textContent = 'Edit Project';
+    document.getElementById('projectName').value = p.name;
+    document.getElementById('projectDesc').value = p.description || '';
+    document.getElementById('projectPriority').value = p.priority || 'medium';
+    if (p.work_group_id) document.getElementById('projectGroup').value = p.work_group_id;
+    document.getElementById('projectColor').value = p.color || '#7c3aed';
+    document.getElementById('btnDeleteProject').classList.remove('d-none');
+    highlightSwatch(p.color || '#7c3aed');
+    projErr.classList.add('d-none');
+    projectModal.show();
+  }
+
+  function highlightSwatch(color) {
+    document.querySelectorAll('.color-swatch').forEach(b => {
+      b.style.outline = b.dataset.color === color ? '3px solid #1e1b4b' : 'none';
+      b.style.outlineOffset = '2px';
+    });
+  }
+
+  document.querySelectorAll('.color-swatch').forEach(b => {
+    b.addEventListener('click', () => {
+      document.getElementById('projectColor').value = b.dataset.color;
+      highlightSwatch(b.dataset.color);
+    });
+  });
+
+  document.querySelectorAll('[data-view]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const v = btn.dataset.view;
+      document.getElementById('viewModeInput').value = v;
+      document.getElementById('kanbanView').classList.toggle('d-none', v !== 'kanban');
+      document.getElementById('tableView').classList.toggle('d-none', v !== 'table');
+      document.getElementById('listView').classList.toggle('d-none', v !== 'list');
+      document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === v));
+      renderActiveView();
+    });
+  });
+
+  document.getElementById('btnAddTodo')?.addEventListener('click', openCreate);
+  document.getElementById('btnNewProject')?.addEventListener('click', openProjectCreate);
+  document.getElementById('btnNewProjectEmpty')?.addEventListener('click', openProjectCreate);
+  document.getElementById('todoNeedsSubtasks')?.addEventListener('change', e => {
+    setSubtasksPanel(e.target.checked);
+    if (e.target.checked && !draftSubtasks.length) {
+      draftSubtasks.push({ title: '', description: '', task_type: typeOptions[0]?.code || 'request', priority: 'medium', status: 'backlog', assignee_ids: [] });
+      renderSubtasksEditor();
+    }
+  });
+  document.getElementById('btnExtendDuration')?.addEventListener('click', async () => {
+    const id = document.getElementById('todoId')?.value;
+    if (!id) return;
+    const total = +(document.getElementById('todoDuration')?.value || activeModalTodo?.duration_days || 0);
+    const count = +(activeModalTodo?.extend_count || 0);
+    const period = total > 0 ? Math.max(1, Math.round(total / (count + 1))) : 0;
+    if (!period) {
+      alert('Set a duration before extending.');
+      return;
+    }
+    if (!confirm(`Extend this task by another ${period} day(s)?`)) return;
+    const fd = new FormData();
+    fd.append('days', String(period));
+    const res = await fetch(EXTEND_URL.replace('{id}', id), {
+      method: 'POST', headers: { 'X-CSRFToken': CSRF }, body: fd,
+    });
+    const data = await res.json();
+    if (!data.success) {
+      alert(data.message || 'Extend failed');
+      return;
+    }
+    if (data.todo) {
+      upsertTodo(data.todo);
+      activeModalTodo = data.todo;
+      const dur = document.getElementById('todoDuration');
+      if (dur) dur.value = data.todo.duration_days || '';
+      const btnExt = document.getElementById('btnExtendDuration');
+      if (btnExt) {
+        btnExt.classList.toggle('d-none', !data.todo.can_extend);
+        btnExt.textContent = data.todo.extend_count
+          ? `Extend duration (+${data.todo.duration_days || ''}d · ×${data.todo.extend_count})`
+          : 'Extend duration';
+      }
+      updateModalTrackers();
+    }
+  });
+  document.getElementById('btnAddSubtask')?.addEventListener('click', () => {
+    collectSubtasksFromDom();
+    draftSubtasks.push({ title: '', description: '', task_type: typeOptions[0]?.code || 'request', priority: 'medium', status: 'backlog', assignee_ids: [] });
+    renderSubtasksEditor();
+  });
+  document.getElementById('todoDuration')?.addEventListener('input', previewDeliveryHour);
+  async function saveWorkLogAndMaybeClose({ closeOnSuccess }) {
+    const id = document.getElementById('todoId')?.value;
+    if (!id) {
+      alert('Save the task first, then log work.');
+      return false;
+    }
+    const fd = new FormData();
+    fd.append('minutes', document.getElementById('workLogMinutes')?.value || '0');
+    fd.append('note', document.getElementById('workLogNote')?.value || '');
+    if (document.getElementById('workLogComplete')?.checked) fd.append('marks_complete', '1');
+    const res = await fetch(WORK_LOG_URL.replace('{id}', id), {
+      method: 'POST', headers: { 'X-CSRFToken': CSRF }, body: fd,
+    });
+    const data = await res.json();
+    if (!data.success) {
+      alert(data.message || 'Could not save work log');
+      return false;
+    }
+    if (data.todo) {
+      const idx = todos.findIndex(x => String(x.id) === String(id));
+      if (idx >= 0) todos[idx] = { ...todos[idx], ...data.todo };
+      activeModalTodo = data.todo;
+      renderAssigneeStates(data.todo.assignee_states || []);
+      renderWorkLogs(data.todo.work_logs || []);
+      updateModalTrackers();
+      renderAll();
+    }
+    document.getElementById('workLogMinutes').value = '';
+    document.getElementById('workLogNote').value = '';
+    document.getElementById('workLogComplete').checked = false;
+    if (closeOnSuccess) todoModal.hide();
+    return true;
+  }
+  document.getElementById('btnWorkLogSave')?.addEventListener('click', () => {
+    saveWorkLogAndMaybeClose({ closeOnSuccess: !canEditFullTask });
+  });
+  document.getElementById('btnLogWorkFooter')?.addEventListener('click', () => {
+    saveWorkLogAndMaybeClose({ closeOnSuccess: true });
+  });
+  document.getElementById('btnAddType')?.addEventListener('click', async () => {
+    if (!canManageTypes) return;
+    const name = prompt('New Type name:');
+    if (!name || !name.trim()) return;
+    const fd = new FormData();
+    fd.append('name', name.trim());
+    const res = await fetch(TYPE_CREATE, { method:'POST', headers:{'X-CSRFToken':CSRF}, body:fd });
+    const data = await res.json();
+    if (!data.success) { alert(data.message || 'Failed'); return; }
+    if (!typeOptions.find(t => t.code === data.type.code)) typeOptions.push(data.type);
+    fillTypeSelect(data.type.code);
+  });
+
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    errEl.classList.add('d-none');
+    collectSubtasksFromDom();
+    const id = document.getElementById('todoId').value;
+    const fd = new FormData(form);
+    fd.delete('assigned_to_ids');
+    Array.from(assigneeSel.selectedOptions).forEach(opt => fd.append('assigned_to_ids', opt.value));
+    if (!assigneeSel.selectedOptions.length) fd.append('assigned_to_ids', '');
+    fd.delete('viewer_ids');
+    if (viewerSel) {
+      Array.from(viewerSel.selectedOptions).forEach(opt => fd.append('viewer_ids', opt.value));
+      if (!viewerSel.selectedOptions.length) fd.append('viewer_ids', '');
+    }
+    fd.set('subtasks_json', document.getElementById('subtasksJson').value || '[]');
+    if (document.getElementById('todoNeedsSubtasks')?.checked) fd.set('needs_subtasks', '1');
+    else fd.set('needs_subtasks', '0');
+    if (document.getElementById('todoDependencyLog')?.checked) fd.set('dependency_log_enabled', '1');
+    else fd.set('dependency_log_enabled', '0');
+    if (document.getElementById('todoAllowExtend')?.checked) fd.set('allow_extend', '1');
+    else fd.set('allow_extend', '0');
+    const url = id ? UPDATE_URL.replace('{id}', id) : CREATE_URL;
+    const res = await fetch(url, { method:'POST', headers:{'X-CSRFToken':CSRF}, body:fd });
+    const data = await res.json();
+    if (!data.success) {
+      errEl.textContent = data.message || 'Error';
+      errEl.classList.remove('d-none');
+      return;
+    }
+    todoModal.hide();
+    if (data.todo && data.todo.project_id && String(data.todo.project_id) !== String(currentProjectId)) {
+      await loadBoard({ projectId: data.todo.project_id });
+    } else {
+      upsertTodo(data.todo);
+    }
+  });
+
+  document.getElementById('btnDeleteTodo')?.addEventListener('click', async () => {
+    const id = document.getElementById('todoId').value;
+    if (!id || !canDelete || !confirm('Delete this task?')) return;
+    const res = await fetch(DELETE_URL.replace('{id}', id), { method:'POST', headers:{'X-CSRFToken':CSRF} });
+    const data = await res.json();
+    if (data.success) {
+      todos = todos.filter(t => String(t.id) !== String(id));
+      todoModal.hide();
+      renderActiveView();
+    }
+  });
+
+  projectForm.addEventListener('submit', async e => {
+    e.preventDefault();
+    projErr.classList.add('d-none');
+    const id = document.getElementById('editProjectId').value;
+    const fd = new FormData(projectForm);
+    fd.set('color', document.getElementById('projectColor').value);
+    const url = id ? PROJ_UPDATE.replace('{id}', id) : PROJ_CREATE;
+    const res = await fetch(url, { method:'POST', headers:{'X-CSRFToken':CSRF}, body:fd });
+    const data = await res.json();
+    if (!data.success) {
+      projErr.textContent = data.message || 'Error';
+      projErr.classList.remove('d-none');
+      return;
+    }
+    projectModal.hide();
+    const p = data.project;
+    const idx = projects.findIndex(x => x.id == p.id);
+    if (idx >= 0) projects[idx] = { ...projects[idx], ...p };
+    else projects.push(p);
+    fillProjectSelect(p.id);
+    await loadBoard({ projectId: p.id });
+  });
+
+  document.getElementById('btnDeleteProject')?.addEventListener('click', async () => {
+    const id = document.getElementById('editProjectId').value;
+    if (!id || !confirm('Delete this project and all of its tasks?')) return;
+    const res = await fetch(PROJ_DELETE.replace('{id}', id), { method:'POST', headers:{'X-CSRFToken':CSRF} });
+    const data = await res.json();
+    if (data.success) {
+      projects = projects.filter(p => String(p.id) !== String(id));
+      projectModal.hide();
+      const next = projects[0];
+      if (next) await loadBoard({ projectId: next.id });
+      else { todos = []; renderProjects(); renderActiveView(); }
+    }
+  });
+
+  document.getElementById('moveCommentForm')?.addEventListener('submit', async e => {
+    e.preventDefault();
+    const id = document.getElementById('moveTodoId').value;
+    const status = document.getElementById('moveToStatus').value;
+    const comment = document.getElementById('moveCommentBody').value.trim();
+    const err = document.getElementById('moveCommentError');
+    if (!comment) { err.textContent = 'Comment is required'; err.classList.remove('d-none'); return; }
+    const ok = await performMove(id, status, comment);
+    if (ok) moveModal.hide();
+  });
+
+  document.getElementById('rejectCommentForm')?.addEventListener('submit', async e => {
+    e.preventDefault();
+    const id = document.getElementById('rejectTodoId').value;
+    const comment = document.getElementById('rejectCommentBody').value.trim();
+    const err = document.getElementById('rejectCommentError');
+    if (!comment) { err.textContent = 'Rejection comment is required'; err.classList.remove('d-none'); return; }
+    const fd = new FormData();
+    fd.append('comment', comment);
+    const res = await fetch(REJECT_URL.replace('{id}', id), { method:'POST', headers:{'X-CSRFToken':CSRF}, body:fd });
+    const data = await res.json();
+    if (!data.success) { err.textContent = data.message || 'Reject failed'; err.classList.remove('d-none'); return; }
+    rejectModal.hide();
+    upsertTodo(data.todo);
+  });
+
+  document.getElementById('taskCommentForm')?.addEventListener('submit', async e => {
+    e.preventDefault();
+    const id = document.getElementById('commentTodoId').value;
+    const body = document.getElementById('commentBody').value.trim();
+    if (!body) return;
+    const fd = new FormData();
+    fd.append('body', body);
+    const res = await fetch(COMMENT_URL.replace('{id}', id), { method:'POST', headers:{'X-CSRFToken':CSRF}, body:fd });
+    const data = await res.json();
+    if (data.success) {
+      const idx = todos.findIndex(t => t.id == id);
+      if (idx >= 0) {
+        todos[idx].comment_count = data.comment_count || ((todos[idx].comment_count || 0) + 1);
+      }
+      openComments(+id);
+    } else {
+      alert(data.message || 'Comment failed');
+    }
+  });
+
+  // Live counters: update timer nodes only (do NOT rebuild DOM every tick)
+  setInterval(refreshTimersOnly, 30000);
+
+  form.addEventListener('submit', () => {
+    if (schedStartRoot && window.TodoDateTime) TodoDateTime.getValue(schedStartRoot);
+    if (schedEndRoot && window.TodoDateTime) TodoDateTime.getValue(schedEndRoot);
+  }, true);
+
+  fillTypeSelect(typeOptions[0] && typeOptions[0].code);
+  fillProjectSelect(currentProjectId);
+  renderDeadlineAlerts();
+  document.getElementById('btnMineInbox')?.addEventListener('click', () => {
+    loadBoard({ mine: true });
+  });
+  renderAll();
+  updateHeroForMode();
+
+  (function setupSidebarToggle() {
+    const shell = document.getElementById('tlShell');
+    const toggle = document.getElementById('tlSideToggle');
+    const reopen = document.getElementById('tlSideReopen');
+    if (!shell || !toggle) return;
+    const KEY = 'todo_sidebar_collapsed';
+
+    function apply(collapsed) {
+      shell.classList.toggle('side-collapsed', !!collapsed);
+      toggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+      toggle.setAttribute('aria-label', collapsed ? 'Open sidebar' : 'Collapse sidebar');
+      toggle.title = collapsed ? 'Open sidebar' : 'Collapse sidebar';
+      if (reopen) {
+        reopen.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+      }
+      try { localStorage.setItem(KEY, collapsed ? '1' : '0'); } catch (e) {}
+    }
+
+    function flip() {
+      apply(!shell.classList.contains('side-collapsed'));
+    }
+
+    let saved = '0';
+    try { saved = localStorage.getItem(KEY) || '0'; } catch (e) {}
+    apply(saved === '1');
+    toggle.addEventListener('click', flip);
+    reopen?.addEventListener('click', flip);
+  })();
+})();
+</script>
+{% endblock %}

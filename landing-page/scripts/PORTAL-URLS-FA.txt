@@ -1,0 +1,22 @@
+مسیر درست در Admin -> Service Catalog
+====================================
+
+MCatalog (کد MCATALOG)
+  مسیر / لینک:   /app/services
+  معنی:          IIS روی پورت 80/443 مسیر /app را به http://127.0.0.1:8081 می‌فرستد
+  اشتباه:        https://ics-reports.mci.ir/app/services
+                 http://127.0.0.1:8081/app/services   (این فقط تست مستقیم سرور است)
+
+POWER BI (کد POWER_BI)
+  مسیر / لینک:   /reports
+  معنی:          همان Power BI Report Server روی IIS (مثل localhost/reports)
+  اشتباه:        https://ics-reports.mci.ir/app/...
+                 هر چیزی زیر /app  (آن مسیر Django/MCatalog است نه Power BI)
+
+اختیاری (ورود SSO از MCatalog به گزارش):
+  /app/login/?next=/reports/browse
+
+تست سریع:
+  سرور:   http://127.0.0.1:8081/app/services/
+  عمومی:  http://infra-ics01/app/services/
+  Power:  http://infra-ics01/reports

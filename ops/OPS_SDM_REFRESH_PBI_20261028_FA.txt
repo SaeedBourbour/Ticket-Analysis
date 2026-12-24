@@ -1,0 +1,81 @@
+================================================================================
+  آپدیت SDM_Data + All Tickets / Workflow / Work Audit + Power BI FAST
+  تاریخ: 2026-10-28
+================================================================================
+
+هدف
+  1) ایمپورت CSVهای SDM_Data به WF (upsert؛ داده قدیم پاک نمی‌شود)
+  2) رفرش All Tickets / QA / Workflow (صفحات Ticket Analysis New)
+  3) Work Audit از دادهٔ همان DB می‌خواند (بعد از ایمپورت خودکار تازه است)
+  4) دیپلوی ۳ ویوی Power BI CURRENT با مسیر FAST (هدف لود < ۵ دقیقه)
+
+ویوهای Power BI (فقط این‌ها را Import کنید)
+  dbo.VW_TAN_PBI_WORKFLOW_STEPS_CURRENT
+  dbo.VW_TAN_PBI_DELIVERY_CURRENT
+  dbo.VW_TAN_PBI_CAPACITY_CURRENT
+
+استفاده نکنید
+  dbo.VW_TAN_ALL_TICKETS
+  dbo.VW_TAN_BI_TICKET_STEPS   (UNION سنگین)
+  dbo.VW_TAN_BI_CAPACITY       (UNION سنگین)
+
+--------------------------------------------------------------------------------
+A) روی سرور اپ (مسیر نمونه)
+--------------------------------------------------------------------------------
+  C:\NewProject\ServiceManager\ServiceManager\
+
+1) محتویات پکیج را merge کنید:
+   - services\SDM_Data\*.csv          (دیتای جدید)
+   - ops\scripts\import_sdm_data_local.ps1
+   - ops\sql\deploy_tan_pbi_report_views_FAST.sql   (اختیاری SSMS)
+   - services\... (کدهای به‌روز TAN / PBI اگر در پکیج هست)
+
+2) PowerShell (venv همان اپ):
+
+   cd C:\NewProject\ServiceManager\ServiceManager
+   set TAN_SFTP_ALLOW_LOCAL_SOURCE=1
+   powershell -ExecutionPolicy Bypass -File .\ops\scripts\import_sdm_data_local.ps1
+
+   این اسکریپت:
+     clear_tan_stuck_import --force
+     sync_ticket_analysis_new_sftp --full --local-dir .\services\SDM_Data
+     refresh_tan_dashboard_data
+     deploy_tan_pbi_report_views          (پیش‌فرض FAST)
+
+3) اگر فقط BI را جدا می‌خواهید (بعد از sync موفق):
+
+   python manage.py refresh_tan_dashboard_data
+   python manage.py deploy_tan_pbi_report_views
+
+4) اختیاری — ویوهای ترکیبی صفحه:
+
+   python manage.py deploy_tan_combined_views
+
+5) بعد از اتمام، TAN_SFTP_ALLOW_LOCAL_SOURCE را برای کار روزانه خاموش کنید
+   (unset / ری‌استارت Waitress بدون این env) تا sync از SFTP واقعی برگردد.
+
+--------------------------------------------------------------------------------
+B) تأیید در SSMS (دیتابیس WF)
+--------------------------------------------------------------------------------
+  SELECT COUNT_BIG(*) FROM dbo.tan_sftp_NF_SYS_PROCESS WITH (NOLOCK);
+  SELECT COUNT_BIG(*) FROM dbo.tan_sftp_NF_SYS_PROCESS_RECORD WITH (NOLOCK);
+
+  -- ویوهای PBI
+  SELECT TOP 20 * FROM dbo.VW_TAN_PBI_WORKFLOW_STEPS_CURRENT WITH (NOLOCK);
+  SELECT TOP 20 * FROM dbo.VW_TAN_PBI_DELIVERY_CURRENT WITH (NOLOCK);
+  SELECT TOP 20 * FROM dbo.VW_TAN_PBI_CAPACITY_CURRENT WITH (NOLOCK);
+
+--------------------------------------------------------------------------------
+C) UI
+--------------------------------------------------------------------------------
+  Ticket Analysis New → All Tickets / Workflow Tickets باید تاریخ/تیکت تازه نشان دهد.
+  Work Audit (ادمین) از لاگ/پیکاپ همان DB است؛ با دادهٔ تازه SFTP هماهنگ می‌شود.
+
+--------------------------------------------------------------------------------
+D) اگر sync روی running گیر کرد
+--------------------------------------------------------------------------------
+  python manage.py clear_tan_stuck_import --force
+  سپس دوباره import_sdm_data_local.ps1
+
+================================================================================
+

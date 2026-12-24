@@ -1,0 +1,54 @@
+================================================================================
+  رفع گیر کردن SFTP / ورود داده به Ticket Analysis New (ops)
+================================================================================
+
+علائم روی صفحه Management → Ticket Analysis New — SFTP:
+  - Recent runs: یک ردیف status=running با Files مثل 0/37 و Rows=0
+  - Pipeline: "No pipeline run yet"
+  - Syncهای بعدی (scheduled) شروع نمی‌شوند چون یک import هنوز running است
+  - All Tickets / گزارش‌ها دادهٔ قدیمی می‌مانند
+
+--------------------------------------------------------------------------------
+A) همین الان روی سرور اپ (10.19.159.81) — PowerShell
+--------------------------------------------------------------------------------
+
+  cd C:\NewProject\ServiceManager\ServiceManager
+  (venv WF را فعال کنید)
+
+  1) آزاد کردن import گیرکرده:
+       python manage.py clear_tan_stuck_import --force
+
+  2) Full sync از SFTP (ممکن است ۳۰–۹۰ دقیقه طول بکشد؛ صبر کنید):
+       python manage.py sync_ticket_analysis_new_sftp --full
+
+  3) بعد از success، ویوهای سریع / داشبورد (اختیاری ولی توصیه‌شده):
+       python manage.py refresh_tan_dashboard_data
+       python manage.py deploy_tan_pbi_report_views
+
+--------------------------------------------------------------------------------
+B) از UI (همان صفحه عکس)
+--------------------------------------------------------------------------------
+
+  1) Clear history → اگر گفت still running، Confirm برای Force-fail
+  2) Full Sync (دکمه Full sync روی همان صفحه)
+  3) صبر تا Recent runs → success و Rows/Tickets غیرصفر
+  4) Refresh pipeline / Publish → DataCleansing در صورت نیاز
+
+--------------------------------------------------------------------------------
+C) چرا گیر می‌کند؟
+--------------------------------------------------------------------------------
+
+  - Deadlock روی WF (خطای 1205 در history)
+  - Download/load بعد از list فایل‌ها متوقف می‌شود (0 rows)
+  - تا وقتی status=running باشد، scheduler دوباره sync نمی‌زند
+  - نسخهٔ جدید import_guard: اگر ۰ ردیف بیش از ~۴۵ دقیقه بماند، خودکار fail می‌شود
+
+--------------------------------------------------------------------------------
+D) فایل‌های کد مرتبط (برای کپی از dev در صورت نیاز)
+--------------------------------------------------------------------------------
+
+  services\ticket_analysis_new_import_guard.py
+  services\management\commands\clear_tan_stuck_import.py
+  services\management\commands\sync_ticket_analysis_new_sftp.py
+
+================================================================================

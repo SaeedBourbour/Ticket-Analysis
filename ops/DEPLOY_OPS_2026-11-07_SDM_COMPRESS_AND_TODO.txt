@@ -1,0 +1,84 @@
+================================================================================
+Deploy pack — 2026-11-07
+Ops path root:  C:\NewProject\ServiceManager\ServiceManager\
+Dev path root:  H:\WF_Project_Phaze01\WF_Final\ServiceManager\
+================================================================================
+
+A) FILES TO COPY (code) — relative to ServiceManager/
+--------------------------------------------------------------------------------
+1) SDM_Data compression + stuck SFTP lock + skip busy sync
+   services\ticket_analysis_new_sftp.py
+   services\ticket_analysis_new_import.py
+   services\ticket_analysis_new_csv_load.py
+   services\ticket_analysis_new_pipeline.py
+   services\ticket_analysis_new_management.py
+
+2) Todo List collapsible sidebar (hamburger / X)
+   services\templates\services\todo_list.html
+
+3) Optional SQL report (run in SSMS on WF DB — NOT required for app boot)
+   ops\sql\report_tan_daily_user_actions.sql
+
+DO NOT copy:
+   services\SDM_Data\*.csv
+   services\SDM_Data\*.csv.gz
+   (cache is rebuilt from SFTP on the ops server)
+
+
+B) AFTER COPY — restart Waitress
+--------------------------------------------------------------------------------
+Restart the Waitress / app process that serves :8090
+(or your normal ops restart script).
+
+
+C) ONE-SHOT disk reclaim on ops (recommended once after deploy)
+--------------------------------------------------------------------------------
+Open PowerShell on the ops server:
+
+  cd C:\NewProject\ServiceManager\ServiceManager
+  C:\NewProject\WF\Scripts\python.exe -c "import django,os; os.environ.setdefault('DJANGO_SETTINGS_MODULE','ServiceManager.settings'); django.setup(); from services.ticket_analysis_new_sftp import cleanup_sdm_cache_dir,compress_sdm_cache_csvs; from services.ticket_analysis_new_pipeline import cleanup_pipeline_staging_runs; print(cleanup_sdm_cache_dir()); print(compress_sdm_cache_csvs()); print(cleanup_pipeline_staging_runs(keep_latest=1))"
+
+This will:
+  - remove stuck .tan_sftp_download.lock if owning PID is dead
+  - gzip plain CSVs under services\SDM_Data and delete uncompressed copies
+  - remove old var\tan_pipeline_staging\runs\* folders
+
+
+D) If lock error still appears and NO download is running
+--------------------------------------------------------------------------------
+Delete this file only:
+  C:\NewProject\ServiceManager\ServiceManager\services\SDM_Data\.tan_sftp_download.lock
+
+
+E) SQL report (SSMS / Azure Data Studio on WF database)
+--------------------------------------------------------------------------------
+Run:
+  ops\sql\report_tan_daily_user_actions.sql
+
+Returns per day:
+  action_day, action_count, distinct_tickets, distinct_users
+
+
+F) Todo List 500 — Invalid column name priority / priority_order
+--------------------------------------------------------------------------------
+Ops copied Todo code (0110 fields) but WF DB was not migrated.
+
+Preferred (on ops app server, venv active):
+  cd C:\NewProject\ServiceManager\ServiceManager
+  python manage.py migrate services 0110_todo_project_priority_visit_log
+
+Or run SQL in SSMS on WF:
+  ops\sql\fix_todo_0110_priority_visit_log.sql
+
+Also copy migration file if missing on ops:
+  services\migrations\0110_todo_project_priority_visit_log.py
+
+Then hard-refresh /app/services/todos/
+
+
+G) "TA New SFTP scheduled sync skipped: another import is running"
+--------------------------------------------------------------------------------
+Informational while a real sync holds the lease. If stuck for hours:
+  - Ticket Analysis New → SFTP Management → Clear history (force stuck), OR
+  - Delete services\SDM_Data\.tan_sftp_download.lock only when no download is live
+================================================================================

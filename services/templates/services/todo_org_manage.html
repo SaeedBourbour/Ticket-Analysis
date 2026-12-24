@@ -1,0 +1,311 @@
+{% extends 'services/base.html' %}
+{% load static %}
+
+{% block title %}Todo Organization Tree{% endblock %}
+
+{% block extra_css %}
+<style>
+  .to-wrap {
+    --to-accent: #0f766e;
+    background: linear-gradient(160deg, #f0fdfa, #f8fafc 45%, #eef2ff);
+    margin: -.5rem -.75rem 0; padding: 1.25rem 1.5rem 2.5rem;
+    min-height: calc(100vh - 140px);
+  }
+  .to-hero {
+    border-radius: 18px; color: #fff; padding: 1.2rem 1.4rem; margin-bottom: 1rem;
+    background: linear-gradient(120deg, #134e4a, #0f766e 55%, #0369a1);
+    box-shadow: 0 16px 36px rgba(15,118,110,.2);
+  }
+  .to-hero h2 { margin: 0 0 .35rem; font-size: 1.4rem; font-weight: 700; }
+  .to-hero p { margin: 0; opacity: .9; font-size: .9rem; }
+  .to-grid { display: grid; grid-template-columns: 1.2fr .8fr; gap: 1rem; }
+  .to-panel {
+    background: #fff; border-radius: 16px; border: 1px solid #dbe4ee; overflow: hidden;
+  }
+  .to-panel h3 {
+    margin: 0; padding: .85rem 1rem; font-size: .95rem; font-weight: 700; color: #134e4a;
+    border-bottom: 1px solid #eef2f7; background: #f8fffd;
+  }
+  .to-panel .body { padding: 1rem; }
+  .to-office {
+    border: 1px solid #e2e8f0; border-radius: 14px; padding: .85rem 1rem; margin-bottom: .75rem;
+    background: linear-gradient(180deg, #fff, #f8fffd);
+  }
+  .to-office-title { display: flex; justify-content: space-between; gap: .5rem; align-items: center; }
+  .to-office-title strong { font-size: 1rem; color: #0f172a; }
+  .to-section {
+    margin: .65rem 0 .35rem 1rem; padding: .65rem .8rem; border-radius: 12px;
+    border: 1px dashed #cbd5e1; background: #fff;
+  }
+  .to-section-title { font-weight: 700; color: #0f766e; font-size: .9rem; }
+  .to-meta { font-size: .78rem; color: #64748b; margin-top: .2rem; }
+  .to-members { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .5rem; }
+  .to-chip {
+    display: inline-flex; align-items: center; gap: .35rem;
+    border-radius: 999px; padding: .2rem .55rem; font-size: .75rem;
+    background: #ecfeff; color: #155e75; border: 1px solid #a5f3fc;
+  }
+  .to-chip.supervisor { background: #fef3c7; border-color: #fcd34d; color: #92400e; }
+  .to-chip button {
+    border: 0; background: transparent; color: inherit; cursor: pointer; font-size: .85rem; line-height: 1;
+  }
+  .to-actions { display: flex; flex-wrap: wrap; gap: .35rem; }
+  .to-actions .btn, .to-panel .btn { border-radius: 10px; font-size: .8rem; }
+  .to-form label { font-size: .8rem; font-weight: 600; color: #475569; margin-bottom: .2rem; }
+  .to-form .form-control, .to-form .form-select { border-radius: 10px; font-size: .85rem; }
+  @media (max-width: 980px) { .to-grid { grid-template-columns: 1fr; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="to-wrap" dir="rtl" lang="fa">
+  {% csrf_token %}
+  <div class="to-hero" dir="rtl">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+      <div>
+        <h2>مدیریت درختواره سازمانی Todo</h2>
+        <p>اداره ← بخش ← سرپرست / کارشناس. این ساختار برای Assign سرپرست‌ها و گزارش SumUp / تاخیرات استفاده می‌شود.</p>
+      </div>
+      <div class="d-flex gap-2">
+        <a href="{% url 'todo_dashboard' %}" class="btn btn-light btn-sm">Admin Reports</a>
+        <a href="{% url 'todo_list' %}" class="btn btn-outline-light btn-sm">← ICS_PMO</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="to-grid">
+    <div class="to-panel">
+      <h3>درختواره فعلی</h3>
+      <div class="body" id="treeBody"></div>
+    </div>
+    <div class="to-panel">
+      <h3>افزودن / ویرایش</h3>
+      <div class="body to-form">
+        <div class="mb-3">
+          <label class="form-label">اداره</label>
+          <input type="text" class="form-control" id="officeName" placeholder="نام اداره">
+          <label class="form-label mt-2">مدیریت واحد (چند انتخابی)</label>
+          <select class="form-select" id="officeManagers" multiple size="4"></select>
+          <div class="to-actions mt-2">
+            <button type="button" class="btn btn-success btn-sm" id="btnSaveOffice">ذخیره اداره</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" id="btnClearOffice">پاک کردن فرم</button>
+          </div>
+          <input type="hidden" id="officeId">
+        </div>
+        <hr>
+        <div class="mb-3">
+          <label class="form-label">اداره برای بخش</label>
+          <select class="form-select" id="sectionOffice"></select>
+          <label class="form-label mt-2">نام بخش</label>
+          <input type="text" class="form-control" id="sectionName" placeholder="نام بخش">
+          <label class="form-label mt-2">سرپرست بخش</label>
+          <select class="form-select" id="sectionSupervisor"></select>
+          <div class="to-actions mt-2">
+            <button type="button" class="btn btn-success btn-sm" id="btnSaveSection">ذخیره بخش</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" id="btnClearSection">پاک کردن فرم</button>
+          </div>
+          <input type="hidden" id="sectionId">
+        </div>
+        <hr>
+        <div>
+          <label class="form-label">بخش برای کارشناس</label>
+          <select class="form-select" id="memberSection"></select>
+          <label class="form-label mt-2">کاربر</label>
+          <select class="form-select" id="memberUser"></select>
+          <label class="form-label mt-2">نقش</label>
+          <select class="form-select" id="memberRole">
+            <option value="expert">کارشناس</option>
+            <option value="supervisor">سرپرست</option>
+          </select>
+          <div class="to-actions mt-2">
+            <button type="button" class="btn btn-success btn-sm" id="btnSaveMember">افزودن عضو</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function() {
+  const csrf = document.querySelector('[name=csrfmiddlewaretoken]')?.value
+    || '{{ csrf_token }}';
+  let tree = {{ org_tree_json|safe }};
+  const users = {{ users_json|safe }};
+
+  function esc(s) {
+    return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+  function post(url, data) {
+    const fd = new FormData();
+    Object.entries(data || {}).forEach(([k, v]) => {
+      if (Array.isArray(v)) v.forEach(x => fd.append(k, x));
+      else if (v !== undefined && v !== null) fd.append(k, v);
+    });
+    return fetch(url, {
+      method: 'POST',
+      headers: { 'X-CSRFToken': csrf, 'X-Requested-With': 'XMLHttpRequest' },
+      body: fd,
+      credentials: 'same-origin',
+    }).then(r => r.json());
+  }
+
+  function fillUserSelect(sel, selectedIds) {
+    const selected = new Set((selectedIds || []).map(String));
+    sel.innerHTML = users.map(u =>
+      `<option value="${u.id}" ${selected.has(String(u.id)) ? 'selected' : ''}>${esc(u.label)}</option>`
+    ).join('');
+  }
+
+  function fillOfficeSelects() {
+    const opts = tree.map(o => `<option value="${o.id}">${esc(o.name)}</option>`).join('');
+    document.getElementById('sectionOffice').innerHTML = opts || '<option value="">—</option>';
+    const sectionOpts = [];
+    tree.forEach(o => (o.sections || []).forEach(s => {
+      sectionOpts.push(`<option value="${s.id}">${esc(o.name)} / ${esc(s.name)}</option>`);
+    }));
+    document.getElementById('memberSection').innerHTML = sectionOpts.join('') || '<option value="">—</option>';
+  }
+
+  function renderTree() {
+    const body = document.getElementById('treeBody');
+    if (!tree.length) {
+      body.innerHTML = '<div class="text-muted text-center py-4">هنوز اداره‌ای تعریف نشده است.</div>';
+      fillOfficeSelects();
+      return;
+    }
+    body.innerHTML = tree.map(o => `
+      <div class="to-office">
+        <div class="to-office-title">
+          <div>
+            <strong>${esc(o.name)}</strong>
+            <div class="to-meta">مدیریت واحد: ${esc((o.unit_manager_labels||[]).join('، ') || '—')}</div>
+          </div>
+          <div class="to-actions">
+            <button type="button" class="btn btn-outline-primary btn-sm" data-edit-office="${o.id}">ویرایش</button>
+            <button type="button" class="btn btn-outline-danger btn-sm" data-del-office="${o.id}">حذف</button>
+          </div>
+        </div>
+        ${(o.sections||[]).map(s => `
+          <div class="to-section">
+            <div class="d-flex justify-content-between gap-2">
+              <div>
+                <div class="to-section-title">${esc(s.name)}</div>
+                <div class="to-meta">سرپرست: ${esc(s.supervisor_label || '—')} · کارشناسان: ${s.member_count||0}</div>
+              </div>
+              <div class="to-actions">
+                <button type="button" class="btn btn-outline-primary btn-sm" data-edit-section="${s.id}" data-office="${o.id}">ویرایش</button>
+                <button type="button" class="btn btn-outline-danger btn-sm" data-del-section="${s.id}">حذف</button>
+              </div>
+            </div>
+            <div class="to-members">
+              ${(s.members||[]).map(m => `
+                <span class="to-chip ${m.role==='supervisor'?'supervisor':''}">
+                  ${esc(m.label)} · ${esc(m.role_label)}
+                  <button type="button" title="حذف" data-del-member="${m.id}">×</button>
+                </span>
+              `).join('') || '<span class="text-muted small">عضوی ندارد</span>'}
+            </div>
+          </div>
+        `).join('') || '<div class="to-meta mt-2">بخشی تعریف نشده</div>'}
+      </div>
+    `).join('');
+    fillOfficeSelects();
+  }
+
+  fillUserSelect(document.getElementById('officeManagers'), []);
+  fillUserSelect(document.getElementById('sectionSupervisor'), []);
+  fillUserSelect(document.getElementById('memberUser'), []);
+  const supervisorSel = document.getElementById('sectionSupervisor');
+  supervisorSel.insertAdjacentHTML('afterbegin', '<option value="">— بدون سرپرست —</option>');
+
+  document.getElementById('btnSaveOffice').onclick = async () => {
+    const ids = [...document.getElementById('officeManagers').selectedOptions].map(o => o.value);
+    const res = await post('{% url "todo_org_office_save" %}', {
+      office_id: document.getElementById('officeId').value || '',
+      name: document.getElementById('officeName').value,
+      unit_manager_ids: ids,
+    });
+    if (!res.success) return alert(res.message || 'خطا');
+    tree = res.tree || [];
+    document.getElementById('btnClearOffice').click();
+    renderTree();
+  };
+  document.getElementById('btnClearOffice').onclick = () => {
+    document.getElementById('officeId').value = '';
+    document.getElementById('officeName').value = '';
+    [...document.getElementById('officeManagers').options].forEach(o => o.selected = false);
+  };
+  document.getElementById('btnSaveSection').onclick = async () => {
+    const res = await post('{% url "todo_org_section_save" %}', {
+      section_id: document.getElementById('sectionId').value || '',
+      office_id: document.getElementById('sectionOffice').value,
+      name: document.getElementById('sectionName').value,
+      supervisor_id: document.getElementById('sectionSupervisor').value || '',
+    });
+    if (!res.success) return alert(res.message || 'خطا');
+    tree = res.tree || [];
+    document.getElementById('btnClearSection').click();
+    renderTree();
+  };
+  document.getElementById('btnClearSection').onclick = () => {
+    document.getElementById('sectionId').value = '';
+    document.getElementById('sectionName').value = '';
+    document.getElementById('sectionSupervisor').value = '';
+  };
+  document.getElementById('btnSaveMember').onclick = async () => {
+    const res = await post('{% url "todo_org_member_save" %}', {
+      section_id: document.getElementById('memberSection').value,
+      user_id: document.getElementById('memberUser').value,
+      role: document.getElementById('memberRole').value,
+    });
+    if (!res.success) return alert(res.message || 'خطا');
+    tree = res.tree || [];
+    renderTree();
+  };
+
+  document.getElementById('treeBody').addEventListener('click', async (e) => {
+    const t = e.target;
+    if (t.dataset.editOffice) {
+      const o = tree.find(x => String(x.id) === String(t.dataset.editOffice));
+      if (!o) return;
+      document.getElementById('officeId').value = o.id;
+      document.getElementById('officeName').value = o.name;
+      fillUserSelect(document.getElementById('officeManagers'), o.unit_manager_ids || []);
+      return;
+    }
+    if (t.dataset.delOffice) {
+      if (!confirm('این اداره حذف شود؟')) return;
+      const res = await post(`/app/services/ajax/todo-org/offices/${t.dataset.delOffice}/delete/`, {});
+      if (res.success) { tree = res.tree || []; renderTree(); }
+      return;
+    }
+    if (t.dataset.editSection) {
+      const office = tree.find(x => String(x.id) === String(t.dataset.office));
+      const s = (office?.sections || []).find(x => String(x.id) === String(t.dataset.editSection));
+      if (!s) return;
+      document.getElementById('sectionId').value = s.id;
+      document.getElementById('sectionOffice').value = office.id;
+      document.getElementById('sectionName').value = s.name;
+      document.getElementById('sectionSupervisor').value = s.supervisor_id || '';
+      return;
+    }
+    if (t.dataset.delSection) {
+      if (!confirm('این بخش حذف شود؟')) return;
+      const res = await post(`/app/services/ajax/todo-org/sections/${t.dataset.delSection}/delete/`, {});
+      if (res.success) { tree = res.tree || []; renderTree(); }
+      return;
+    }
+    if (t.dataset.delMember) {
+      if (!confirm('این عضو حذف شود؟')) return;
+      const res = await post(`/app/services/ajax/todo-org/members/${t.dataset.delMember}/delete/`, {});
+      if (res.success) { tree = res.tree || []; renderTree(); }
+    }
+  });
+
+  renderTree();
+})();
+</script>
+{% endblock %}

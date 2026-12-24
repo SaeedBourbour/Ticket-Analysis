@@ -1,0 +1,161 @@
+================================================================================
+  انتقال پروژه به سرور عملیاتی (ICS)
+  Landing :80  +  mcatalog :8081  +  Waitress داخلی :8090
+================================================================================
+
+مسیرهای سرور (هدف)
+  Django / Waitress:
+    C:\NewProject\ServiceManager\ServiceManager\
+
+  لندینگ (Next standalone یا خروجی offline قبلی):
+    C:\NewProject\ICS-Portal\     (پیشنهادی)
+    یا همان Physical Path فعلی سایت IIS روی :80
+
+  پروکسی IIS برای اپ:
+    C:\NewProject\ServiceManager\iis-app-8081\web.config
+
+
+--------------------------------------------------------------------------------
+A) چه چیزی را از لوکال ببرید؟
+--------------------------------------------------------------------------------
+
+لوکال شما:
+  H:\WF_Project_Phaze01\WF_Final\ServiceManager\
+
+۱) اپ Django (mcatalog)
+   کل پوشه را ببرید ولی این‌ها لازم نیست روی سرور:
+     - __pycache__
+     - .git (اختیاری)
+     - landing-page\node_modules  (اگر کپی کامل کردید)
+     - offline_packages\*.zip قدیمی (اختیاری)
+
+   حداقل ضروری:
+     serve.py
+     start_*.ps1 / ops\scripts\
+     ServiceManager\   (settings, wsgi, …)
+     services\
+     manage.py
+     requirements / venv روی سرور از قبل هست (WF)
+
+۲) لندینگ — دو روش
+
+   روش پیشنهادی ops (آفلاین، مثل قبل):
+     روی لوکال داخل landing-page:
+       npm install
+       npm run package:offline
+     خروجی: landing-page\offline-package\  یا ICS-Portal-Offline.zip
+     همان را به سرور ببرید و با installer قبلی نصب/آپدیت کنید.
+
+   روش موقت (سورس):
+     پوشه landing-page را بدون node_modules ببرید؛
+     روی سرور فقط اگر Node نصب است build کنید (معمولاً توصیه نمی‌شود).
+
+۳) فایل‌های IIS این ریپو
+     ops\iis\web.config.app-8081
+     landing-page نیازی به web.config استاتیک ندارد اگر از Next standalone + WinSW استفاده می‌کنید.
+     اگر لندینگ استاتیک/قدیمی است: landing\web.config
+
+
+--------------------------------------------------------------------------------
+B) کپی روی سرور (USB / share)
+--------------------------------------------------------------------------------
+
+مثال با robocopy از ماشین شما به share سرور (اگر \\10.19.159.81\... دارید):
+
+  robocopy H:\WF_Project_Phaze01\WF_Final\ServiceManager ^
+    \\10.19.159.81\C$\NewProject\ServiceManager\ServiceManager ^
+    /E /XD node_modules .next .next-standalone offline-package __pycache__ .git ^
+       installer-cache offline_packages WF ^
+    /XF *.pyc .env
+
+یا ZIP بسازید، کپی کنید، روی سرور Extract به:
+  C:\NewProject\ServiceManager\ServiceManager\
+
+
+--------------------------------------------------------------------------------
+C) بعد از کپی — Django
+--------------------------------------------------------------------------------
+
+  cd C:\NewProject\ServiceManager\ServiceManager
+  (venv) WF را فعال کنید
+
+  # بک‌اند داخلی (پیشنهادی — بدون جنگ با IIS روی 8081)
+  .\ops\scripts\start_app_backend.ps1
+  # Listen باید 127.0.0.1:8090 باشد
+
+  تست:
+    http://127.0.0.1:8090/app/services/
+
+
+--------------------------------------------------------------------------------
+D) IIS — پورت 80 (لندینگ)
+--------------------------------------------------------------------------------
+
+  سایت موجود لندینگ را نگه دارید یا Physical Path را به
+  مسیر نصب پورتال جدید بدهید.
+
+  Binding: *:80
+  لینک سرویس mCatalog در پنل پورتال باید باشد:
+    /app/services/
+  (نه :8090 و نه 127.0.0.1)
+
+
+--------------------------------------------------------------------------------
+E) IIS — پورت 8081 (ورودی عمومی اپ)
+--------------------------------------------------------------------------------
+
+  1) پوشه بسازید:
+       C:\NewProject\ServiceManager\iis-app-8081\
+
+  2) کپی کنید:
+       از:  ...\ops\iis\web.config.app-8081
+       به:  C:\NewProject\ServiceManager\iis-app-8081\web.config
+
+  3) سایت IIS:
+       Name: mcatalog
+       Physical path: C:\NewProject\ServiceManager\iis-app-8081
+       Binding: http *:8081
+
+  4) ARR → Server Proxy Settings → Enable proxy = ON
+     App Pool را Recycle کنید
+
+  5) تست روی سرور:
+       http://127.0.0.1:8081/app/services/
+       باید همان Django باشد (نه 502)
+
+اگر 502 دیدید:
+  - Waitress روی 8090 روشن نیست
+  - web.config هنوز به پورت اشتباه (8081/8082) پروکسی می‌کند
+  - ARR Enable proxy خاموش است
+
+
+--------------------------------------------------------------------------------
+F) ترتیب روشن‌کردن سرویس‌ها روی ops
+--------------------------------------------------------------------------------
+
+  1) SQL در دسترس باشد
+  2) start_app_backend.ps1   → 8090
+  3) سرویس/سایت لندینگ :80  (Next WinSW یا IIS static)
+  4) سایت IIS mcatalog :8081 → پروکسی به 8090
+
+کاربر:
+  http://ics-reports.mci.ir/                 لندینگ
+  کلیک mCatalog → http://ics-reports.mci.ir:8081/app/services/
+
+
+--------------------------------------------------------------------------------
+G) چک‌لیست نهایی
+--------------------------------------------------------------------------------
+
+  [ ] فایل‌ها زیر C:\NewProject\ServiceManager\ServiceManager هستند
+  [ ] python serve / start_app_backend → Listen 127.0.0.1:8090
+  [ ] http://127.0.0.1:8090/app/services/ OK
+  [ ] IIS :8081 web.config → 127.0.0.1:8090
+  [ ] http://127.0.0.1:8081/app/services/ OK
+  [ ] لندینگ :80 OK
+  [ ] لینک پورتال = /app/services/ (نسبی)
+  [ ] از کلاینت بیرون: :80 و :8081 باز هستند
+
+جزئیات بیشتر معماری:  ops\OPS_LANDING_APP_FA.txt
+لوکال همزمان:           LOCAL_DEV_LANDING.md
+================================================================================

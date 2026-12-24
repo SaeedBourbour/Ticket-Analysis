@@ -1,0 +1,53 @@
+================================================================================
+  Fix: BI/PBI CURRENT خالی + Description خالی در VW_TAN_QA_TICKETS
+  تاریخ: 2026-10-29
+================================================================================
+
+علت
+  1) Description: جدول dbo.tan_ticket_descriptions_live خالی بود (ماژول
+     ticket_analysis_new_descriptions روی ops نبود / هرگز refresh نشده بود).
+     VW_TAN_QA_TICKETS از همین جدول JOIN می‌گیرد → Description خالی.
+  2) BI/PBI CURRENT: ویوها روی جداول period مثل
+     tan_bi_ticket_steps_2025_2026 / tan_bi_capacity_2025_2026 سوارند.
+     اگر این جداول خالی/غایب باشند، CURRENT هم خالی است → باید rematerialize شود.
+
+روی ops
+--------------------------------------------------------------------------------
+1) محتویات این پکیج را merge کنید (خصوصاً):
+   services\ticket_analysis_new_descriptions.py
+   services\permissions.py          (اگر خالی/خراب شده)
+   services\management\commands\refresh_tan_dashboard_data.py
+   services\ticket_analysis_new_all_tickets_live.py
+   services\ticket_analysis_new_qa_page.py
+   services\ticket_analysis_new_cache.py
+   services\ticket_analysis_new_import.py
+   ops\scripts\rebuild_bi_pbi_qa_desc.ps1
+   ops\scripts\_verify_bi_pbi_qa.py
+
+2) Waitress را ری‌استارت کنید.
+
+3) اجرا:
+   cd C:\NewProject\ServiceManager\ServiceManager
+   powershell -ExecutionPolicy Bypass -File .\ops\scripts\rebuild_bi_pbi_qa_desc.ps1
+
+   اگر جداول BI خالی بودند و اسکریپت خودش rematerialize نکرد:
+   powershell -ExecutionPolicy Bypass -File .\ops\scripts\rebuild_bi_pbi_qa_desc.ps1 -WithBiRematerialize
+
+4) تأیید:
+   python .\ops\scripts\_verify_bi_pbi_qa.py
+
+انتظار (تقریبی؛ بستگی به حجم SDM دارد)
+  tan_ticket_descriptions_live  > 0
+  VW_TAN_QA_TICKETS             desc_filled >> 0
+  VW_TAN_BI_TICKET_STEPS_CURRENT > 0
+  VW_TAN_BI_CAPACITY_CURRENT     > 0
+  VW_TAN_PBI_WORKFLOW_STEPS_CURRENT > 0
+  VW_TAN_PBI_DELIVERY_CURRENT       > 0
+  VW_TAN_PBI_CAPACITY_CURRENT       > 0
+
+Power BI — فقط این‌ها:
+  dbo.VW_TAN_PBI_WORKFLOW_STEPS_CURRENT
+  dbo.VW_TAN_PBI_DELIVERY_CURRENT
+  dbo.VW_TAN_PBI_CAPACITY_CURRENT
+
+================================================================================

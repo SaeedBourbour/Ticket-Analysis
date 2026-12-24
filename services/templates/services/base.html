@@ -1,0 +1,1231 @@
+<!-- services/templates/services/base.html -->
+{% load static %}
+{% load shamsi_date %}
+{% load dict_filters %}
+<!DOCTYPE html>
+<html lang="fa" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>mCatalog - {% block title %}مدیریت سرویس‌ها{% endblock %}</title>
+    <!-- Bootstrap 5 RTL (محلی) -->
+    <link href="{% static 'services/css/bootstrap.rtl.min.css' %}" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'services/css/vazirmatn-local.css' %}">
+    
+    <!-- Font Awesome (محلی) -->
+    <link rel="stylesheet" href="{% static 'services/css/all.min.css' %}">
+<link rel="stylesheet" href="{% static 'services/css/aura-orange-theme.css' %}?v=20261006b">
+    
+    <!-- Custom CSS -->
+    <style>
+        /* Font Awesome Font Faces - با مسیرهای صحیح Django static */
+        @font-face {
+            font-family: "Font Awesome 6 Free";
+            font-style: normal;
+            font-weight: 900;
+            font-display: block;
+            src: url('{% static "services/webfonts/fa-solid-900.woff2" %}') format("woff2");
+        }
+        
+        @font-face {
+            font-family: "Font Awesome 6 Free";
+            font-style: normal;
+            font-weight: 400;
+            font-display: block;
+            src: url('{% static "services/webfonts/fa-regular-400.woff2" %}') format("woff2");
+        }
+        
+        @font-face {
+            font-family: "Font Awesome 6 Brands";
+            font-style: normal;
+            font-weight: 400;
+            font-display: block;
+            src: url('{% static "services/webfonts/fa-brands-400.woff2" %}') format("woff2");
+        }
+        
+        @font-face {
+            font-family: 'B_Koodak';
+            src: url('{% static "services/fonts/B_Koodak_Bold_0.ttf" %}') format('truetype');
+            font-weight: bold;
+            font-style: normal;
+            font-display: swap;
+        }
+
+        html, body {
+            width: 100%;
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        body {
+            font-family: 'Vazirmatn', 'B_Koodak', Tahoma, sans-serif;
+            background-color: #f8f9fa;
+        }
+
+        /* Kill Bootstrap + leftover tooltip chrome everywhere */
+        .tooltip,
+        .tooltip.show,
+        .tooltip-inner,
+        .tooltip-arrow,
+        .bs-tooltip-auto,
+        .bs-tooltip-top,
+        .bs-tooltip-bottom,
+        .bs-tooltip-start,
+        .bs-tooltip-end,
+        [role="tooltip"] {
+            display: none !important;
+            visibility: hidden !important;
+            opacity: 0 !important;
+            pointer-events: none !important;
+            width: 0 !important;
+            height: 0 !important;
+            max-width: 0 !important;
+            max-height: 0 !important;
+            overflow: hidden !important;
+            clip: rect(0, 0, 0, 0) !important;
+        }
+
+        /* Auto FA/EN text direction helpers (any Persian → RTL, else LTR) */
+        input[type="text"],
+        input[type="search"],
+        input:not([type]),
+        textarea,
+        [contenteditable="true"],
+        [contenteditable=""] {
+            unicode-bidi: plaintext;
+        }
+        input[dir="rtl"],
+        textarea[dir="rtl"],
+        [contenteditable][dir="rtl"],
+        .auto-dir[dir="rtl"],
+        .row-value[dir="rtl"],
+        .sd-info-value[dir="rtl"] {
+            direction: rtl !important;
+            text-align: right !important;
+        }
+        input[dir="ltr"],
+        textarea[dir="ltr"],
+        [contenteditable][dir="ltr"],
+        .auto-dir[dir="ltr"],
+        .row-value[dir="ltr"],
+        .sd-info-value[dir="ltr"] {
+            direction: ltr !important;
+            text-align: left !important;
+        }
+        /* Keep sort / icon button groups LTR so glyphs are not mirrored */
+        .btn-group[dir="ltr"],
+        .btn-group[dir="ltr"] .fas,
+        .btn-group[dir="ltr"] .far,
+        .btn-group[dir="ltr"] .fa {
+            direction: ltr;
+            unicode-bidi: isolate;
+        }
+
+        /* چیدمان تمام‌عرض — بدون محدودیت container بوت‌استرپ */
+        .navbar > .container-fluid,
+        main.app-main,
+        footer .container-fluid {
+            width: 100%;
+            max-width: 100%;
+            padding-left: 1.25rem;
+            padding-right: 1.25rem;
+        }
+
+        main.app-main {
+            margin: 0;
+            padding-top: 0.75rem;
+            padding-bottom: 1rem;
+        }
+        
+        /* اعداد با فونت انگلیسی (English numbers) */
+        html {
+            /* تنظیم font-feature برای نمایش اعداد انگلیسی */
+            font-feature-settings: "tnum" 1;
+        }
+
+        /* Force Western (ASCII) digits — B_Koodak otherwise paints Persian glyphs */
+        .num-en,
+        .num-en *,
+        time.num-en,
+        [lang="en"].num-en,
+        .stat-number,
+        .gauge-label,
+        .footer-last-update time,
+        #projectsTable .col-row,
+        #projectsTable td[data-filter="code"],
+        #projectsTable .badge,
+        .pagination .page-link,
+        .mp-list-meta {
+            font-family: 'Segoe UI', Tahoma, Arial, sans-serif !important;
+            font-variant-numeric: lining-nums tabular-nums;
+            -webkit-font-feature-settings: "tnum" 1, "lnum" 1;
+            font-feature-settings: "tnum" 1, "lnum" 1;
+        }
+        
+        /* فیلدهای فرم با فونت انگلیسی برای اعداد */
+        .form-control,
+        .form-select,
+        input[type="text"],
+        input[type="number"],
+        input[type="tel"],
+        input[type="email"],
+        input[type="password"],
+        input[type="date"],
+        input[type="time"],
+        input[type="datetime-local"],
+        textarea,
+        table,
+        td,
+        th,
+        .table,
+        .badge,
+        .stat-value,
+        .stat-number,
+        .stat-card h5,
+        code,
+        pre,
+        .code,
+        .final-code,
+        .service-code,
+        span[class*="code"],
+        div[class*="code"],
+        select option,
+        .select2-selection__rendered,
+        .select2-results__option {
+            font-family: 'Segoe UI', Tahoma, Arial, sans-serif, 'B_Koodak' !important;
+        }
+        
+        /* اعلان‌ها و پیام‌ها با فونت فارسی */
+        .alert,
+        .toast,
+        .notification,
+        .modal-title,
+        .modal-body,
+        .card-header,
+        h1, h2, h3, h4, h5, h6,
+        label,
+        .form-label,
+        .form-text,
+        .btn,
+        small,
+        .list-group-item,
+        .card-body p,
+        .fs-5,
+        .fs-6 {
+            font-family: 'B_Koodak', 'Tahoma', 'Segoe UI', sans-serif !important;
+        }
+        
+        /* placeholder ها با فونت انگلیسی برای اعداد و رنگ روشن */
+        ::placeholder {
+            font-family: 'Segoe UI', Tahoma, Arial, 'B_Koodak', sans-serif !important;
+            color: #F5F2F2 !important;
+            opacity: 1 !important;
+        }
+        
+        ::-webkit-input-placeholder {
+            font-family: 'Segoe UI', Tahoma, Arial, 'B_Koodak', sans-serif !important;
+            color: #F5F2F2 !important;
+        }
+        
+        ::-moz-placeholder {
+            font-family: 'Segoe UI', Tahoma, Arial, 'B_Koodak', sans-serif !important;
+            color: #F5F2F2 !important;
+        }
+        
+        :-ms-input-placeholder {
+            font-family: 'Segoe UI', Tahoma, Arial, 'B_Koodak', sans-serif !important;
+            color: #F5F2F2 !important;
+        }
+        
+        .navbar-brand {
+            font-family: 'B_Koodak', 'Tahoma', sans-serif;
+            font-weight: bold;
+            font-size: 1.25rem;
+        }
+        
+        .navbar {
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .nav-link {
+            font-family: 'B_Koodak', 'Tahoma', sans-serif;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+        
+        /* Navbar: orange underline on hover + active (loads after Bootstrap) */
+        .navbar-aura #navbarNav .navbar-nav > .nav-item > .nav-link,
+        .navbar-aura #navbarNav .navbar-nav > .nav-link {
+            border-bottom: 3px solid transparent !important;
+            border-radius: 0 !important;
+            background: transparent !important;
+        }
+        .navbar-aura #navbarNav .navbar-nav > .nav-item > .nav-link:hover,
+        .navbar-aura #navbarNav .navbar-nav > .nav-item > .nav-link.active,
+        .navbar-aura #navbarNav .navbar-nav > .nav-link:hover,
+        .navbar-aura #navbarNav .navbar-nav > .nav-item.dropdown.show > .nav-link.dropdown-toggle,
+        .navbar-aura #navbarNav .navbar-nav > .nav-item > .nav-link.dropdown-toggle.active {
+            border-bottom-color: #f97316 !important;
+            background: transparent !important;
+        }
+
+        .navbar-text {
+            color: rgba(255,255,255,0.8) !important;
+        }
+        
+        main {
+            min-height: calc(100vh - 160px);
+        }
+        
+        footer {
+            margin-top: auto;
+            border-top: 1px solid #dee2e6;
+        }
+        
+        .card {
+            box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+            border: 1px solid rgba(0,0,0,0.125);
+        }
+        
+        .card-header {
+            font-family: 'B_Koodak', 'Tahoma', sans-serif;
+            font-weight: 600;
+        }
+        
+        .card-title {
+            font-family: 'B_Koodak', 'Tahoma', sans-serif;
+            font-weight: bold;
+        }
+        
+        .alert {
+            border: none;
+            border-radius: 8px;
+        }
+        
+        .alert h5, .alert h6 {
+            font-family: 'B_Koodak', 'Tahoma', sans-serif;
+            font-weight: bold;
+        }
+        
+        .btn {
+            border-radius: 6px;
+            font-weight: 500;
+        }
+        
+        .form-control, .form-select {
+            border-radius: 6px;
+        }
+        
+        /* ===== استایل جهانی برای فیلدها ===== */
+        /* رنگ مشکی تیره برای مقادیر ذخیره شده در فیلدها */
+        .form-control,
+        .form-select,
+        input[type="text"],
+        input[type="number"],
+        input[type="email"],
+        input[type="password"],
+        input[type="tel"],
+        input[type="url"],
+        textarea {
+            color: #111 !important;
+            font-weight: 500;
+        }
+        
+        /* Placeholder خاکستری کم‌رنگ */
+        ::placeholder {
+            color: #aaa !important;
+            opacity: 1 !important;
+            font-weight: 400 !important;
+        }
+        
+        ::-webkit-input-placeholder {
+            color: #aaa !important;
+            opacity: 1 !important;
+            font-weight: 400 !important;
+        }
+        
+        ::-moz-placeholder {
+            color: #aaa !important;
+            opacity: 1 !important;
+            font-weight: 400 !important;
+        }
+        
+        :-ms-input-placeholder {
+            color: #aaa !important;
+            font-weight: 400 !important;
+        }
+        
+        ::-ms-input-placeholder {
+            color: #aaa !important;
+            font-weight: 400 !important;
+        }
+        
+        /* Select2 هم باید رنگ مشکی تیره داشته باشد */
+        .select2-container--default .select2-selection--single .select2-selection__rendered {
+            color: #111 !important;
+            font-weight: 500;
+        }
+        
+        /* Select2 placeholder خاکستری کم‌رنگ */
+        .select2-container--default .select2-selection--single .select2-selection__placeholder {
+            color: #aaa !important;
+            font-weight: 400 !important;
+        }
+        
+        /* گزینه‌های Select2 */
+        .select2-results__option {
+            color: #111 !important;
+        }
+        
+        .select2-results__option--highlighted {
+            color: #fff !important;
+        }
+        
+        /* استفاده از فونت B_Koodak برای تمام عنوان‌ها */
+        h1, h2, h3, h4, h5, h6,
+        .h1, .h2, .h3, .h4, .h5, .h6 {
+            font-family: 'B_Koodak', 'Tahoma', sans-serif !important;
+            font-weight: bold;
+        }
+
+        /* KPI digits stay Latin; B_Koodak substitutes 0-9 with Persian glyphs */
+        .stat-card h5,
+        .stat-card .stat-number,
+        h5.stat-number {
+            font-family: 'Segoe UI', Tahoma, Arial, sans-serif !important;
+            font-variant-numeric: lining-nums tabular-nums;
+            font-feature-settings: "tnum" 1;
+            direction: ltr;
+            unicode-bidi: isolate;
+        }
+        
+        /* کاهش اندازه فونت هدرها برای جلوگیری از دو خطی شدن */ 
+        h1 { font-size: 1.75rem !important; }
+        h2 { font-size: 1.5rem !important; }
+        h3 { font-size: 1.25rem !important; }
+        h4 { font-size: 1.1rem !important; }
+        h5 { font-size: 1rem !important; }
+        h6 { font-size: 0.9rem !important; }
+        
+        .h1 { font-size: 1.75rem !important; }
+        .h2 { font-size: 1.5rem !important; }
+        .h3 { font-size: 1.25rem !important; }
+        .h4 { font-size: 1.1rem !important; }
+        .h5 { font-size: 1rem !important; }
+        .h6 { font-size: 0.9rem !important; }
+        
+        /* کاهش اندازه navbar-brand */
+        .navbar-brand {
+            font-size: 1.1rem !important;
+        }
+        
+        /* استفاده از فونت B_Koodak برای card-header و card-title */
+        .card-header h1, .card-header h2, .card-header h3, 
+        .card-header h4, .card-header h5, .card-header h6,
+        .card-title, .card-header .card-title {
+            font-family: 'B_Koodak', 'Tahoma', sans-serif !important;
+            font-weight: bold;
+        }
+        
+        /* استفاده از فونت B_Koodak برای strong و bold */
+        strong, b, .fw-bold {
+            font-family: 'B_Koodak', 'Tahoma', sans-serif;
+        }
+        
+        .badge {
+            font-family: 'Consolas', 'Courier New', monospace;
+        }
+
+        /* All popup/modals: close (X) top-right with Aura orange frame */
+        .modal .modal-header {
+            position: relative;
+            direction: ltr;
+            padding-right: 3.25rem !important;
+        }
+        .modal .modal-header .btn-close {
+            position: absolute;
+            top: 0.55rem;
+            right: 0.65rem;
+            left: auto;
+            margin: 0 !important;
+            width: 1.15rem;
+            height: 1.15rem;
+            padding: 0.45rem;
+            box-sizing: content-box;
+            border: 2px solid #f97316 !important;
+            border-radius: 6px;
+            opacity: 1 !important;
+            filter: none !important;
+            background-color: transparent;
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%230f172a'%3e%3cpath d='M.293.293a1 1 0 011.414 0L8 6.586 14.293.293a1 1 0 111.414 1.414L9.414 8l6.293 6.293a1 1 0 01-1.414 1.414L8 9.414l-6.293 6.293a1 1 0 01-1.414-1.414L6.586 8 .293 1.707a1 1 0 010-1.414z'/%3e%3c/svg%3e");
+            background-repeat: no-repeat;
+            background-position: center;
+            background-size: 0.85em;
+            box-shadow: none;
+            z-index: 2;
+        }
+        /* White X on dark / branded headers (no filter — keeps orange border intact) */
+        .modal .modal-header .btn-close-white,
+        .modal .modal-header.bg-danger .btn-close,
+        .modal .modal-header.bg-primary .btn-close,
+        .modal .modal-header.bg-dark .btn-close,
+        .modal .modal-header.bg-success .btn-close,
+        .modal .modal-header.bg-warning .btn-close,
+        .modal .modal-header.text-white .btn-close {
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23ffffff'%3e%3cpath d='M.293.293a1 1 0 011.414 0L8 6.586 14.293.293a1 1 0 111.414 1.414L9.414 8l6.293 6.293a1 1 0 01-1.414 1.414L8 9.414l-6.293 6.293a1 1 0 01-1.414-1.414L6.586 8 .293 1.707a1 1 0 010-1.414z'/%3e%3c/svg%3e");
+        }
+        .modal .modal-header .btn-close:hover,
+        .modal .modal-header .btn-close:focus {
+            opacity: 1 !important;
+            background-color: rgba(249, 115, 22, 0.18);
+            box-shadow: none;
+        }
+        
+        /* انیمیشن برای alert ها */
+        .alert {
+            animation: slideInDown 0.3s ease-in-out;
+        }
+        
+        @keyframes slideInDown {
+            from {
+                transform: translate3d(0, -100%, 0);
+                visibility: visible;
+            }
+            to {
+                transform: translate3d(0, 0, 0);
+            }
+        }
+        
+        /* رسپانسیو */
+        @media (max-width: 768px) {
+            .navbar-brand {
+                font-size: 1rem;
+            }
+            
+            .navbar > .container-fluid,
+            main.app-main,
+            footer .container-fluid {
+                padding-left: 0.75rem;
+                padding-right: 0.75rem;
+            }
+        }
+        
+        /* تعریف کلاس‌های Font Awesome */
+        .fa, .fas, .far, .fab {
+            font-family: "Font Awesome 6 Free", "Font Awesome 6 Brands" !important;
+            font-weight: 900 !important;
+            font-style: normal !important;
+            font-variant: normal !important;
+            text-rendering: auto !important;
+            line-height: 1 !important;
+            -webkit-font-smoothing: antialiased !important;
+            -moz-osx-font-smoothing: grayscale !important;
+        }
+        
+        .far {
+            font-weight: 400 !important;
+        }
+        
+        .fab {
+            font-family: "Font Awesome 6 Brands" !important;
+            font-weight: 400 !important;
+        }
+        
+        /* آیکون‌های Font Awesome برای هدر */
+        .fa-search::before { content: "\f002" !important; }
+        .fa-cogs::before { content: "\f013" !important; }
+        .fa-plus-circle::before { content: "\f055" !important; }
+        .fa-users::before { content: "\f0c0" !important; }
+        .fa-tools::before { content: "\f7d9" !important; }
+        .fa-folder-open::before { content: "\f07c" !important; }
+        .fa-user::before { content: "\f007" !important; }
+        .fa-sign-out-alt::before { content: "\f2f5" !important; }
+        .fa-sign-in-alt::before { content: "\f2f6" !important; }
+        .fa-truck::before { content: "\f0d1" !important; }
+    </style>
+    
+    {% block extra_css %}
+    {% endblock %}
+</head>
+<body class="d-flex flex-column min-vh-100 ">
+    <!-- Navigation Bar -->
+<!-- Requires aura-orange-theme.css to be linked in the page <head> -->
+    <nav class="navbar navbar-expand-lg navbar-aura ">
+        <div class="container-fluid">
+
+            <!-- Brand -->
+            <a class="navbar-brand d-flex align-items-baseline gap-2" href="{% url 'service_form' %}">
+                <!-- <i class="fas fa-cogs"></i> -->
+                <span>MCatalog</span>
+            </a>
+
+            <!-- Mobile Toggle -->
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
+            <!-- Navbar Content -->
+            <div class="collapse navbar-collapse" id="navbarNav">
+                {% if user.is_authenticated %}
+                    <!-- Navigation Links -->
+                    <ul class="navbar-nav me-auto">
+                        <!-- Public links (access via work group; staff/superuser always see these even if context processor errors) -->
+                        {% if user|can_access_page:'new_service' or user.is_superuser or user.is_staff or can_access_new_service %}
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.resolver_match.url_name == 'service_form' %}active{% endif %}" href="{% url 'service_form' %}">New Service</a>
+                        </li>
+                        {% endif %}
+                        {% if user|can_access_page:'ticket_analysis' or user.is_superuser or user.is_staff or can_access_ticket_analysis %}
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.resolver_match.url_name == 'ticket_analysis' %}active{% endif %}" href="{% url 'ticket_analysis' %}">Ticket Analysis</a>
+                        </li>
+                        {% endif %}
+                        {% if user|can_access_page:'ticket_analysis_new' or user.is_superuser or user.is_staff or can_access_ticket_analysis_new %}
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.resolver_match.url_name == 'ticket_analysis_new' %}active{% endif %}" href="{% url 'ticket_analysis_new' %}">Ticket_Analysis_New</a>
+                        </li>
+                        {% endif %}
+                        {% if user|can_access_page:'todo_list' or user.is_superuser or user.is_staff or can_access_todo_list %}
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.resolver_match.url_name == 'todo_list' or request.resolver_match.url_name == 'todo_dashboard' or request.resolver_match.url_name == 'todo_daily_log' or request.resolver_match.url_name == 'todo_org_manage' %}active{% endif %}" href="{% url 'todo_list' %}">ICS_PMO</a>
+                        </li>
+                        {% endif %}
+                        {% if user|can_access_page:'executive_dashboard' or user.is_superuser or user.is_staff or can_access_dashboard_hub %}
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.resolver_match.url_name == 'executive_dashboard_hub' or request.resolver_match.url_name == 'ctio_dashboard' or request.resolver_match.url_name == 'ism_dashboard' or request.resolver_match.url_name == 'managerial_dashboards_hub' or request.resolver_match.url_name == 'ticket_analysis_activity' or request.resolver_match.url_name == 'service_delivery_activity' or request.resolver_match.url_name == 'log_work_activity' or request.resolver_match.url_name == 'user_activity_dashboard' %}active{% endif %}" href="{% url 'executive_dashboard_hub' %}">Dashboard</a>
+                        </li>
+                        {% endif %}
+                        {% if user|can_access_page:'my_projects' or user.is_superuser or user.is_staff or can_access_my_projects %}
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.resolver_match.url_name == 'my_projects' %}active{% endif %}" href="{% url 'my_projects' %}">Service List</a>
+                        </li>
+                        {% endif %}
+                        {% if user|can_access_page:'service_tree' or user.is_superuser or user.is_staff or can_access_service_tree %}
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.resolver_match.url_name == 'service_tree' %}active{% endif %}" href="{% url 'service_tree' %}">Service Tree</a>
+                        </li>
+                        {% endif %}
+
+                        <!-- Admin Section -->
+                        {% if user.is_superuser or user.is_staff or can_ticket_analysis_bulk_import or can_access_user_logs %}
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle {% if request.resolver_match.url_name == 'user_logs' or request.resolver_match.url_name == 'ticket_analysis_bulk_import' or request.resolver_match.url_name == 'tan_sftp_management' or request.resolver_match.url_name == 'tan_view_builder_home' or request.resolver_match.url_name == 'dw_studio_home' or request.resolver_match.url_name == 'data_cleansing_management' or request.resolver_match.url_name == 'manage_users' or request.resolver_match.url_name == 'manage_work_groups' or request.resolver_match.url_name == 'manage_departments' or request.resolver_match.url_name == 'infrastructure_settings' or request.resolver_match.url_name == 'magicdata_tables' or request.resolver_match.url_name == 'magicdata_table_fields' or request.resolver_match.url_name == 'destination_db_sync' %}active{% endif %}" href="#" id="adminDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">Management</a>
+                            <ul class="dropdown-menu" aria-labelledby="adminDropdown">
+                                {% if user|can_access_page:'user_logs' or user.is_superuser or user.is_staff or can_access_user_logs %}
+                                <li>
+                                    <a class="dropdown-item d-flex align-items-baseline gap-2 {% if request.resolver_match.url_name == 'user_logs' %}active{% endif %}" href="{% url 'user_logs' %}">
+                                        <i class="fas fa-clipboard-list"></i><span>User Logs</span>
+                                    </a>
+                                </li>
+                                {% endif %}
+                                {% if user.is_superuser or user.is_staff or can_ticket_analysis_bulk_import %}
+                                <li>
+                                    <a class="dropdown-item d-flex align-items-baseline gap-2 {% if request.resolver_match.url_name == 'ticket_analysis_bulk_import' %}active{% endif %}" href="{% url 'ticket_analysis_bulk_import' %}">
+                                        <i class="fas fa-file-import"></i><span>Ticket Analysis — Bulk Import</span>
+                                    </a>
+                                </li>
+                                {% endif %}
+                                {% if user.is_superuser or user.is_staff %}
+                                <li>
+                                    <a class="dropdown-item d-flex align-items-baseline gap-2" href="#" data-bs-toggle="modal" data-bs-target="#bulkImportPasswordModal">
+                                        <i class="fas fa-file-upload"></i><span>Bulk Import</span>
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item d-flex align-items-baseline gap-2 {% if request.resolver_match.url_name == 'tan_sftp_management' %}active{% endif %}" href="{% url 'tan_sftp_management' %}">
+                                        <i class="fas fa-cloud-download-alt"></i><span>Ticket Analysis New SFTP</span>
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item d-flex align-items-baseline gap-2 {% if request.resolver_match.url_name == 'tan_view_builder_home' %}active{% endif %}" href="{% url 'tan_view_builder_home' %}">
+                                        <i class="fas fa-project-diagram"></i><span>TAN — SFTP View / Join Wizard</span>
+                                    </a>
+                                </li>
+                                {% if user.is_superuser or user.is_staff %}
+                                <li>
+                                    <a class="dropdown-item d-flex align-items-baseline gap-2 {% if request.resolver_match.url_name == 'manage_users' %}active{% endif %}" href="{% url 'manage_users' %}">
+                                        <i class="fas fa-users"></i><span>Management کاربران</span>
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item d-flex align-items-baseline gap-2 {% if request.resolver_match.url_name == 'manage_work_groups' %}active{% endif %}" href="{% url 'manage_work_groups' %}">
+                                        <i class="fas fa-users-cog"></i><span>Management گروه‌های کاری</span>
+                                    </a>
+                                </li>
+                                {% if user|can_access_page:'manage_departments' or user.is_superuser or user.is_staff or can_access_manage_departments %}
+                                <li>
+                                    <a class="dropdown-item d-flex align-items-baseline gap-2 {% if request.resolver_match.url_name == 'manage_departments' %}active{% endif %}" href="{% url 'manage_departments' %}">
+                                        <i class="fas fa-sitemap"></i><span>Management دپارتمان‌ها</span>
+                                    </a>
+                                </li>
+                                {% endif %}
+                                <li>
+                                    <a class="dropdown-item d-flex align-items-baseline gap-2 {% if request.resolver_match.url_name == 'infrastructure_settings' %}active{% endif %}" href="{% url 'infrastructure_settings' %}">
+                                        <i class="fas fa-server"></i><span>Infrastructure Settings</span>
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item d-flex align-items-baseline gap-2 {% if request.resolver_match.url_name == 'magicdata_tables' or request.resolver_match.url_name == 'magicdata_table_fields' %}active{% endif %}" href="{% url 'magicdata_tables' %}">
+                                        <i class="fas fa-database"></i><span>MagicData Tables</span>
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item d-flex align-items-baseline gap-2 {% if request.resolver_match.url_name == 'destination_db_sync' %}active{% endif %}" href="{% url 'destination_db_sync' %}">
+                                        <i class="fas fa-exchange-alt"></i><span>Destination DB Sync</span>
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item d-flex align-items-baseline gap-2 {% if request.resolver_match.url_name == 'dw_studio_home' %}active{% endif %}" href="{% url 'dw_studio_home' %}">
+                                        <i class="fas fa-database"></i><span>DW Studio (Cleanse / Dim-Fact)</span>
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item d-flex align-items-baseline gap-2 {% if request.resolver_match.url_name == 'data_cleansing_management' %}active{% endif %}" href="{% url 'data_cleansing_management' %}">
+                                        <i class="fas fa-broom"></i><span>DataCleansing</span>
+                                    </a>
+                                </li>
+                                {% comment %}
+                                <li>
+                                    <a class="dropdown-item d-flex align-items-baseline gap-2 {% if request.resolver_match.url_name == 'trigger_management' %}active{% endif %}" href="{% url 'trigger_management' %}">
+                                        <i class="fas fa-bolt"></i><span>Management Triggerها</span>
+                                    </a>
+                                </li>
+                                {% endcomment %}
+                                {% endif %}
+                                {% endif %}
+                                {% if user.is_staff %}
+                                <li><hr class="dropdown-divider"></li>
+                                <li>
+                                    <a class="dropdown-item d-flex align-items-baseline gap-2" href="{% url 'admin:index' %}" target="_blank">
+                                        <i class="fas fa-tools"></i><span>پنل Management Django</span>
+                                    </a>
+                                </li>
+                                {% endif %}
+                            </ul>
+                        </li>
+                        {% endif %}
+                    </ul>
+
+                    <!-- User Info: dropdown with logout and change password -->
+                    <div class="navbar-nav">
+                        <div class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle d-flex align-items-baseline gap-2" href="#" id="userMenuDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false" title="Logout and change password">
+                                <span>{{ user.get_full_name|default:user.username }}</span>
+                                {% if user.is_superuser %}
+                                    <span class="badge bg-danger">Admin</span>
+                                {% elif user.is_staff %}
+                                    <span class="badge bg-warning">Manager</span>
+                                {% endif %}
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userMenuDropdown">
+                                <li>
+                                    <a class="dropdown-item d-flex align-items-baseline gap-2" href="{% url 'change_password' %}">
+                                        <i class="fas fa-key"></i><span>Change Password</span>
+                                    </a>
+                                </li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li>
+                                    <a class="dropdown-item d-flex align-items-baseline gap-2 text-danger" href="{% url 'logout' %}" data-confirm="logout">
+                                        <i class="fas fa-sign-out-alt"></i><span>Logout</span>
+                                    </a>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                {% else %}
+                    <!-- Login Link for guests -->
+                    <div class="navbar-nav ms-auto">
+                        <div class="nav-item">
+                            <a class="nav-link" href="{% url 'login' %}">Login</a>
+                        </div>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="container-fluid app-main flex-grow-1">
+        <!-- Flash Messages -->
+        {% if messages %}
+            <div class="messages-container">
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                        <i class="fas fa-{{ message.tags|default:'info' }}-circle gap-2"></i>
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <!-- Page Content -->
+        {% block content %}
+        {% endblock %}
+    </main>
+
+<!-- Footer -->
+    <footer class="bg-light text-center py-3 mt-auto">
+        <div class="container-fluid">
+            <div class="row align-items-center">
+                <div class="col-md-6 text-md-start">
+                    <small class="text-muted">
+                        © {% now "Y" %} mCatalog - v1.0
+                    </small>
+                </div>
+                <div class="col-md-6 text-md-end">
+                    <small class="text-muted footer-last-update">
+                        {% if user.is_authenticated %}
+                            {% if last_activity and last_activity.created_at %}
+                                <span class="d-inline-flex align-items-center gap-1 flex-wrap justify-content-md-end">
+                                    <i class="fas fa-history"></i>
+                                    <span>
+                                        Last Update:
+                                        <time class="num-en" lang="en" dir="ltr" datetime="{{ last_activity.created_at|date:'c' }}">{{ last_activity.created_at|shamsi_date:"%Y/%m/%d %H:%M" }}</time>
+                                    </span>
+                                </span>
+                            {% else %}
+                                <span class="d-inline-flex align-items-center gap-1">
+                                    <i class="fas fa-clock"></i>
+                                    <span>Last Update: not recorded</span>
+                                </span>
+                            {% endif %}
+                        {% else %}
+                            <a href="{% url 'login' %}" class="text-decoration-none">Login</a>
+                        {% endif %}
+                    </small>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Modal: Bulk Import password entry -->
+    <div class="modal fade" id="bulkImportPasswordModal" tabindex="-1" aria-labelledby="bulkImportPasswordModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title d-flex align-items-center gap-2" id="bulkImportPasswordModalLabel">
+                        <i class="fas fa-lock"></i><span>Bulk Import Login</span>
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="bulkImportPasswordForm" class="d-flex flex-column gap-3">
+                        {% csrf_token %}
+                        <div>
+                            <label for="bulkImportPassword" class="form-label">Password:</label>
+                            <input type="password" class="form-control" id="bulkImportPassword" name="password" required autofocus>
+                            <div class="form-text">Please enter the Bulk Import password</div>
+                        </div>
+                        <div id="bulkImportPasswordError" class="alert alert-danger" style="display: none;"></div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary d-flex align-items-center gap-2" id="submitBulkImportPassword">
+                        <i class="fas fa-unlock"></i><span>Login</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- jQuery -->
+    <script src="{% static 'services/js/jquery-3.7.1.min.js' %}"></script>
+    
+    <!-- Bootstrap JS -->
+    <script src="{% static 'services/js/bootstrap.bundle.min.js' %}"></script>
+    <!-- Disable ALL tooltips (Bootstrap tooltip-inner + native title) system-wide -->
+    <script>
+    (function () {
+        function stripTooltipAttrs(root) {
+            var scope = root && root.querySelectorAll ? root : document;
+            var nodes = scope.querySelectorAll
+                ? scope.querySelectorAll('[title], [data-bs-toggle="tooltip"], [data-bs-title], [data-bs-original-title], [data-original-title]')
+                : [];
+            nodes.forEach(function (el) {
+                el.removeAttribute('title');
+                el.removeAttribute('data-bs-title');
+                el.removeAttribute('data-bs-original-title');
+                el.removeAttribute('data-original-title');
+                if (el.getAttribute('data-bs-toggle') === 'tooltip') {
+                    el.removeAttribute('data-bs-toggle');
+                }
+                try {
+                    if (window.bootstrap && bootstrap.Tooltip && typeof bootstrap.Tooltip.getInstance === 'function') {
+                        var inst = bootstrap.Tooltip.getInstance(el);
+                        if (inst && typeof inst.dispose === 'function') inst.dispose();
+                    }
+                } catch (e) {}
+            });
+            document.querySelectorAll('.tooltip, [role="tooltip"]').forEach(function (n) {
+                try { n.remove(); } catch (e) {}
+            });
+        }
+
+        if (window.bootstrap && bootstrap.Tooltip) {
+            var NoopTooltip = function () { return this; };
+            NoopTooltip.prototype.show = function () {};
+            NoopTooltip.prototype.hide = function () {};
+            NoopTooltip.prototype.toggle = function () {};
+            NoopTooltip.prototype.dispose = function () {};
+            NoopTooltip.prototype.enable = function () {};
+            NoopTooltip.prototype.disable = function () {};
+            NoopTooltip.prototype.setContent = function () {};
+            NoopTooltip.prototype.update = function () {};
+            NoopTooltip.getInstance = function () { return null; };
+            NoopTooltip.getOrCreateInstance = function () { return new NoopTooltip(); };
+            bootstrap.Tooltip = NoopTooltip;
+        }
+
+        stripTooltipAttrs(document);
+        document.addEventListener('DOMContentLoaded', function () {
+            stripTooltipAttrs(document);
+        });
+        try {
+            var mo = new MutationObserver(function (mutations) {
+                mutations.forEach(function (m) {
+                    m.addedNodes.forEach(function (node) {
+                        if (node.nodeType === 1) stripTooltipAttrs(node);
+                    });
+                });
+            });
+            mo.observe(document.documentElement, { childList: true, subtree: true });
+        } catch (e) {}
+        window.__stripAppTooltips = stripTooltipAttrs;
+    })();
+    </script>
+    <!-- شیم jQuery برای .modal() در Bootstrap 5 (Bootstrap 5 دیگر jQuery plugin برای modal ندارد) -->
+    <script>
+    (function() {
+        if (typeof jQuery === 'undefined' || typeof bootstrap === 'undefined' || !bootstrap.Modal) return;
+        if (jQuery.fn.modal) return;
+        jQuery.fn.modal = function(action) {
+            return this.each(function() {
+                var el = this;
+                if (action === 'show') {
+                    var m = bootstrap.Modal.getOrCreateInstance(el);
+                    if (m) m.show();
+                } else if (action === 'hide') {
+                    var m = bootstrap.Modal.getInstance(el);
+                    if (m) m.hide();
+                }
+            });
+        };
+    })();
+    // شیم jQuery برای .collapse() در Bootstrap 5
+    (function() {
+        if (typeof jQuery === 'undefined' || typeof bootstrap === 'undefined' || !bootstrap.Collapse) return;
+        if (jQuery.fn.collapse) return;
+        jQuery.fn.collapse = function(action) {
+            return this.each(function() {
+                var el = this;
+                var c = bootstrap.Collapse.getInstance(el);
+                if (action === 'show') {
+                    if (!c) c = new bootstrap.Collapse(el, { toggle: false });
+                    c.show();
+                } else if (action === 'hide') {
+                    if (!c) c = new bootstrap.Collapse(el, { toggle: false });
+                    c.hide();
+                } else if (action === 'toggle') {
+                    if (!c) c = new bootstrap.Collapse(el);
+                    c.toggle();
+                }
+            });
+        };
+    })();
+    </script>
+    
+    <!-- Custom JS -->
+    <script>
+    // تابع سراسری برای نمایش پیام (قبل از ready تا در ajaxStart در دسترس باشد)
+    function showAlert(message, type) {
+        type = type || 'info';
+        var alertTypes = { 'success': 'check-circle', 'error': 'exclamation-triangle', 'danger': 'exclamation-triangle', 'warning': 'exclamation-circle', 'info': 'info-circle' };
+        var alertClasses = { 'error': 'danger' };
+        var icon = alertTypes[type] || 'info-circle';
+        var alertType = alertClasses[type] || type;
+        var alertHtml = '<div class="alert alert-' + alertType + ' alert-dismissible fade show" role="alert" style="animation: slideInDown 0.3s ease-in-out;">' +
+            '<i class="fas fa-' + icon + ' me-2"></i>' + (message || '') +
+            '<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>';
+        if (typeof jQuery !== 'undefined') {
+            jQuery('.alert-' + alertType).remove();
+            if (jQuery('.messages-container').length) {
+                jQuery('.messages-container').append(alertHtml);
+            } else if (jQuery('main.app-main').length) {
+                jQuery('main.app-main').prepend('<div class="messages-container">' + alertHtml + '</div>');
+            }
+            if (type !== 'error' && type !== 'danger') {
+                setTimeout(function() { jQuery('.alert-' + alertType).fadeOut(500, function() { jQuery(this).remove(); }); }, 5000);
+            }
+        }
+    }
+    // fallback برای showToast (برخی صفحات مثل edit_catalog از showToast استفاده می‌کنند)
+    if (typeof window.showToast !== 'function') {
+        window.showToast = function(type, message) {
+            if (typeof showAlert === 'function') showAlert(message || '', type === 'success' ? 'success' : type === 'error' ? 'danger' : type === 'warning' ? 'warning' : 'info');
+        };
+    }
+    // getCookie برای درخواست‌های AJAX و CSRF (صفحاتی که از getCookie استفاده می‌کنند)
+    function getCookie(name) {
+        var match = document.cookie.match(new RegExp('(?:^|; )' + name.replace(/([.$?*|{}()\[\]\\/+^])/g, '\\$1') + '=([^;]*)'));
+        return match ? decodeURIComponent(match[1]) : null;
+    }
+    // مدیریت ورود پسورد Bulk Import
+    $(document).ready(function() {
+        $('#submitBulkImportPassword').on('click', function() {
+            const password = $('#bulkImportPassword').val();
+            const errorDiv = $('#bulkImportPasswordError');
+            
+            if (!password) {
+                errorDiv.text('لطفاً رمز عبور را وارد کنید').show();
+                return;
+            }
+            
+            $.ajax({
+                url: '{% url "verify_bulk_import_password" %}',
+                type: 'POST',
+                data: {
+                    'password': password,
+                    'csrfmiddlewaretoken': $('[name=csrfmiddlewaretoken]').val()
+                },
+                success: function(response) {
+                    if (response.success) {
+                        // بستن modal و هدایت به صفحه bulk import
+                        $('#bulkImportPasswordModal').modal('hide');
+                        window.location.href = '{% url "bulk_import" %}';
+                    } else {
+                        errorDiv.text(response.message || 'رمز عبور اشتباه است').show();
+                        $('#bulkImportPassword').val('').focus();
+                    }
+                },
+                error: function() {
+                    errorDiv.text('خطا در ارتباط با سرور').show();
+                }
+            });
+        });
+        
+        // بستن error هنگام تغییر پسورد
+        $('#bulkImportPassword').on('input', function() {
+            $('#bulkImportPasswordError').hide();
+        });
+        
+        // Enter key برای submit
+        $('#bulkImportPassword').on('keypress', function(e) {
+            if (e.which === 13) {
+                $('#submitBulkImportPassword').click();
+            }
+        });
+    });
+    
+    function cleanupOrphanModalBackdrops() {
+        if (document.querySelectorAll('.modal.show').length) return;
+        document.querySelectorAll('.modal-backdrop').forEach(function(el) { el.remove(); });
+        document.body.classList.remove('modal-open');
+        document.body.style.removeProperty('overflow');
+        document.body.style.removeProperty('padding-right');
+    }
+
+    $(document).ready(function() {
+        cleanupOrphanModalBackdrops();
+        document.addEventListener('hidden.bs.modal', cleanupOrphanModalBackdrops);
+
+        // خودکار حذف پیام‌ها بعد از 5 ثانیه (فقط در صورت وجود alert)
+        if ($('.alert').length) {
+            setTimeout(function() {
+                $('.alert').fadeOut(500);
+            }, 5000);
+        }
+        
+        // تأیید خروج - با استفاده از data attribute
+        $('a[data-confirm="logout"]').click(function(e) {
+            if (!confirm('آیا مطمئن هستید که می‌خواهید خارج شوید؟')) {
+                e.preventDefault();
+                return false;
+            }
+        });
+        
+        // فعال/غیرفعال کردن دکمه‌ها هنگام submit فرم‌ها (فقط اگر دکمه submit وجود داشته باشد)
+        $('form').submit(function() {
+            const $submitBtn = $(this).find('button[type="submit"]');
+            if (!$submitBtn.length) return;
+            const originalText = $submitBtn.html();
+            $submitBtn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin me-2"></i>در حال پردازش...');
+            setTimeout(function() {
+                if ($submitBtn.length) $submitBtn.prop('disabled', false).html(originalText);
+            }, 3000);
+        });
+        
+        // بهبود UX برای mobile
+        if (window.innerWidth <= 768) {
+            $('.navbar-collapse').on('show.bs.collapse', function() {
+                $('.navbar-toggler').addClass('border-0');
+            });
+            
+            $('.navbar-collapse').on('hide.bs.collapse', function() {
+                $('.navbar-toggler').removeClass('border-0');
+            });
+            
+            // بستن منو هنگام کلیک روی لینک
+            $('.navbar-nav .nav-link').click(function() {
+                $('.navbar-collapse').collapse('hide');
+            });
+        }
+        
+        // اسکرول نرم برای لینک‌های داخلی (فقط وقتی href مثل #section-id و المنت وجود دارد)
+        $('a[href^="#"]').click(function(e) {
+            const href = $(this).attr('href');
+            if (!href || href === '#') return;
+            const target = $(href);
+            if (target.length) {
+                e.preventDefault();
+                $('html, body').animate({
+                    scrollTop: target.offset().top - 100
+                }, 500);
+            }
+        });
+        
+        // Final pass: strip title/tooltip attrs after page scripts
+        try {
+            if (typeof window.__stripAppTooltips === 'function') window.__stripAppTooltips(document);
+        } catch (err) {}
+        
+        // تأیید عملیات حذف
+        $('[data-confirm="delete"]').click(function(e) {
+            const itemName = $(this).data('item') || 'این آیتم';
+            if (!confirm(`آیا مطمئن هستید که می‌خواهید ${itemName} را حذف کنید؟\n\nاین عمل قابل بازگشت نیست!`)) {
+                e.preventDefault();
+                return false;
+            }
+        });
+        
+        // بهبود فرم‌ها - فوکوس خودکار روی اولین فیلد (در صورت وجود)
+        var $firstField = $('form .form-control:visible:first');
+        if ($firstField.length) try { $firstField.focus(); } catch (e) {}
+        
+        // نمایش loading برای درخواست‌های AJAX طولانی
+        let loadingTimer;
+        $(document).ajaxStart(function() {
+            loadingTimer = setTimeout(function() {
+                if (typeof showAlert === 'function') showAlert('در حال بارگذاری...', 'info');
+            }, 1000);
+        }).ajaxStop(function() {
+            clearTimeout(loadingTimer);
+            $('.alert').filter(function() {
+                return $(this).text().includes('در حال بارگذاری');
+            }).fadeOut(300);
+        });
+        
+        // keyboard shortcuts
+        $(document).keydown(function(e) {
+            // Ctrl + Enter برای submit فرم
+            if (e.ctrlKey && e.keyCode === 13) {
+                $('form:visible').first().submit();
+            }
+            
+            // ESC برای بستن modal ها (Bootstrap 5)
+            if (e.keyCode === 27) {
+                try {
+                    if (typeof bootstrap !== 'undefined' && bootstrap.Modal) {
+                        document.querySelectorAll('.modal.show').forEach(function(el) {
+                            var m = bootstrap.Modal.getInstance(el);
+                            if (m) m.hide();
+                        });
+                    }
+                } catch (err) {}
+            }
+        });
+        
+        // mCatalog بارگذاری شد
+    });
+
+    // تابع سراسری برای تأیید عملیات
+    function confirmAction(message = 'آیا مطمئن هستید؟') {
+        return confirm(message);
+    }
+
+    // تابع سراسری برای نمایش loading
+    function showLoading(element, text = 'در حال پردازش...') {
+        const $el = $(element);
+        const originalHtml = $el.html();
+        
+        $el.data('original-html', originalHtml)
+           .prop('disabled', true)
+           .html(`<i class="fas fa-spinner fa-spin me-2"></i>${text}`);
+        
+        return {
+            hide: function() {
+                $el.prop('disabled', false).html(originalHtml);
+            }
+        };
+    }
+
+    // تابع سراسری برای فرمت کردن اعداد فارسی
+    function toPersianNumber(num) {
+        const persian = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
+        return num.toString().replace(/\d/g, x => persian[+x]);
+    }
+
+    // تابع سراسری برای فرمت کردن تاریخ (شمسی)
+    function formatDate(date) {
+        var d = new Date(date);
+        if (isNaN(d.getTime())) return '';
+        return d.toLocaleString('en-GB', {
+            year: 'numeric', month: '2-digit', day: '2-digit',
+            hour: '2-digit', minute: '2-digit', hour12: false
+        });
+    }
+
+    // تابع validation سراسری
+    function validateForm(formId) {
+        const form = document.getElementById(formId);
+        if (!form) return false;
+        
+        let isValid = true;
+        const requiredFields = form.querySelectorAll('[required]');
+        
+        requiredFields.forEach(field => {
+            if (!field.value.trim()) {
+                field.classList.add('is-invalid');
+                isValid = false;
+            } else {
+                field.classList.remove('is-invalid');
+            }
+        });
+        
+        return isValid;
+    }
+    </script>
+    <script>
+    window.APP_SERVER_DATETIME = '{{ app_now_iso|default:"" }}';
+    window.APP_SERVER_DATE = '{{ app_today|default:"" }}';
+    function getAppServerDateParts() {
+        var s = (window.APP_SERVER_DATE || '').trim();
+        if (s && /^\d{4}-\d{2}-\d{2}$/.test(s)) {
+            var p = s.split('-');
+            return { y: parseInt(p[0], 10), m: p[1], d: p[2] };
+        }
+        var now = new Date();
+        return {
+            y: now.getFullYear(),
+            m: String(now.getMonth() + 1).padStart(2, '0'),
+            d: String(now.getDate()).padStart(2, '0')
+        };
+    }
+    </script>
+    
+    <script src="{% static 'services/js/auto_text_direction.js' %}?v=20260808b"></script>
+    {% block extra_js %}
+    {% endblock %}
+    {% if user.is_authenticated %}
+    <script
+        src="{% static 'services/js/session_keepalive.js' %}?v=20261219c"
+        id="sessionKeepaliveScript"
+        defer
+        data-refresh-url="{% url 'ajax_session_refresh' %}"
+        data-login-url="{% url 'login' %}"
+        data-interval-seconds="{{ session_keepalive_interval_seconds|default:600 }}">
+    </script>
+    {% endif %}
+</body>
+</html>

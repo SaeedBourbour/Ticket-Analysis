@@ -1,0 +1,267 @@
+{# Ticket Analysis — Dashboard panel (light theme, RTL, hierarchical heatmap) #}
+{% load static %}
+<section class="ta-dashboard" id="taDashboardWorkspace" dir="rtl" lang="fa" aria-label="Ticket Analysis Dashboard">
+    <div id="taDashboardLoading" class="ta-dashboard-loading d-none" aria-live="polite">
+        <div class="ta-dashboard-loading__inner">
+            <i class="fas fa-spinner fa-spin me-2" aria-hidden="true"></i>
+            Loading dashboard data…
+        </div>
+    </div>
+    <div class="ta-dashboard-inner">
+        <header class="ta-dashboard-head">
+            <div class="ta-dashboard-head__top">
+                <div>
+                    <h2 class="ta-dashboard-title">
+                        <img class="ta-layer-flaticon ta-dashboard-title-icon"
+                             src="{% static 'services/icons/ticket_analysis/dashboard.png' %}"
+                             alt="" width="24" height="24" aria-hidden="true">
+                        Dashboard
+                    </h2>
+                    <p class="ta-dashboard-subtitle">نمای کلی تحلیل تیکت‌ها — {{ dashboard.total_tickets }} رکورد</p>
+                </div>
+                <div class="d-flex flex-column align-items-end gap-2">
+                    <a href="{% url 'export_ticket_analysis_dashboard_excel' %}"
+                       class="btn btn-sm btn-outline-success ta-dash-export-btn"
+                       title="Download all ticket analysis dashboard data as Excel">
+                        <i class="fas fa-file-excel me-1" aria-hidden="true"></i>دانلود Excel
+                    </a>
+                {% if dashboard.chart_themes.list %}
+                <div class="ta-dash-theme-bar" dir="rtl" aria-label="تم رنگی نمودارها">
+                    <span class="ta-dash-theme-bar__label"><i class="fas fa-palette" aria-hidden="true"></i> تم نمودارها</span>
+                    <div class="ta-dash-theme-options" id="taDashThemeOptions" role="group">
+                        {% for theme in dashboard.chart_themes.list %}
+                        <button type="button" class="ta-dash-theme-btn"
+                                data-theme="{{ theme.id }}"
+                                title="{{ theme.label_fa }}"
+                                aria-pressed="false"
+                                aria-label="تم {{ theme.label_fa }}">
+                            <span class="ta-dash-theme-btn__swatches" aria-hidden="true">
+                                {% for color in theme.swatch %}
+                                <span class="ta-dash-theme-btn__dot" style="background-color: {{ color }};"></span>
+                                {% endfor %}
+                            </span>
+                            <span class="ta-dash-theme-btn__name">{{ theme.label_fa }}</span>
+                        </button>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+                </div>
+            </div>
+        </header>
+
+        <div class="ta-dash-insight ta-dash-insight--overall ta-dash-insight--rtl" id="taDashOverallInsight"
+             dir="rtl" lang="fa">
+            <div class="ta-dash-insight__head">
+                <i class="fas fa-lightbulb" aria-hidden="true"></i>
+                <h3 class="ta-dash-insight__title">{{ dashboard.overall_insight.title_fa }}</h3>
+            </div>
+            <p class="ta-dash-insight__summary">{{ dashboard.overall_insight.summary_fa }}</p>
+            {% if dashboard.overall_insight.findings %}
+            <div class="ta-dash-insight__block">
+                <h4 class="ta-dash-insight__label">یافته‌های کلیدی</h4>
+                <ul class="ta-dash-insight__list">
+                    {% for item in dashboard.overall_insight.findings %}
+                    <li>{{ item }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endif %}
+            {% if dashboard.overall_insight.recommendations %}
+            <div class="ta-dash-insight__block ta-dash-insight__block--action">
+                <h4 class="ta-dash-insight__label"><i class="fas fa-check-double me-1"></i>راهکار پیشنهادی</h4>
+                <ul class="ta-dash-insight__list ta-dash-insight__list--action">
+                    {% for item in dashboard.overall_insight.recommendations %}
+                    <li>{{ item }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="ta-dash-kpi-row">
+            <div class="ta-dash-kpi">
+                <span class="ta-dash-kpi__icon ta-dash-kpi__icon--blue"><i class="fas fa-layer-group"></i></span>
+                <div>
+                    <span class="ta-dash-kpi__label">کل تیکت‌ها</span>
+                    <span class="ta-dash-kpi__en">Total tagged tickets</span>
+                    <span class="ta-dash-kpi__value" id="taDashKpiTotal">{{ dashboard.total_tickets }}</span>
+                </div>
+            </div>
+            <div class="ta-dash-kpi">
+                <span class="ta-dash-kpi__icon ta-dash-kpi__icon--red"><i class="fas fa-clock"></i></span>
+                <div>
+                    <span class="ta-dash-kpi__label">Aging بالای ۳۰ روز</span>
+                    <span class="ta-dash-kpi__en">Tickets &gt; 30 days</span>
+                    <span class="ta-dash-kpi__value" id="taDashKpiAging30">{{ dashboard.aging_over_30 }}</span>
+                </div>
+            </div>
+            <div class="ta-dash-kpi">
+                <span class="ta-dash-kpi__icon ta-dash-kpi__icon--amber"><i class="fas fa-exclamation-triangle"></i></span>
+                <div>
+                    <span class="ta-dash-kpi__label">نرخ نقض OLA</span>
+                    <span class="ta-dash-kpi__en">OLA breaches <span id="taDashKpiOlaCount">{{ dashboard.ola_breach_count }}</span></span>
+                    <span class="ta-dash-kpi__value" id="taDashKpiOlaPct">{{ dashboard.ola_breach_pct }}%</span>
+                </div>
+            </div>
+            <div class="ta-dash-kpi">
+                <span class="ta-dash-kpi__icon ta-dash-kpi__icon--green"><i class="fas fa-check-circle"></i></span>
+                <div>
+                    <span class="ta-dash-kpi__label">نرخ راه‌حل دائمی</span>
+                    <span class="ta-dash-kpi__en">Permanent Fix Rate</span>
+                    <span class="ta-dash-kpi__value" id="taDashKpiFixPct">{{ dashboard.permanent_fix_pct }}%</span>
+                </div>
+            </div>
+        </div>
+
+        <section class="ta-dash-section ta-dash-section--charts" aria-label="نمودارهای داشبورد">
+            <div class="ta-dash-section__head">
+                <h3 class="ta-dash-section__title"><i class="fas fa-chart-bar" aria-hidden="true"></i> نمودارها</h3>
+                <p class="ta-dash-section__hint">روی هر مقدار کلیک کنید — همه نمودارها با هم فیلتر می‌شوند. دوباره کلیک = حذف فیلتر.</p>
+            </div>
+            <div class="ta-dash-filter-bar d-none" id="taDashFilterBar" dir="rtl">
+                <span class="ta-dash-filter-bar__label">فیلتر فعال:</span>
+                <span class="ta-dash-filter-chips" id="taDashFilterChips"></span>
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="taDashFilterClear">پاک کردن فیلترها</button>
+            </div>
+            <div class="ta-dash-charts-grid">
+                <div class="ta-dash-card ta-dash-card--chart">
+                    <h4 class="ta-dash-card__title">Aging Bucket</h4>
+                    <div class="ta-dash-chart-wrap ta-dash-chart-wrap--compact"><canvas id="taChartAgingBucket"></canvas></div>
+                </div>
+                <div class="ta-dash-card ta-dash-card--chart">
+                    <h4 class="ta-dash-card__title">Resolution Effectiveness</h4>
+                    <div class="ta-dash-chart-wrap ta-dash-chart-wrap--compact ta-dash-chart-wrap--donut"><canvas id="taChartResolution"></canvas></div>
+                </div>
+                <div class="ta-dash-card ta-dash-card--chart">
+                    <h4 class="ta-dash-card__title">Top Root Causes</h4>
+                    <div class="ta-dash-chart-wrap ta-dash-chart-wrap--compact ta-dash-chart-wrap--tall"><canvas id="taChartRootCause"></canvas></div>
+                </div>
+                <div class="ta-dash-card ta-dash-card--chart">
+                    <h4 class="ta-dash-card__title">Reoccurrence</h4>
+                    <div class="ta-dash-chart-wrap ta-dash-chart-wrap--compact ta-dash-chart-wrap--donut"><canvas id="taChartReoccurrence"></canvas></div>
+                </div>
+                <div class="ta-dash-card ta-dash-card--chart">
+                    <h4 class="ta-dash-card__title">Aging Owner</h4>
+                    <div class="ta-dash-chart-wrap ta-dash-chart-wrap--compact"><canvas id="taChartAgingOwner"></canvas></div>
+                </div>
+                <div class="ta-dash-card ta-dash-card--chart">
+                    <h4 class="ta-dash-card__title">Ticket Risk Level</h4>
+                    <div class="ta-dash-chart-wrap ta-dash-chart-wrap--compact"><canvas id="taChartRiskLevel"></canvas></div>
+                </div>
+            </div>
+        </section>
+
+        <section class="ta-dash-section ta-dash-section--tables" aria-label="جداول داشبورد">
+            <div class="ta-dash-section__head">
+                <h3 class="ta-dash-section__title"><i class="fas fa-table" aria-hidden="true"></i> جداول</h3>
+            </div>
+
+        <div class="ta-dash-card ta-dash-card--table">
+            <h3 class="ta-dash-card__title">تیکت‌های پرریسک <span class="ta-dash-card__en">(High Risk Aging)</span></h3>
+            <div class="ta-dash-table-scroll">
+                <table class="ta-dash-table" id="taHighRiskTable">
+                    <thead>
+                        <tr>
+                            <th>Ticket ID</th>
+                            <th>Title</th>
+                            <th>Age</th>
+                            <th>Bucket</th>
+                            <th>Root Cause</th>
+                            <th>Reoccurrence</th>
+                            <th>Risk</th>
+                            <th>OLA</th>
+                        </tr>
+                    </thead>
+                    <tbody id="taHighRiskTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="ta-dash-card ta-dash-card--heatmap ta-dash-matrix-rtl" dir="rtl" lang="fa">
+            <h3 class="ta-dash-card__title">ماتریس Root Cause Category × Ticket Risk Level</h3>
+            <p class="ta-dash-card__hint">
+                سطرها: People، Process، Technology، Governance — ستون‌ها: Ticket Risk Level.
+                پس از کلیک روی سلول، drill-down در بخش <strong>Organization</strong> (Context):
+                دفتر کل → اداره کل → واحد → مدیر → پردازش‌کننده → فاز فعلی → لیست تیکت‌ها.
+            </p>
+            <div class="ta-dash-table-scroll">
+                <table class="ta-dash-heatmap" id="taHeatmapLevel0">
+                    <thead>
+                        <tr>
+                            <th>دسته (Category)</th>
+                            {% for col in dashboard.heatmap_risk_columns %}
+                            <th title="{{ col.label }}">{{ col.label_fa }} <span class="ta-dash-card__en">({{ col.label }})</span></th>
+                            {% endfor %}
+                            <th>جمع</th>
+                        </tr>
+                    </thead>
+                    <tbody id="taHeatmapBody"></tbody>
+                </table>
+            </div>
+
+            <div class="ta-dash-drill ta-dash-drill--rtl d-none" id="taHeatmapDrillPanel" dir="rtl" lang="fa">
+                <nav class="ta-dash-drill__crumb" id="taHeatmapBreadcrumb" aria-label="مسیر ماتریس"></nav>
+                <p class="ta-dash-drill__count" id="taHeatmapMatchCount"></p>
+
+                <div class="ta-dash-drill__grid" id="taHeatmapDrillBody">
+                    <div class="ta-dash-drill__submatrix-wrap d-none" id="taHeatmapSubmatrixWrap">
+                        <h4 class="ta-dash-drill__subtitle" id="taHeatmapSubmatrixTitle">سطح بعدی: Organization</h4>
+                        <div class="ta-dash-table-scroll">
+                            <table class="ta-dash-heatmap ta-dash-heatmap--drill" id="taHeatmapSubmatrix"></table>
+                        </div>
+                    </div>
+                    <div class="ta-dash-drill__chart-wrap d-none" id="taHeatmapDrillChartWrap">
+                        <h4 class="ta-dash-drill__subtitle" id="taHeatmapDrillChartTitle">توزیع سطح سازمانی</h4>
+                        <div class="ta-dash-chart-wrap ta-dash-chart-wrap--drill"><canvas id="taChartDrillDetail"></canvas></div>
+                    </div>
+                </div>
+
+                <div class="ta-dash-insight ta-dash-insight--drill ta-dash-insight--rtl d-none"
+                     id="taHeatmapDrillInsight" dir="rtl" lang="fa"></div>
+
+                <div class="ta-dash-drill__tickets d-none" id="taHeatmapTicketsWrap">
+                    <h4 class="ta-dash-drill__subtitle">تیکت‌ها در مسیر انتخاب‌شده (Organization + RCA)</h4>
+                    <div class="ta-dash-table-scroll">
+                        <table class="ta-dash-table" id="taHeatmapDrillTickets">
+                            <thead>
+                                <tr>
+                                    <th>Ticket ID</th>
+                                    <th>عنوان</th>
+                                    <th>دفتر کل</th>
+                                    <th>اداره کل</th>
+                                    <th>واحد</th>
+                                    <th>مدیر</th>
+                                    <th>پردازش‌کننده</th>
+                                    <th>فاز</th>
+                                    <th>علت ریز</th>
+                                    <th>تکرار</th>
+                                    <th>ریسک</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="ta-dash-card ta-dash-card--table">
+            <h3 class="ta-dash-card__title">RCA های با بالاترین ریسک تکرار</h3>
+            <div class="ta-dash-table-scroll">
+                <table class="ta-dash-table">
+                    <thead>
+                        <tr>
+                            <th>الگو</th>
+                            <th>دفعات تکرار</th>
+                            <th>آخرین رخداد</th>
+                            <th>اقدام پیشگیرانه</th>
+                        </tr>
+                    </thead>
+                    <tbody id="taRecurrenceTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+        </section>
+    </div>
+</section>

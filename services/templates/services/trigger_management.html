@@ -1,0 +1,1688 @@
+{% extends 'services/base.html' %}
+{% load static %}
+{% load dict_filters %}
+
+{% block title %}مدیریت Triggerها{% endblock %}
+
+{% block extra_css %}
+<style>
+    .trigger-status-badge {
+        font-size: 0.85rem;
+        padding: 0.4rem 0.8rem;
+    }
+    
+    .action-buttons {
+        white-space: nowrap;
+    }
+    
+    .info-tooltip {
+        cursor: help;
+        color: #17a2b8;
+    }
+    
+    .alert-security {
+        background-color: #fff3cd;
+        border-color: #ffc107;
+        border-left: 4px solid #ffc107;
+    }
+    
+    .card-stats {
+        border-left: 4px solid #007bff;
+    }
+    
+    .stats-number {
+        font-size: 2rem;
+        font-weight: bold;
+        color: #007bff;
+    }
+    
+    .stats-label {
+        color: #6c757d;
+        font-size: 0.875rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+    
+    .table-actions {
+        min-width: 200px;
+    }
+    
+    .btn-group-vertical .btn {
+        margin-bottom: 0.25rem;
+    }
+    
+    .trigger-info-card {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+    }
+    
+    .trigger-info-card .card-body {
+        padding: 2rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <!-- Header با دکمه‌های اصلی -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2>
+                <i class="fas fa-bolt me-2 text-primary"></i>مدیریت Triggerها
+            </h2>
+            <div class="btn-group" role="group">
+                <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#addTriggerModal">
+                    <i class="fas fa-plus me-2"></i>افزودن Trigger جدید
+                </button>
+                <a href="{% url 'trigger_logs' %}" class="btn btn-info" title="مشاهده لاگ‌های اجرای Triggerها">
+                    <i class="fas fa-file-alt me-2"></i>مشاهده لاگ‌ها
+                </a>
+                <button type="button" class="btn btn-warning" onclick="refreshTriggerStatus()">
+                    <i class="fas fa-sync-alt me-2"></i>بروزرسانی وضعیت
+                </button>
+                <a href="{% url 'disable_all_triggers' %}" class="btn btn-danger" onclick="return confirm('آیا مطمئن هستید که می‌خواهید تمام Triggerها را غیرفعال کنید؟\n\nاین عملیات تمام Triggerهای مربوط به جداول Mediator را غیرفعال می‌کند.')">
+                    <i class="fas fa-ban me-2"></i>غیرفعال کردن تمام Triggerها
+                </a>
+                <a href="{% url 'infrastructure_settings' %}" class="btn btn-secondary">
+                    <i class="fas fa-arrow-right me-2"></i>بازگشت
+                </a>
+            </div>
+        </div>
+
+        <!-- آمار کلی Triggerها -->
+        <div class="row mb-4">
+            <div class="col-md-3 col-sm-6 mb-3">
+                <div class="card card-stats h-100">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <p class="stats-label mb-1">کل Triggerها</p>
+                                <h3 class="stats-number mb-0">{{ trigger_configs|length }}</h3>
+                            </div>
+                            <div class="text-primary" style="font-size: 2.5rem;">
+                                <i class="fas fa-database"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-3 col-sm-6 mb-3">
+                <div class="card h-100" style="border-left: 4px solid #28a745;">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <p class="stats-label mb-1">فعال</p>
+                                <h3 class="stats-number mb-0 text-success">
+                                    {% with active_count=0 %}
+                                        {% for config in trigger_configs %}
+                                            {% with config_id_str=config.id|stringformat:"s" %}
+                                                {% if config_id_str in trigger_status %}
+                                                    {% with status=trigger_status|get_item:config_id_str %}
+                                                        {% if status.exists %}
+                                                            {{ active_count|add:1 }}
+                                                        {% endif %}
+                                                    {% endwith %}
+                                                {% endif %}
+                                            {% endwith %}
+                                        {% endfor %}
+                                    {% endwith %}
+                                </h3>
+                            </div>
+                            <div class="text-success" style="font-size: 2.5rem;">
+                                <i class="fas fa-check-circle"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-3 col-sm-6 mb-3">
+                <div class="card h-100" style="border-left: 4px solid #dc3545;">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <p class="stats-label mb-1">غیرفعال</p>
+                                <h3 class="stats-number mb-0 text-danger">
+                                    {% with inactive_count=0 %}
+                                        {% for config in trigger_configs %}
+                                            {% with config_id_str=config.id|stringformat:"s" %}
+                                                {% if config_id_str in trigger_status %}
+                                                    {% with status=trigger_status|get_item:config_id_str %}
+                                                        {% if not status.exists %}
+                                                            {{ inactive_count|add:1 }}
+                                                        {% endif %}
+                                                    {% endwith %}
+                                                {% endif %}
+                                            {% endwith %}
+                                        {% endfor %}
+                                    {% endwith %}
+                                </h3>
+                            </div>
+                            <div class="text-danger" style="font-size: 2.5rem;">
+                                <i class="fas fa-times-circle"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-3 col-sm-6 mb-3">
+                <div class="card h-100" style="border-left: 4px solid #ffc107;">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <p class="stats-label mb-1">جداول Mediator</p>
+                                <h3 class="stats-number mb-0 text-warning">{{ mediator_tables|length }}</h3>
+                            </div>
+                            <div class="text-warning" style="font-size: 2.5rem;">
+                                <i class="fas fa-table"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- هشدار امنیتی -->
+        <div class="alert alert-security" role="alert">
+            <h5 class="alert-heading">
+                <i class="fas fa-exclamation-triangle me-2"></i>توجه مهم
+            </h5>
+            <hr>
+            <div class="row">
+                <div class="col-md-6">
+                    <p class="mb-2">
+                        <i class="fas fa-check text-success me-2"></i>
+                        Triggerها به صورت خودکار بعد از INSERT یا UPDATE روی جداول Mediator اجرا می‌شوند
+                    </p>
+                    <p class="mb-2">
+                        <i class="fas fa-check text-success me-2"></i>
+                        داده‌ها به صورت SET-BASED و بدون CURSOR منتقل می‌شوند (عملکرد بهینه)
+                    </p>
+                </div>
+                <div class="col-md-6">
+                    <p class="mb-2">
+                        <i class="fas fa-check text-success me-2"></i>
+                        فیلد <code>CodeProject</code> به صورت خودکار به جداول مقصد اضافه می‌شود
+                    </p>
+                    <p class="mb-0">
+                        <i class="fas fa-info-circle text-info me-2"></i>
+                        تمام اجراها در جدول <code>TriggerExecutionLog</code> ثبت می‌شوند
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- جدول Triggerها -->
+        <div class="card shadow-sm">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">
+                    <i class="fas fa-list me-2"></i>لیست Triggerها
+                    <span class="badge bg-light text-dark float-end">{{ trigger_configs|length }} مورد</span>
+                </h5>
+            </div>
+            <div class="card-body p-0">
+                {% if trigger_configs %}
+                <div class="table-responsive">
+                    <table class="table table-hover table-striped mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width: 5%;">#</th>
+                                <th style="width: 15%;">نام فیلد</th>
+                                <th style="width: 15%;">
+                                    جدول Mediator 
+                                    <i class="fas fa-info-circle info-tooltip ms-1" 
+                                       title="جدول واسط که Trigger روی آن اجرا می‌شود"></i>
+                                </th>
+                                <th style="width: 12%;">دیتابیس مقصد</th>
+                                <th style="width: 12%;">جدول مقصد</th>
+                                <th style="width: 12%;">
+                                    ستون مقایسه
+                                    <i class="fas fa-info-circle info-tooltip ms-1" 
+                                       title="ستونی که با FieldValue مقایسه می‌شود"></i>
+                                </th>
+                                <th style="width: 10%;" class="text-center">نوع Trigger</th>
+                                <th style="width: 10%;" class="text-center">وضعیت</th>
+                                <th style="width: 9%;" class="text-center">عملیات</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for config in trigger_configs %}
+                            <tr>
+                                <td class="text-muted">{{ forloop.counter }}</td>
+                                <td>
+                                    <strong class="text-primary">
+                                        {% if config.field_name %}{{ config.field_name }}{% else %}{{ config|get_item:"field_name" }}{% endif %}
+                                    </strong>
+                                </td>
+                                <td>
+                                    <code class="text-dark">
+                                        {% if config.mediator_table %}{{ config.mediator_table }}{% else %}{{ config|get_item:"mediator_table" }}{% endif %}
+                                    </code>
+                                    <br>
+                                    <small class="text-muted">
+                                        <i class="fas fa-database me-1"></i>جدول واسط
+                                    </small>
+                                </td>
+                                <td>
+                                    <code class="text-info">
+                                        {% if config.destination_database %}{{ config.destination_database }}{% else %}{{ config|get_item:"destination_database" }}{% endif %}
+                                    </code>
+                                </td>
+                                <td>
+                                    <code class="text-success">
+                                        {% if config.destination_table %}{{ config.destination_table }}{% else %}{{ config|get_item:"destination_table" }}{% endif %}
+                                    </code>
+                                </td>
+                                <td>
+                                    <code class="text-warning">
+                                        {% if config.destination_field_column %}{{ config.destination_field_column }}{% else %}{{ config|get_item:"destination_field_column"|default:"FieldValue" }}{% endif %}
+                                    </code>
+                                    <br>
+                                    <small class="text-muted">
+                                        <i class="fas fa-columns me-1"></i>ستون مقایسه
+                                    </small>
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge bg-info trigger-status-badge">
+                                        {% if config.get_trigger_type_display %}
+                                            {{ config.get_trigger_type_display }}
+                                        {% else %}
+                                            {{ config|get_item:"trigger_type" }}
+                                        {% endif %}
+                                    </span>
+                                </td>
+                                <td class="text-center">
+                                    {% with config_id_str=config.id|stringformat:"s" %}
+                                        {% if config_id_str in trigger_status %}
+                                            {% with status=trigger_status|get_item:config_id_str %}
+                                                {% if status.exists %}
+                                                    <span class="badge bg-success trigger-status-badge">
+                                                        <i class="fas fa-check-circle me-1"></i>فعال
+                                                    </span>
+                                                {% else %}
+                                                    <span class="badge bg-danger trigger-status-badge">
+                                                        <i class="fas fa-times-circle me-1"></i>غیرفعال
+                                                    </span>
+                                                {% endif %}
+                                            {% endwith %}
+                                        {% else %}
+                                            <span class="badge bg-secondary trigger-status-badge">
+                                                <i class="fas fa-question-circle me-1"></i>نامشخص
+                                            </span>
+                                        {% endif %}
+                                    {% endwith %}
+                                </td>
+                                <td class="table-actions">
+                                    <div class="btn-group-vertical" role="group" style="width: 100%;">
+                                        {% with config_id_str=config.id|stringformat:"s" %}
+                                            {% if config_id_str in trigger_status %}
+                                                {% with status=trigger_status|get_item:config_id_str %}
+                                                    {% if status.exists %}
+                                                        <button type="button" class="btn btn-sm btn-warning drop-trigger-btn" 
+                                                                data-trigger-config-id="{{ config.id }}" 
+                                                                data-trigger-name="{% if config.trigger_name %}{{ config.trigger_name }}{% else %}{{ config|get_item:"trigger_name" }}{% endif %}"
+                                                                title="حذف Trigger از SQL Server">
+                                                            <i class="fas fa-trash-alt me-1"></i>حذف Trigger
+                                                        </button>
+                                                        <button type="button" class="btn btn-sm btn-info test-trigger-btn" 
+                                                                data-trigger-config-id="{{ config.id }}"
+                                                                title="تست عملکرد Trigger">
+                                                            <i class="fas fa-vial me-1"></i>تست
+                                                        </button>
+                                                    {% else %}
+                                                        <button type="button" class="btn btn-sm btn-success create-trigger-btn" 
+                                                                data-trigger-config-id="{{ config.id }}"
+                                                                title="ایجاد Trigger در SQL Server">
+                                                            <i class="fas fa-plus me-1"></i>ایجاد Trigger
+                                                        </button>
+                                                    {% endif %}
+                                                {% endwith %}
+                                            {% else %}
+                                                <button type="button" class="btn btn-sm btn-success create-trigger-btn" 
+                                                        data-trigger-config-id="{{ config.id }}"
+                                                        title="ایجاد Trigger در SQL Server">
+                                                    <i class="fas fa-plus me-1"></i>ایجاد Trigger
+                                                </button>
+                                            {% endif %}
+                                            <button type="button" class="btn btn-sm btn-danger delete-config-btn" 
+                                                    data-trigger-config-id="{{ config.id }}"
+                                                    data-field-name="{% if config.field_name %}{{ config.field_name }}{% else %}{{ config|get_item:"field_name" }}{% endif %}"
+                                                    title="حذف کامل تنظیمات Trigger">
+                                                <i class="fas fa-times-circle me-1"></i>حذف تنظیمات
+                                            </button>
+                                        {% endwith %}
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="p-5 text-center">
+                    <i class="fas fa-inbox fa-4x text-muted mb-3"></i>
+                    <h5 class="text-muted">هیچ Triggerی تعریف نشده است</h5>
+                    <p class="text-muted mb-4">برای شروع، یک Trigger جدید اضافه کنید.</p>
+                    <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#addTriggerModal">
+                        <i class="fas fa-plus me-2"></i>افزودن اولین Trigger
+                    </button>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- کارت توضیحات -->
+        <div class="card mt-4 shadow-sm">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0">
+                    <i class="fas fa-info-circle me-2"></i>راهنمای استفاده
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6 class="text-primary">
+                            <i class="fas fa-cog me-2"></i>عملیات اصلی
+                        </h6>
+                        <ul class="list-unstyled">
+                            <li class="mb-2">
+                                <i class="fas fa-plus-circle text-success me-2"></i>
+                                <strong>افزودن Trigger جدید:</strong> با کلیک روی دکمه "افزودن Trigger جدید" می‌توانید Trigger جدیدی تعریف کنید.
+                            </li>
+                            <li class="mb-2">
+                                <i class="fas fa-play-circle text-success me-2"></i>
+                                <strong>ایجاد Trigger:</strong> Trigger را در SQL Server ایجاد می‌کند و فعال می‌کند.
+                            </li>
+                            <li class="mb-2">
+                                <i class="fas fa-trash text-warning me-2"></i>
+                                <strong>حذف Trigger:</strong> Trigger موجود را از SQL Server حذف می‌کند (تنظیمات حفظ می‌شود).
+                            </li>
+                            <li class="mb-2">
+                                <i class="fas fa-vial text-info me-2"></i>
+                                <strong>تست Trigger:</strong> وضعیت Trigger و عملکرد آن را بررسی می‌کند.
+                            </li>
+                            <li class="mb-2">
+                                <i class="fas fa-times-circle text-danger me-2"></i>
+                                <strong>حذف تنظیمات:</strong> تنظیمات Trigger را به طور کامل حذف می‌کند (غیرقابل بازگشت).
+                            </li>
+                        </ul>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <h6 class="text-primary">
+                            <i class="fas fa-bolt me-2"></i>نحوه عملکرد Trigger
+                        </h6>
+                        <ul class="list-unstyled">
+                            <li class="mb-2">
+                                <i class="fas fa-arrow-right text-primary me-2"></i>
+                                بعد از INSERT یا UPDATE روی جدول Mediator، Trigger اجرا می‌شود.
+                            </li>
+                            <li class="mb-2">
+                                <i class="fas fa-search text-primary me-2"></i>
+                                بررسی می‌کند آیا FieldValue در جدول مقصد وجود دارد یا نه.
+                            </li>
+                            <li class="mb-2">
+                                <i class="fas fa-edit text-success me-2"></i>
+                                <strong>اگر وجود داشت:</strong> CodeProject را به آن رکورد اضافه می‌کند (UPDATE).
+                            </li>
+                            <li class="mb-2">
+                                <i class="fas fa-plus text-warning me-2"></i>
+                                <strong>اگر وجود نداشت:</strong> رکورد جدید با FieldValue و CodeProject ایجاد می‌کند (INSERT).
+                            </li>
+                            <li class="mb-2">
+                                <i class="fas fa-database text-info me-2"></i>
+                                <strong>نکته مهم:</strong> فیلد CodeProject به صورت خودکار به جدول مقصد اضافه می‌شود (در صورت عدم وجود).
+                            </li>
+                            <li class="mb-2">
+                                <i class="fas fa-tachometer-alt text-success me-2"></i>
+                                <strong>عملکرد:</strong> استفاده از SET-BASED operations بدون CURSOR برای سرعت بالا.
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <hr>
+                
+                <div class="alert alert-light border mb-0">
+                    <h6 class="text-dark mb-3">
+                        <i class="fas fa-lightbulb text-warning me-2"></i>نکات مهم
+                    </h6>
+                    <div class="row">
+                        <div class="col-md-4">
+                            <p class="mb-0">
+                                <i class="fas fa-check-circle text-success me-2"></i>
+                                تمام عملیات در جدول <code>TriggerExecutionLog</code> ثبت می‌شوند
+                            </p>
+                        </div>
+                        <div class="col-md-4">
+                            <p class="mb-0">
+                                <i class="fas fa-check-circle text-success me-2"></i>
+                                می‌توانید لاگ‌ها را از منوی بالا مشاهده کنید
+                            </p>
+                        </div>
+                        <div class="col-md-4">
+                            <p class="mb-0">
+                                <i class="fas fa-check-circle text-success me-2"></i>
+                                Triggerها به صورت خودکار خطاها را مدیریت می‌کنند
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- فرم بررسی و افزودن ستون‌ها -->
+        <div class="card mt-4 shadow-sm">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0">
+                    <i class="fas fa-columns me-2"></i>بررسی و افزودن ستون‌های مورد نیاز
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info">
+                    <h6 class="alert-heading">
+                        <i class="fas fa-info-circle me-2"></i>توضیحات
+                    </h6>
+                    <hr>
+                    <p class="mb-0">
+                        این فرم به صورت خودکار ستون‌های <code>CodeProject</code>، <code>service_delivery_code</code> و <code>ServiceDeliveryDate</code> را در جداول مقصد بررسی می‌کند و در صورت عدم وجود، آنها را اضافه می‌کند.
+                    </p>
+                </div>
+                
+                <form id="ensureColumnsForm">
+                    {% csrf_token %}
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="database_name" class="form-label">
+                                <i class="fas fa-database me-1"></i>نام دیتابیس مقصد
+                                <span class="text-danger">*</span>
+                            </label>
+                            <input type="text" class="form-control" id="database_name" name="database_name" 
+                                   value="MagicData" required placeholder="MagicData">
+                            <div class="form-text">نام دیتابیس مقصد (پیش‌فرض: MagicData)</div>
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label for="table_name" class="form-label">
+                                <i class="fas fa-table me-1"></i>نام جدول مقصد
+                                <span class="text-danger">*</span>
+                            </label>
+                            <input type="text" class="form-control" id="table_name" name="table_name" 
+                                   required placeholder="مثال: VDI, Virtual_Machines, ArezooDesc">
+                            <div class="form-text">نام جدول مقصد که باید ستون‌ها به آن اضافه شوند</div>
+                        </div>
+                    </div>
+                    
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-primary" id="submitEnsureColumnsBtn">
+                            <i class="fas fa-check-circle me-2"></i>بررسی و افزودن ستون‌ها
+                        </button>
+                    </div>
+                </form>
+                
+                <div id="ensureColumnsResult" class="mt-3" style="display: none;"></div>
+            </div>
+        </div>
+
+        <!-- بخش کوئری‌های SQL برای Mediator Triggers -->
+        <div class="card mt-4 shadow-sm">
+            <div class="card-header bg-dark text-white">
+                <h5 class="mb-0">
+                    <i class="fas fa-code me-2"></i>کوئری‌های SQL برای ایجاد Triggerهای Mediator
+                    <button class="btn btn-sm btn-light float-end" onclick="toggleSqlQueries()">
+                        <i class="fas fa-chevron-down" id="sqlToggleIcon"></i>
+                    </button>
+                </h5>
+            </div>
+            <div class="card-body" id="sqlQueriesSection" style="display: none;">
+                <div class="alert alert-info">
+                    <h6 class="alert-heading">
+                        <i class="fas fa-info-circle me-2"></i>توضیحات مهم
+                    </h6>
+                    <hr>
+                    <ul class="mb-0">
+                        <li>هر فیلد در صفحات <code>catalog</code> و <code>edit_catalog</code> باید یک جدول Mediator با فیلدهای زیر داشته باشد:</li>
+                        <ul>
+                            <li><code>MediatorID</code> - شناسه یکتا</li>
+                            <li><code>ProjectID</code> - کد سرویس (که توسط برنامه آماده می‌شود)</li>
+                            <li><code>FieldValue</code> - مقداری که در صفحه catalog یا edit_catalog وارد شده</li>
+                            <li><code>CreatedAt</code> - تاریخ ورود FieldValue</li>
+                            <li><code>servicedeliveryId</code> - ID که زمانی ایجاد می‌شود که سرویس توسط کاربران تحویل داده می‌شود (در فرم ارتباط جداول در صفحه service_delivery)</li>
+                        </ul>
+                        <li class="mt-2">تمام این Mediatorها بعد از تکمیل باید داده‌هایشان را به جداول دیتابیس <code>MagicData</code> فوراً پر و آپدیت کنند.</li>
+                        <li class="mt-2">کوئری‌های زیر را می‌توانید در SQL Server Management Studio اجرا کنید.</li>
+                    </ul>
+                </div>
+
+                <!-- کوئری Helper Procedure -->
+                <div class="mb-4">
+                    <h6 class="text-primary mb-3">
+                        <i class="fas fa-tools me-2"></i>Helper Procedure: بررسی و افزودن ستون CodeProject
+                    </h6>
+                    <div class="position-relative">
+                        <pre id="helperProcedure" class="bg-dark text-light p-3 rounded" style="max-height: 400px; overflow-y: auto;"><code>/*
+====================================================================
+    Helper: Check and Add CodeProject Column
+====================================================================
+*/
+
+USE [WF]
+GO
+
+IF OBJECT_ID('dbo.sp_EnsureCodeProjectColumn', 'P') IS NOT NULL
+    DROP PROCEDURE dbo.sp_EnsureCodeProjectColumn;
+GO
+
+CREATE PROCEDURE dbo.sp_EnsureCodeProjectColumn
+    @DatabaseName NVARCHAR(128),
+    @TableName NVARCHAR(128)
+AS
+BEGIN
+    DECLARE @SQL NVARCHAR(MAX);
+    DECLARE @ColumnExists BIT;
+    
+    SET @SQL = N'
+    SELECT @Exists = CASE 
+        WHEN EXISTS (
+            SELECT 1 
+            FROM ' + QUOTENAME(@DatabaseName) + '.INFORMATION_SCHEMA.COLUMNS 
+            WHERE TABLE_NAME = @TblName 
+            AND COLUMN_NAME = ''CodeProject''
+        ) THEN 1 
+        ELSE 0 
+    END';
+    
+    EXEC sp_executesql @SQL, 
+        N'@TblName NVARCHAR(128), @Exists BIT OUTPUT', 
+        @TblName = @TableName, 
+        @Exists = @ColumnExists OUTPUT;
+    
+    IF @ColumnExists = 0
+    BEGIN
+        SET @SQL = N'ALTER TABLE ' + QUOTENAME(@DatabaseName) + '.dbo.' + QUOTENAME(@TableName) + 
+                   N' ADD CodeProject NVARCHAR(50) NULL';
+        EXEC sp_executesql @SQL;
+        
+        PRINT 'Column CodeProject added to ' + @DatabaseName + '.dbo.' + @TableName;
+    END
+END
+GO</code></pre>
+                        <button class="btn btn-sm btn-primary position-absolute top-0 end-0 m-2" onclick="copyToClipboard('helperProcedure')">
+                            <i class="fas fa-copy me-1"></i>کپی
+                        </button>
+                    </div>
+                </div>
+
+                <!-- کوئری‌های Trigger -->
+                <div class="accordion" id="triggerQueriesAccordion">
+                    <!-- Trigger 1: Mediator_VDI_ID -->
+                    <div class="accordion-item mb-3">
+                        <h2 class="accordion-header" id="heading1">
+                            <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#collapse1">
+                                <i class="fas fa-bolt me-2 text-warning"></i>
+                                Trigger 1: Mediator_VDI_ID → VDI (ID)
+                            </button>
+                        </h2>
+                        <div id="collapse1" class="accordion-collapse collapse show" data-bs-parent="#triggerQueriesAccordion">
+                            <div class="accordion-body">
+                                <div class="position-relative">
+                                    <pre id="trigger1" class="bg-dark text-light p-3 rounded" style="max-height: 400px; overflow-y: auto;"><code>-- ============================================
+-- Trigger: Mediator_VDI_ID
+-- ============================================
+CREATE OR ALTER TRIGGER trg_Mediator_VDI_ID_InsertUpdate
+ON [WF].[dbo].[Mediator_VDI_ID]
+AFTER INSERT, UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    
+    BEGIN TRY
+        EXEC dbo.sp_EnsureCodeProjectColumn 'MagicData', 'VDI';
+        
+        -- Update existing records
+        UPDATE MagicData.dbo.VDI
+        SET CodeProject = i.ProjectID
+        FROM MagicData.dbo.VDI v
+        INNER JOIN inserted i ON v.ID = i.FieldValue
+        WHERE i.FieldValue IS NOT NULL;
+        
+        -- Insert missing records
+        INSERT INTO MagicData.dbo.VDI (ID, CodeProject)
+        SELECT i.FieldValue, i.ProjectID
+        FROM inserted i
+        WHERE i.FieldValue IS NOT NULL
+          AND NOT EXISTS (
+              SELECT 1 FROM MagicData.dbo.VDI v 
+              WHERE v.ID = i.FieldValue
+          );
+        
+    END TRY
+    BEGIN CATCH
+        DECLARE @ErrorMessage NVARCHAR(4000) = ERROR_MESSAGE();
+        PRINT 'Error in trg_Mediator_VDI_ID_InsertUpdate: ' + @ErrorMessage;
+    END CATCH
+END;
+GO</code></pre>
+                                    <button class="btn btn-sm btn-primary position-absolute top-0 end-0 m-2" onclick="copyToClipboard('trigger1')">
+                                        <i class="fas fa-copy me-1"></i>کپی
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Trigger 2: Mediator_Service_Descrtption -->
+                    <div class="accordion-item mb-3">
+                        <h2 class="accordion-header" id="heading2">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse2">
+                                <i class="fas fa-bolt me-2 text-warning"></i>
+                                Trigger 2: Mediator_Service_Descrtption → ArezooDesc (ID)
+                            </button>
+                        </h2>
+                        <div id="collapse2" class="accordion-collapse collapse" data-bs-parent="#triggerQueriesAccordion">
+                            <div class="accordion-body">
+                                <div class="position-relative">
+                                    <pre id="trigger2" class="bg-dark text-light p-3 rounded" style="max-height: 400px; overflow-y: auto;"><code>-- ============================================
+-- Trigger: Mediator_Service_Descrtption
+-- ============================================
+CREATE OR ALTER TRIGGER trg_Mediator_Service_Descrtption_InsertUpdate
+ON [WF].[dbo].[Mediator_Service_Descrtption]
+AFTER INSERT, UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    
+    BEGIN TRY
+        EXEC dbo.sp_EnsureCodeProjectColumn 'MagicData', 'ArezooDesc';
+        
+        -- Update existing records
+        UPDATE MagicData.dbo.ArezooDesc
+        SET CodeProject = i.ProjectID
+        FROM MagicData.dbo.ArezooDesc a
+        INNER JOIN inserted i ON a.ID = i.service_description_id
+        WHERE i.service_description_id IS NOT NULL;
+        
+        -- Insert missing records
+        INSERT INTO MagicData.dbo.ArezooDesc (ID, CodeProject)
+        SELECT i.service_description_id, i.ProjectID
+        FROM inserted i
+        WHERE i.service_description_id IS NOT NULL
+          AND NOT EXISTS (
+              SELECT 1 FROM MagicData.dbo.ArezooDesc a 
+              WHERE a.ID = i.service_description_id
+          );
+        
+    END TRY
+    BEGIN CATCH
+        DECLARE @ErrorMessage NVARCHAR(4000) = ERROR_MESSAGE();
+        PRINT 'Error in trg_Mediator_Service_Descrtption_InsertUpdate: ' + @ErrorMessage;
+    END CATCH
+END;
+GO</code></pre>
+                                    <button class="btn btn-sm btn-primary position-absolute top-0 end-0 m-2" onclick="copyToClipboard('trigger2')">
+                                        <i class="fas fa-copy me-1"></i>کپی
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Trigger 3: Mediator_RackUnit_ID -->
+                    <div class="accordion-item mb-3">
+                        <h2 class="accordion-header" id="heading3">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse3">
+                                <i class="fas fa-bolt me-2 text-warning"></i>
+                                Trigger 3: Mediator_RackUnit_ID → RackUnit (ID)
+                            </button>
+                        </h2>
+                        <div id="collapse3" class="accordion-collapse collapse" data-bs-parent="#triggerQueriesAccordion">
+                            <div class="accordion-body">
+                                <div class="position-relative">
+                                    <pre id="trigger3" class="bg-dark text-light p-3 rounded" style="max-height: 400px; overflow-y: auto;"><code>-- ============================================
+-- Trigger: Mediator_RackUnit_ID
+-- ============================================
+CREATE OR ALTER TRIGGER trg_Mediator_RackUnit_ID_InsertUpdate
+ON [WF].[dbo].[Mediator_RackUnit_ID]
+AFTER INSERT, UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    
+    BEGIN TRY
+        EXEC dbo.sp_EnsureCodeProjectColumn 'MagicData', 'RackUnit';
+        
+        -- Update existing records
+        UPDATE MagicData.dbo.RackUnit
+        SET CodeProject = i.ProjectID
+        FROM MagicData.dbo.RackUnit r
+        INNER JOIN inserted i ON r.ID = i.FieldValue
+        WHERE i.FieldValue IS NOT NULL;
+        
+        -- Insert missing records
+        INSERT INTO MagicData.dbo.RackUnit (ID, CodeProject)
+        SELECT i.FieldValue, i.ProjectID
+        FROM inserted i
+        WHERE i.FieldValue IS NOT NULL
+          AND NOT EXISTS (
+              SELECT 1 FROM MagicData.dbo.RackUnit r 
+              WHERE r.ID = i.FieldValue
+          );
+        
+    END TRY
+    BEGIN CATCH
+        DECLARE @ErrorMessage NVARCHAR(4000) = ERROR_MESSAGE();
+        PRINT 'Error in trg_Mediator_RackUnit_ID_InsertUpdate: ' + @ErrorMessage;
+    END CATCH
+END;
+GO</code></pre>
+                                    <button class="btn btn-sm btn-primary position-absolute top-0 end-0 m-2" onclick="copyToClipboard('trigger3')">
+                                        <i class="fas fa-copy me-1"></i>کپی
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Trigger 4: Mediator_Rack_DataSet_ID -->
+                    <div class="accordion-item mb-3">
+                        <h2 class="accordion-header" id="heading4">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse4">
+                                <i class="fas fa-bolt me-2 text-warning"></i>
+                                Trigger 4: Mediator_Rack_DataSet_ID → RackDetails (ID)
+                            </button>
+                        </h2>
+                        <div id="collapse4" class="accordion-collapse collapse" data-bs-parent="#triggerQueriesAccordion">
+                            <div class="accordion-body">
+                                <div class="position-relative">
+                                    <pre id="trigger4" class="bg-dark text-light p-3 rounded" style="max-height: 400px; overflow-y: auto;"><code>-- ============================================
+-- Trigger: Mediator_Rack_DataSet_ID
+-- ============================================
+CREATE OR ALTER TRIGGER trg_Mediator_Rack_DataSet_ID_InsertUpdate
+ON [WF].[dbo].[Mediator_Rack_DataSet_ID]
+AFTER INSERT, UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    
+    BEGIN TRY
+        EXEC dbo.sp_EnsureCodeProjectColumn 'MagicData', 'RackDetails';
+        
+        -- Update existing records
+        UPDATE MagicData.dbo.RackDetails
+        SET CodeProject = i.ProjectID
+        FROM MagicData.dbo.RackDetails rd
+        INNER JOIN inserted i ON rd.ID = i.FieldValue
+        WHERE i.FieldValue IS NOT NULL;
+        
+        -- Insert missing records
+        INSERT INTO MagicData.dbo.RackDetails (ID, CodeProject)
+        SELECT i.FieldValue, i.ProjectID
+        FROM inserted i
+        WHERE i.FieldValue IS NOT NULL
+          AND NOT EXISTS (
+              SELECT 1 FROM MagicData.dbo.RackDetails rd 
+              WHERE rd.ID = i.FieldValue
+          );
+        
+    END TRY
+    BEGIN CATCH
+        DECLARE @ErrorMessage NVARCHAR(4000) = ERROR_MESSAGE();
+        PRINT 'Error in trg_Mediator_Rack_DataSet_ID_InsertUpdate: ' + @ErrorMessage;
+    END CATCH
+END;
+GO</code></pre>
+                                    <button class="btn btn-sm btn-primary position-absolute top-0 end-0 m-2" onclick="copyToClipboard('trigger4')">
+                                        <i class="fas fa-copy me-1"></i>کپی
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Trigger 5: Mediator_NR_ID -->
+                    <div class="accordion-item mb-3">
+                        <h2 class="accordion-header" id="heading5">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse5">
+                                <i class="fas fa-bolt me-2 text-warning"></i>
+                                Trigger 5: Mediator_NR_ID → NR (ID)
+                            </button>
+                        </h2>
+                        <div id="collapse5" class="accordion-collapse collapse" data-bs-parent="#triggerQueriesAccordion">
+                            <div class="accordion-body">
+                                <div class="position-relative">
+                                    <pre id="trigger5" class="bg-dark text-light p-3 rounded" style="max-height: 400px; overflow-y: auto;"><code>-- ============================================
+-- Trigger: Mediator_NR_ID
+-- ============================================
+CREATE OR ALTER TRIGGER trg_Mediator_NR_ID_InsertUpdate
+ON [WF].[dbo].[Mediator_NR_ID]
+AFTER INSERT, UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    
+    BEGIN TRY
+        EXEC dbo.sp_EnsureCodeProjectColumn 'MagicData', 'NR';
+        
+        -- Update existing records
+        UPDATE MagicData.dbo.NR
+        SET CodeProject = i.ProjectID
+        FROM MagicData.dbo.NR n
+        INNER JOIN inserted i ON n.ID = i.FieldValue
+        WHERE i.FieldValue IS NOT NULL;
+        
+        -- Insert missing records
+        INSERT INTO MagicData.dbo.NR (ID, CodeProject)
+        SELECT i.FieldValue, i.ProjectID
+        FROM inserted i
+        WHERE i.FieldValue IS NOT NULL
+          AND NOT EXISTS (
+              SELECT 1 FROM MagicData.dbo.NR n 
+              WHERE n.ID = i.FieldValue
+          );
+        
+    END TRY
+    BEGIN CATCH
+        DECLARE @ErrorMessage NVARCHAR(4000) = ERROR_MESSAGE();
+        PRINT 'Error in trg_Mediator_NR_ID_InsertUpdate: ' + @ErrorMessage;
+    END CATCH
+END;
+GO</code></pre>
+                                    <button class="btn btn-sm btn-primary position-absolute top-0 end-0 m-2" onclick="copyToClipboard('trigger5')">
+                                        <i class="fas fa-copy me-1"></i>کپی
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Trigger 6: Mediator_IRM_VM_ID -->
+                    <div class="accordion-item mb-3">
+                        <h2 class="accordion-header" id="heading6">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse6">
+                                <i class="fas fa-bolt me-2 text-warning"></i>
+                                Trigger 6: Virtual Machines (VM ID → ID_Main)
+                            </button>
+                        </h2>
+                        <div id="collapse6" class="accordion-collapse collapse" data-bs-parent="#triggerQueriesAccordion">
+                            <div class="accordion-body">
+                                <div class="position-relative">
+                                    <pre id="trigger6" class="bg-dark text-light p-3 rounded" style="max-height: 400px; overflow-y: auto;"><code>-- ============================================
+-- Trigger: Mediator_IRM_VM_ID
+-- ============================================
+CREATE OR ALTER TRIGGER trg_Mediator_IRM_VM_ID_InsertUpdate
+ON [WF].[dbo].[Mediator_IRM_VM_ID]
+AFTER INSERT, UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    
+    BEGIN TRY
+        EXEC dbo.sp_EnsureCodeProjectColumn 'MagicData', 'IRM_VM';
+        
+        -- Update existing records
+        UPDATE MagicData.dbo.IRM_VM
+        SET CodeProject = i.ProjectID
+        FROM MagicData.dbo.IRM_VM vm
+        INNER JOIN inserted i ON vm.ID_Main = i.FieldValue
+        WHERE i.FieldValue IS NOT NULL;
+        
+        -- Insert missing records
+        INSERT INTO MagicData.dbo.IRM_VM (ID_Main, CodeProject)
+        SELECT i.FieldValue, i.ProjectID
+        FROM inserted i
+        WHERE i.FieldValue IS NOT NULL
+          AND NOT EXISTS (
+              SELECT 1 FROM MagicData.dbo.IRM_VM vm 
+              WHERE vm.ID_Main = i.FieldValue
+          );
+        
+    END TRY
+    BEGIN CATCH
+        DECLARE @ErrorMessage NVARCHAR(4000) = ERROR_MESSAGE();
+        PRINT 'Error in trg_Mediator_IRM_VM_ID_InsertUpdate: ' + @ErrorMessage;
+    END CATCH
+END;
+GO</code></pre>
+                                    <button class="btn btn-sm btn-primary position-absolute top-0 end-0 m-2" onclick="copyToClipboard('trigger6')">
+                                        <i class="fas fa-copy me-1"></i>کپی
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Trigger 7: Mediator_IRM_PHM_ID -->
+                    <div class="accordion-item mb-3">
+                        <h2 class="accordion-header" id="heading7">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse7">
+                                <i class="fas fa-bolt me-2 text-warning"></i>
+                                Trigger 7: Physical Machines (PHM ID → ID)
+                            </button>
+                        </h2>
+                        <div id="collapse7" class="accordion-collapse collapse" data-bs-parent="#triggerQueriesAccordion">
+                            <div class="accordion-body">
+                                <div class="position-relative">
+                                    <pre id="trigger7" class="bg-dark text-light p-3 rounded" style="max-height: 400px; overflow-y: auto;"><code>-- ============================================
+-- Trigger: Mediator_IRM_PHM_ID
+-- ============================================
+CREATE OR ALTER TRIGGER trg_Mediator_IRM_PHM_ID_InsertUpdate
+ON [WF].[dbo].[Mediator_IRM_PHM_ID]
+AFTER INSERT, UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    
+    BEGIN TRY
+        EXEC dbo.sp_EnsureCodeProjectColumn 'MagicData', 'IRM_Physical';
+        
+        -- Update existing records
+        UPDATE MagicData.dbo.IRM_Physical
+        SET CodeProject = i.ProjectID
+        FROM MagicData.dbo.IRM_Physical phm
+        INNER JOIN inserted i ON phm.ID = i.FieldValue
+        WHERE i.FieldValue IS NOT NULL;
+        
+        -- Insert missing records
+        INSERT INTO MagicData.dbo.IRM_Physical (ID, CodeProject)
+        SELECT i.FieldValue, i.ProjectID
+        FROM inserted i
+        WHERE i.FieldValue IS NOT NULL
+          AND NOT EXISTS (
+              SELECT 1 FROM MagicData.dbo.IRM_Physical phm 
+              WHERE phm.ID = i.FieldValue
+          );
+        
+    END TRY
+    BEGIN CATCH
+        DECLARE @ErrorMessage NVARCHAR(4000) = ERROR_MESSAGE();
+        PRINT 'Error in trg_Mediator_IRM_PHM_ID_InsertUpdate: ' + @ErrorMessage;
+    END CATCH
+END;
+GO</code></pre>
+                                    <button class="btn btn-sm btn-primary position-absolute top-0 end-0 m-2" onclick="copyToClipboard('trigger7')">
+                                        <i class="fas fa-copy me-1"></i>کپی
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- خلاصه -->
+                <div class="alert alert-success mt-4">
+                    <h6 class="alert-heading">
+                        <i class="fas fa-check-circle me-2"></i>خلاصه
+                    </h6>
+                    <hr>
+                    <p class="mb-2"><strong>تعداد کل Triggerها:</strong> 7</p>
+                    <p class="mb-2"><strong>هر Trigger پشتیبانی می‌کند از:</strong></p>
+                    <ul class="mb-0">
+                        <li><strong>UPDATE:</strong> به‌روزرسانی CodeProject برای رکوردهای موجود</li>
+                        <li><strong>INSERT:</strong> ایجاد رکورد جدید در صورت عدم وجود ID در جدول مقصد</li>
+                    </ul>
+                    <hr>
+                    <p class="mb-0"><strong>نقشه‌برداری:</strong></p>
+                    <ul class="mb-0">
+                        <li>1. Mediator_VDI_ID → VDI (ID)</li>
+                        <li>2. Mediator_Service_Descrtption → ArezooDesc (ID)</li>
+                        <li>3. Mediator_RackUnit_ID → RackUnit (ID)</li>
+                        <li>4. Mediator_Rack_DataSet_ID → RackDetails (ID)</li>
+                        <li>5. Mediator_NR_ID → NR (ID)</li>
+                        <li>6. Virtual Machines (VM ID → ID_Main)</li>
+                        <li>7. Physical Machines (PHM ID → ID)</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal برای افزودن Trigger جدید -->
+<div class="modal fade" id="addTriggerModal" tabindex="-1" aria-labelledby="addTriggerModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title" id="addTriggerModalLabel">
+                    <i class="fas fa-plus-circle me-2"></i>افزودن Trigger جدید
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="addTriggerForm">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="field_name" class="form-label">
+                            <i class="fas fa-tag me-1"></i>نام فیلد 
+                            <span class="text-danger">*</span>
+                        </label>
+                        <input type="text" class="form-control" id="field_name" name="field_name" required 
+                               placeholder="مثال: ServiceDescription">
+                        <div class="form-text">نام فیلد برای شناسایی Trigger (باید منحصر به فرد باشد)</div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="mediator_table" class="form-label">
+                            <i class="fas fa-database me-1"></i>جدول Mediator (جدول واسط) 
+                            <span class="text-danger">*</span>
+                            <i class="fas fa-info-circle info-tooltip ms-1" 
+                               title="جدول واسط که داده‌ها از آن خوانده می‌شوند و Trigger روی آن اجرا می‌شود"></i>
+                        </label>
+                        <select class="form-select" id="mediator_table" name="mediator_table" required>
+                            <option value="">-- انتخاب کنید --</option>
+                            {% if mediator_tables %}
+                                {% for table in mediator_tables %}
+                                <option value="{{ table }}">{{ table }}</option>
+                                {% endfor %}
+                            {% else %}
+                                <option value="" disabled>هیچ جدول Mediator یافت نشد</option>
+                            {% endif %}
+                        </select>
+                        <div class="form-text">
+                            <i class="fas fa-info-circle me-1"></i>
+                            جدول Mediator که Trigger روی آن اجرا می‌شود. این جدول واسط است و داده‌ها از آن خوانده می‌شوند.
+                            {% if mediator_tables %}
+                                <br><span class="text-success">
+                                    <i class="fas fa-check-circle me-1"></i>{{ mediator_tables|length }} جدول Mediator یافت شد
+                                </span>
+                            {% else %}
+                                <br><span class="text-warning">
+                                    <i class="fas fa-exclamation-triangle me-1"></i>هیچ جدول Mediator در دیتابیس یافت نشد!
+                                </span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="destination_database" class="form-label">
+                            <i class="fas fa-server me-1"></i>دیتابیس مقصد 
+                            <span class="text-danger">*</span>
+                        </label>
+                        <input type="text" class="form-control" id="destination_database" name="destination_database" 
+                               value="MagicData" required placeholder="MagicData">
+                        <div class="form-text">نام دیتابیس مقصد (پیش‌فرض: MagicData)</div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="destination_table" class="form-label">
+                            <i class="fas fa-table me-1"></i>جدول مقصد 
+                            <span class="text-danger">*</span>
+                        </label>
+                        <input type="text" class="form-control" id="destination_table" name="destination_table" required 
+                               placeholder="مثال: ArezooDesc, VDI, Virtual_Machines">
+                        <div class="form-text">نام جدول مقصد که داده‌ها به آن منتقل می‌شوند</div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="destination_field_column" class="form-label">
+                            <i class="fas fa-columns me-1"></i>ستون مقایسه در جدول مقصد 
+                            <span class="text-danger">*</span>
+                            <i class="fas fa-info-circle info-tooltip ms-1" 
+                               title="نام ستونی در جدول مقصد که باید با FieldValue از جدول Mediator مقایسه شود"></i>
+                        </label>
+                        <input type="text" class="form-control" id="destination_field_column" name="destination_field_column" required 
+                               placeholder="مثال: ID_Main, ServiceDescription, ID">
+                        <div class="form-text">
+                            <strong>توضیح:</strong> این ستون نام ستونی در <strong>جدول مقصد</strong> است که باید با <code>FieldValue</code> از <strong>جدول Mediator</strong> مقایسه شود.
+                            <br><strong>مثال‌ها:</strong>
+                            <ul class="mb-0 mt-2">
+                                <li>برای جدول Virtual Machines: <code>ID_Main</code></li>
+                                <li>برای جدول <code>ArezooDesc</code>: <code>ID</code></li>
+                                <li>برای جدول Physical Machines: <code>ID</code></li>
+                                <li>برای جدول <code>VDI</code>: <code>ID</code></li>
+                            </ul>
+                            <div class="alert alert-warning mt-2 mb-0 py-2">
+                                <i class="fas fa-exclamation-triangle me-1"></i>
+                                <strong>توجه:</strong> این ستون باید در جدول مقصد وجود داشته باشد. اگر وجود نداشته باشد، Trigger خطا می‌دهد.
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="field_value_column" class="form-label">
+                            <i class="fas fa-key me-1"></i>فیلد Mediator که Trigger بر روی آن راه‌اندازی می‌شود 
+                            <span class="text-danger">*</span>
+                            <i class="fas fa-info-circle info-tooltip ms-1" 
+                               title="نام ستونی در جدول Mediator که Trigger بر روی تغییرات آن فعال می‌شود"></i>
+                        </label>
+                        <select class="form-select" id="field_value_column" name="field_value_column" required>
+                            <option value="FieldValue" selected>FieldValue</option>
+                            <option value="service_description_id">service_description_id</option>
+                            <option value="ProjectID">ProjectID</option>
+                        </select>
+                        <div class="form-text">
+                            <strong>توضیح:</strong> این فیلد مشخص می‌کند که Trigger بر روی کدام ستون از جدول Mediator فعال می‌شود.
+                            <br>معمولاً <code>FieldValue</code> است، اما برای برخی جداول ممکن است <code>service_description_id</code> باشد.
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="trigger_sql_query" class="form-label">
+                            <i class="fas fa-code me-1"></i>کوئری SQL برای ایجاد Trigger 
+                            <span class="text-danger">*</span>
+                            <i class="fas fa-info-circle info-tooltip ms-1" 
+                               title="کوئری SQL کامل برای ایجاد Trigger در SQL Server"></i>
+                        </label>
+                        <textarea class="form-control font-monospace" id="trigger_sql_query" name="trigger_sql_query" rows="15" required 
+                                  placeholder="-- مثال:
+CREATE OR ALTER TRIGGER trg_Mediator_VDI_ID_InsertUpdate
+ON [WF].[dbo].[Mediator_VDI_ID]
+AFTER INSERT, UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    -- کد Trigger
+END;
+GO"></textarea>
+                        <div class="form-text">
+                            <i class="fas fa-info-circle me-1"></i>
+                            کوئری SQL کامل برای ایجاد Trigger را در اینجا وارد کنید. این کوئری باید شامل تمام منطق Trigger باشد.
+                            <br><strong>نکته:</strong> می‌توانید از کوئری‌های نمونه در بخش "کوئری‌های SQL" استفاده کنید.
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="trigger_type" class="form-label">
+                            <i class="fas fa-cogs me-1"></i>نوع Trigger 
+                            <span class="text-danger">*</span>
+                        </label>
+                        <select class="form-select" id="trigger_type" name="trigger_type" required>
+                            <option value="INSERT_UPDATE" selected>INSERT و UPDATE</option>
+                            <option value="UPDATE">فقط UPDATE</option>
+                        </select>
+                        <div class="form-text">
+                            <strong>INSERT و UPDATE:</strong> Trigger هم در INSERT و هم در UPDATE اجرا می‌شود<br>
+                            <strong>فقط UPDATE:</strong> Trigger فقط در UPDATE اجرا می‌شود
+                        </div>
+                    </div>
+                    
+                    <div class="alert alert-info mb-0">
+                        <i class="fas fa-lightbulb me-2"></i>
+                        <strong>توجه:</strong> 
+                        <ul class="mb-0 mt-2">
+                            <li>فیلد <code>CodeProject</code> به صورت خودکار به جدول مقصد اضافه می‌شود (در صورت عدم وجود)</li>
+                            <li>Trigger از <strong>SET-BASED operations</strong> استفاده می‌کند (بدون CURSOR)</li>
+                            <li>تمام عملیات در جدول <code>TriggerExecutionLog</code> ثبت می‌شوند</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times me-1"></i>انصراف
+                    </button>
+                    <button type="submit" class="btn btn-success" id="submitAddTriggerBtn">
+                        <i class="fas fa-save me-1"></i>ذخیره
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal برای نمایش نتایج -->
+<div class="modal fade" id="resultModal" tabindex="-1" aria-labelledby="resultModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="resultModalLabel">
+                    <i class="fas fa-info-circle me-2"></i>نتیجه عملیات
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="resultModalBody">
+                <!-- محتوای نتیجه -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times me-1"></i>بستن
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    // افزودن Trigger Config جدید
+    $('#addTriggerForm').on('submit', function(e) {
+        e.preventDefault();
+        const $btn = $('#submitAddTriggerBtn');
+        $btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin me-1"></i>در حال ذخیره...');
+        
+        $.ajax({
+            url: '{% url "add_trigger_config" %}',
+            method: 'POST',
+            data: $(this).serialize(),
+            success: function(response) {
+                if (response.success) {
+                    showResult('success', response.message);
+                    setTimeout(() => location.reload(), 1500);
+                } else {
+                    showResult('error', response.message);
+                    $btn.prop('disabled', false).html('<i class="fas fa-save me-1"></i>ذخیره');
+                }
+            },
+            error: function(xhr) {
+                let errorMessage = 'خطا در ارتباط با سرور';
+                if (xhr.responseJSON && xhr.responseJSON.message) {
+                    errorMessage = xhr.responseJSON.message;
+                } else if (xhr.responseText) {
+                    try {
+                        const response = JSON.parse(xhr.responseText);
+                        if (response.message) {
+                            errorMessage = response.message;
+                        }
+                    } catch (e) {
+                        errorMessage = `خطا: ${xhr.status} ${xhr.statusText}`;
+                    }
+                }
+                showResult('error', errorMessage);
+                $btn.prop('disabled', false).html('<i class="fas fa-save me-1"></i>ذخیره');
+                console.error('AJAX Error:', xhr);
+            }
+        });
+    });
+    
+    // ایجاد Trigger (استفاده از event delegation)
+    $(document).on('click', '.create-trigger-btn', function() {
+        const triggerConfigId = $(this).data('trigger-config-id');
+        const btn = $(this);
+        
+        if (!confirm('آیا مطمئن هستید که می‌خواهید Trigger را ایجاد کنید؟\n\nاین عملیات Trigger را در SQL Server ایجاد می‌کند.')) {
+            return;
+        }
+        
+        btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin me-1"></i>در حال ایجاد...');
+        
+        $.ajax({
+            url: '{% url "create_trigger" %}',
+            method: 'POST',
+            data: {
+                'trigger_config_id': triggerConfigId,
+                'csrfmiddlewaretoken': '{{ csrf_token }}'
+            },
+            success: function(response) {
+                if (response.success) {
+                    showResult('success', response.message);
+                    setTimeout(() => location.reload(), 1500);
+                } else {
+                    showResult('error', response.message);
+                    btn.prop('disabled', false).html('<i class="fas fa-plus me-1"></i>ایجاد Trigger');
+                }
+            },
+            error: function(xhr) {
+                let errorMessage = 'خطا در ارتباط با سرور';
+                if (xhr.responseJSON && xhr.responseJSON.message) {
+                    errorMessage = xhr.responseJSON.message;
+                } else if (xhr.responseText) {
+                    try {
+                        const response = JSON.parse(xhr.responseText);
+                        if (response.message) {
+                            errorMessage = response.message;
+                        }
+                    } catch (e) {
+                        errorMessage = `خطا: ${xhr.status} ${xhr.statusText}`;
+                    }
+                }
+                showResult('error', errorMessage);
+                btn.prop('disabled', false).html('<i class="fas fa-plus me-1"></i>ایجاد Trigger');
+            }
+        });
+    });
+    
+    // حذف Trigger (استفاده از event delegation)
+    $(document).on('click', '.drop-trigger-btn', function() {
+        const triggerConfigId = $(this).data('trigger-config-id');
+        const triggerName = $(this).data('trigger-name');
+        const btn = $(this);
+        
+        if (!confirm(`آیا مطمئن هستید که می‌خواهید Trigger "${triggerName}" را حذف کنید؟\n\nتوجه: فقط Trigger از SQL Server حذف می‌شود و تنظیمات حفظ می‌شود.`)) {
+            return;
+        }
+        
+        btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin me-1"></i>در حال حذف...');
+        
+        $.ajax({
+            url: '{% url "drop_trigger" %}',
+            method: 'POST',
+            data: {
+                'trigger_config_id': triggerConfigId,
+                'csrfmiddlewaretoken': '{{ csrf_token }}'
+            },
+            success: function(response) {
+                if (response.success) {
+                    showResult('success', response.message);
+                    setTimeout(() => location.reload(), 1500);
+                } else {
+                    showResult('error', response.message);
+                    btn.prop('disabled', false).html('<i class="fas fa-trash-alt me-1"></i>حذف Trigger');
+                }
+            },
+            error: function(xhr) {
+                let errorMessage = 'خطا در ارتباط با سرور';
+                if (xhr.responseJSON && xhr.responseJSON.message) {
+                    errorMessage = xhr.responseJSON.message;
+                } else if (xhr.responseText) {
+                    try {
+                        const response = JSON.parse(xhr.responseText);
+                        if (response.message) {
+                            errorMessage = response.message;
+                        }
+                    } catch (e) {
+                        errorMessage = `خطا: ${xhr.status} ${xhr.statusText}`;
+                    }
+                }
+                showResult('error', errorMessage);
+                btn.prop('disabled', false).html('<i class="fas fa-trash-alt me-1"></i>حذف Trigger');
+            }
+        });
+    });
+    
+    // حذف تنظیمات Trigger
+    $(document).on('click', '.delete-config-btn', function() {
+        const triggerConfigId = $(this).data('trigger-config-id');
+        const fieldName = $(this).data('field-name');
+        const btn = $(this);
+        
+        if (!confirm(`آیا مطمئن هستید که می‌خواهید تنظیمات Trigger برای فیلد "${fieldName}" را حذف کنید؟\n\nاین عملیات:\n- تنظیمات Trigger را حذف می‌کند\n- اگر Trigger در SQL Server وجود داشته باشد، آن را نیز حذف می‌کند\n\nاین عملیات غیرقابل بازگشت است!`)) {
+            return;
+        }
+        
+        btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin me-1"></i>در حال حذف...');
+        
+        $.ajax({
+            url: '{% url "delete_trigger_config" %}',
+            method: 'POST',
+            data: {
+                'trigger_config_id': triggerConfigId,
+                'csrfmiddlewaretoken': '{{ csrf_token }}'
+            },
+            success: function(response) {
+                if (response.success) {
+                    showResult('success', response.message);
+                    setTimeout(() => location.reload(), 1500);
+                } else {
+                    showResult('error', response.message);
+                    btn.prop('disabled', false).html('<i class="fas fa-times-circle me-1"></i>حذف تنظیمات');
+                }
+            },
+            error: function(xhr) {
+                let errorMessage = 'خطا در ارتباط با سرور';
+                if (xhr.responseJSON && xhr.responseJSON.message) {
+                    errorMessage = xhr.responseJSON.message;
+                } else if (xhr.responseText) {
+                    try {
+                        const response = JSON.parse(xhr.responseText);
+                        if (response.message) {
+                            errorMessage = response.message;
+                        }
+                    } catch (e) {
+                        errorMessage = `خطا: ${xhr.status} ${xhr.statusText}`;
+                    }
+                }
+                showResult('error', errorMessage);
+                btn.prop('disabled', false).html('<i class="fas fa-times-circle me-1"></i>حذف تنظیمات');
+                console.error('AJAX Error:', xhr);
+            }
+        });
+    });
+    
+    // تست Trigger (استفاده از event delegation)
+    $(document).on('click', '.test-trigger-btn', function() {
+        const triggerConfigId = $(this).data('trigger-config-id');
+        const btn = $(this);
+        
+        btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin me-1"></i>در حال تست...');
+        
+        $.ajax({
+            url: '{% url "test_trigger" %}',
+            method: 'POST',
+            data: {
+                'trigger_config_id': triggerConfigId,
+                'csrfmiddlewaretoken': '{{ csrf_token }}'
+            },
+            success: function(response) {
+                if (response.success) {
+                    let message = response.message;
+                    if (response.details) {
+                        message += '<br><br><strong>جزئیات تست:</strong><ul class="text-start">';
+                        message += `<li><strong>Project ID:</strong> <code>${response.details.project_id || 'N/A'}</code></li>`;
+                        message += `<li><strong>Field Value:</strong> <code>${response.details.field_value || 'N/A'}</code></li>`;
+                        message += `<li><strong>موجود در جدول مقصد:</strong> <span class="badge ${response.details.exists_in_destination ? 'bg-success' : 'bg-warning'}">${response.details.exists_in_destination ? 'بله' : 'خیر'}</span></li>`;
+                        message += '</ul>';
+                        message += '<div class="alert alert-info mt-3 mb-0"><i class="fas fa-info-circle me-2"></i>برای مشاهده جزئیات بیشتر، لاگ‌ها را بررسی کنید.</div>';
+                    }
+                    showResult('success', message);
+                } else {
+                    showResult('error', response.message);
+                }
+                btn.prop('disabled', false).html('<i class="fas fa-vial me-1"></i>تست');
+            },
+            error: function(xhr) {
+                let errorMessage = 'خطا در ارتباط با سرور';
+                if (xhr.responseJSON && xhr.responseJSON.message) {
+                    errorMessage = xhr.responseJSON.message;
+                } else if (xhr.responseText) {
+                    try {
+                        const response = JSON.parse(xhr.responseText);
+                        if (response.message) {
+                            errorMessage = response.message;
+                        }
+                    } catch (e) {
+                        errorMessage = `خطا: ${xhr.status} ${xhr.statusText}`;
+                    }
+                }
+                showResult('error', errorMessage);
+                btn.prop('disabled', false).html('<i class="fas fa-vial me-1"></i>تست');
+            }
+        });
+    });
+    
+    // نمایش نتیجه در Modal
+    function showResult(type, message) {
+        const modal = $('#resultModal');
+        const body = $('#resultModalBody');
+        
+        if (type === 'success') {
+            body.html(`
+                <div class="alert alert-success border-success">
+                    <h5 class="alert-heading">
+                        <i class="fas fa-check-circle me-2"></i>عملیات موفق
+                    </h5>
+                    <hr>
+                    <p class="mb-0">${message}</p>
+                </div>
+            `);
+        } else {
+            body.html(`
+                <div class="alert alert-danger border-danger">
+                    <h5 class="alert-heading">
+                        <i class="fas fa-exclamation-circle me-2"></i>خطا
+                    </h5>
+                    <hr>
+                    <p class="mb-0">${message}</p>
+                </div>
+            `);
+        }
+        
+        // استفاده از Bootstrap 5 API
+        const modalInstance = bootstrap.Modal.getOrCreateInstance(modal[0]);
+        modalInstance.show();
+    }
+    
+    // پاک کردن فرم هنگام بستن Modal
+    $('#addTriggerModal').on('hidden.bs.modal', function() {
+        $('#addTriggerForm')[0].reset();
+        $('#submitAddTriggerBtn').prop('disabled', false).html('<i class="fas fa-save me-1"></i>ذخیره');
+    });
+    
+    // فرم بررسی و افزودن ستون‌ها
+    $('#ensureColumnsForm').on('submit', function(e) {
+        e.preventDefault();
+        const $btn = $('#submitEnsureColumnsBtn');
+        const $resultDiv = $('#ensureColumnsResult');
+        
+        $btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin me-2"></i>در حال بررسی...');
+        $resultDiv.hide();
+        
+        $.ajax({
+            url: '{% url "ensure_columns" %}',
+            method: 'POST',
+            data: $(this).serialize(),
+            success: function(response) {
+                if (response.success) {
+                    let resultHtml = '<div class="alert alert-success">';
+                    resultHtml += '<h6 class="alert-heading"><i class="fas fa-check-circle me-2"></i>عملیات موفق</h6>';
+                    resultHtml += '<hr>';
+                    resultHtml += '<p class="mb-2"><strong>' + response.message + '</strong></p>';
+                    
+                    if (response.results) {
+                        resultHtml += '<ul class="mb-0">';
+                        
+                        if (response.results.code_project) {
+                            const cp = response.results.code_project;
+                            const icon = cp.exists ? 'fa-check' : (cp.added ? 'fa-plus-circle' : 'fa-times');
+                            const color = cp.exists || cp.added ? 'text-success' : 'text-danger';
+                            resultHtml += `<li class="${color}"><i class="fas ${icon} me-2"></i><strong>CodeProject:</strong> ${cp.message}</li>`;
+                        }
+                        
+                        if (response.results.service_delivery_code) {
+                            const sdc = response.results.service_delivery_code;
+                            const icon = sdc.exists ? 'fa-check' : (sdc.added ? 'fa-plus-circle' : 'fa-times');
+                            const color = sdc.exists || sdc.added ? 'text-success' : 'text-danger';
+                            resultHtml += `<li class="${color}"><i class="fas ${icon} me-2"></i><strong>service_delivery_code:</strong> ${sdc.message}</li>`;
+                        }
+                        
+                        if (response.results.service_delivery_date) {
+                            const sdd = response.results.service_delivery_date;
+                            const icon = sdd.exists ? 'fa-check' : (sdd.added ? 'fa-plus-circle' : 'fa-times');
+                            const color = sdd.exists || sdd.added ? 'text-success' : 'text-danger';
+                            resultHtml += `<li class="${color}"><i class="fas ${icon} me-2"></i><strong>ServiceDeliveryDate:</strong> ${sdd.message}</li>`;
+                        }
+                        
+                        resultHtml += '</ul>';
+                    }
+                    
+                    resultHtml += '</div>';
+                    $resultDiv.html(resultHtml).fadeIn();
+                } else {
+                    $resultDiv.html(
+                        '<div class="alert alert-danger">' +
+                        '<h6 class="alert-heading"><i class="fas fa-exclamation-circle me-2"></i>خطا</h6>' +
+                        '<hr><p class="mb-0">' + (response.message || 'خطا در اجرای عملیات') + '</p>' +
+                        '</div>'
+                    ).fadeIn();
+                }
+                $btn.prop('disabled', false).html('<i class="fas fa-check-circle me-2"></i>بررسی و افزودن ستون‌ها');
+            },
+            error: function(xhr) {
+                let errorMessage = 'خطا در ارتباط با سرور';
+                if (xhr.responseJSON && xhr.responseJSON.message) {
+                    errorMessage = xhr.responseJSON.message;
+                } else if (xhr.responseText) {
+                    try {
+                        const response = JSON.parse(xhr.responseText);
+                        if (response.message) {
+                            errorMessage = response.message;
+                        }
+                    } catch (e) {
+                        errorMessage = `خطا: ${xhr.status} ${xhr.statusText}`;
+                    }
+                }
+                $resultDiv.html(
+                    '<div class="alert alert-danger">' +
+                    '<h6 class="alert-heading"><i class="fas fa-exclamation-circle me-2"></i>خطا</h6>' +
+                    '<hr><p class="mb-0">' + errorMessage + '</p>' +
+                    '</div>'
+                ).fadeIn();
+                $btn.prop('disabled', false).html('<i class="fas fa-check-circle me-2"></i>بررسی و افزودن ستون‌ها');
+                console.error('AJAX Error:', xhr);
+            }
+        });
+    });
+});
+
+// تابع بروزرسانی وضعیت Triggerها
+function refreshTriggerStatus() {
+    location.reload();
+}
+
+// تابع نمایش/مخفی کردن بخش کوئری‌های SQL
+function toggleSqlQueries() {
+    const section = document.getElementById('sqlQueriesSection');
+    const icon = document.getElementById('sqlToggleIcon');
+    
+    if (section.style.display === 'none') {
+        section.style.display = 'block';
+        icon.classList.remove('fa-chevron-down');
+        icon.classList.add('fa-chevron-up');
+    } else {
+        section.style.display = 'none';
+        icon.classList.remove('fa-chevron-up');
+        icon.classList.add('fa-chevron-down');
+    }
+}
+
+// تابع کپی کردن کوئری به clipboard
+function copyToClipboard(elementId) {
+    const element = document.getElementById(elementId);
+    const text = element.textContent || element.innerText;
+    
+    // استفاده از Clipboard API
+    if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(function() {
+            showCopySuccess(elementId);
+        }, function(err) {
+            console.error('Could not copy text: ', err);
+            fallbackCopyTextToClipboard(text, elementId);
+        });
+    } else {
+        fallbackCopyTextToClipboard(text, elementId);
+    }
+}
+
+// Fallback برای مرورگرهای قدیمی
+function fallbackCopyTextToClipboard(text, elementId) {
+    const textArea = document.createElement("textarea");
+    textArea.value = text;
+    textArea.style.position = "fixed";
+    textArea.style.left = "-999999px";
+    textArea.style.top = "-999999px";
+    document.body.appendChild(textArea);
+    textArea.focus();
+    textArea.select();
+    
+    try {
+        const successful = document.execCommand('copy');
+        if (successful) {
+            showCopySuccess(elementId);
+        } else {
+            alert('خطا در کپی کردن. لطفاً به صورت دستی کپی کنید.');
+        }
+    } catch (err) {
+        console.error('Fallback: Could not copy text: ', err);
+        alert('خطا در کپی کردن. لطفاً به صورت دستی کپی کنید.');
+    }
+    
+    document.body.removeChild(textArea);
+}
+
+// نمایش پیام موفقیت کپی
+function showCopySuccess(elementId) {
+    const button = document.querySelector(`#${elementId}`).nextElementSibling;
+    const originalHtml = button.innerHTML;
+    button.innerHTML = '<i class="fas fa-check me-1"></i>کپی شد!';
+    button.classList.remove('btn-primary');
+    button.classList.add('btn-success');
+    
+    setTimeout(function() {
+        button.innerHTML = originalHtml;
+        button.classList.remove('btn-success');
+        button.classList.add('btn-primary');
+    }, 2000);
+}
+</script>
+{% endblock %}

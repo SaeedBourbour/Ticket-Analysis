@@ -1,0 +1,401 @@
+{% extends 'services/base.html' %}
+{% load static %}
+
+{% block title %}DW Studio — Data Cleansing & Conversion{% endblock %}
+
+{% block extra_css %}
+<style>
+.dw-shell { max-width: 1400px; margin: 0 auto; }
+.dw-mono { font-family: ui-monospace, Consolas, monospace; font-size: .82rem; }
+.dw-step-nav .nav-link { font-weight: 600; }
+.dw-card { border: 1px solid #e2e8f0; border-radius: 14px; background: #fff; }
+.dw-card .card-header { background: #f8fafc; font-weight: 650; border-bottom: 1px solid #e2e8f0; }
+.dw-col-grid { max-height: 360px; overflow: auto; }
+.dw-preview { max-height: 280px; overflow: auto; }
+.dw-log {
+  background: #0f172a; color: #e2e8f0; font-family: ui-monospace, monospace;
+  font-size: .78rem; min-height: 180px; max-height: 360px; overflow: auto;
+  border-radius: 10px; padding: .75rem 1rem; white-space: pre-wrap;
+}
+.dw-pill { display:inline-block; padding:.15rem .5rem; border-radius:999px; font-size:.72rem; font-weight:700; }
+.dw-pill-ok { background:#d1fae5; color:#047857; }
+.dw-pill-bad { background:#fee2e2; color:#b91c1c; }
+.dw-pill-muted { background:#e2e8f0; color:#475569; }
+.dw-source-chip {
+  display:inline-flex; align-items:center; gap:.35rem; background:#ecfeff; border:1px solid #a5f3fc;
+  border-radius:999px; padding:.2rem .65rem; font-size:.78rem; margin:.15rem;
+}
+.dw-dim-box, .dw-fact-box {
+  border: 1px dashed #cbd5e1; border-radius: 12px; padding: .85rem; margin-bottom: .75rem; background: #fafafa;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-3 dw-shell">
+  <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+    <div>
+      <h2 class="mb-1"><i class="fas fa-database me-2 text-primary"></i>DW Studio</h2>
+      <p class="text-muted mb-0">
+        Data Cleansing &amp; Conversion — Source (<code class="dw-mono">tan_sftp_*</code>) →
+        Cleanse/Convert → Dimension / Fact → Data Warehouse مقصد (داینامیک).
+      </p>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+      <a class="btn btn-outline-secondary btn-sm" href="{{ sftp_url }}">← TAN SFTP</a>
+      <a class="btn btn-outline-secondary btn-sm" href="{{ cleansing_url }}">DataCleansing CSV</a>
+    </div>
+  </div>
+
+  <div class="row g-3 mb-3">
+    <div class="col-lg-4">
+      <div class="dw-card card h-100">
+        <div class="card-header">Package</div>
+        <div class="card-body">
+          <div class="mb-2">
+            <label class="form-label small mb-0">Saved packages</label>
+            <select class="form-select form-select-sm" id="dwPackageSelect">
+              <option value="">— New package —</option>
+              {% for p in packages %}
+              <option value="{{ p.id }}">{{ p.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small mb-0">Name</label>
+            <input type="text" class="form-control form-control-sm" id="dwPackageName" placeholder="e.g. SDM Star v1">
+          </div>
+          <div class="mb-2">
+            <label class="form-label small mb-0">Description</label>
+            <textarea class="form-control form-control-sm" id="dwPackageDesc" rows="2"></textarea>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small mb-0">DW connection</label>
+            <select class="form-select form-select-sm" id="dwPackageConn"></select>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" id="dwSavePackage">Save package</button>
+          <span class="small text-muted ms-2" id="dwPackageStatus"></span>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-8">
+      <div class="dw-card card h-100">
+        <div class="card-header">Pipeline status</div>
+        <div class="card-body d-flex flex-wrap gap-3 align-items-center">
+          <div><span class="text-muted small">Sources</span><div class="fs-5 fw-semibold" id="dwStatSources">0</div></div>
+          <div><span class="text-muted small">Dimensions</span><div class="fs-5 fw-semibold" id="dwStatDims">0</div></div>
+          <div><span class="text-muted small">Facts</span><div class="fs-5 fw-semibold" id="dwStatFacts">0</div></div>
+          <div><span class="text-muted small">Connection</span><div class="fs-6 fw-semibold" id="dwStatConn">—</div></div>
+          <div class="ms-auto">
+            <span id="dwPkgBadge" class="dw-pill dw-pill-muted">draft</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <ul class="nav nav-tabs dw-step-nav" id="dwTabs" role="tablist">
+    <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#dwProfile" type="button">0. Schema Profile</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#dwConn" type="button">1. Connection</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#dwSources" type="button">2. Sources</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#dwCleanse" type="button">3. Cleanse &amp; Convert</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#dwDims" type="button">4. Dimensions</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#dwFacts" type="button">5. Facts</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#dwRun" type="button">6. Run</button></li>
+  </ul>
+
+  <div class="tab-content pt-3">
+    <!-- 0 Schema Profile -->
+    <div class="tab-pane fade show active" id="dwProfile">
+      <div class="dw-card card mb-3">
+        <div class="card-header">شناسایی روابط + حذف ستون‌های پرNull</div>
+        <div class="card-body">
+          <p class="small text-muted mb-2">
+            روی همه جداول <code class="dw-mono">tan_sftp_*</code> درصد Null محاسبه می‌شود.
+            ستون‌هایی با Null بیشتر از آستانه (&gt;۵۰٪) برای حذف پیشنهاد می‌شوند.
+            روابط از روی نام ستون مشترک (مثل <code>*_ID</code>) و سازگاری نوع داده استنباط می‌شوند.
+          </p>
+          <div class="row g-2 align-items-end mb-3">
+            <div class="col-md-2">
+              <label class="form-label small mb-0">Null threshold %</label>
+              <input type="number" class="form-control form-control-sm" id="dwNullThreshold" value="50" min="1" max="100">
+            </div>
+            <div class="col-md-3 d-flex align-items-center gap-2 pt-3">
+              <div class="form-check mb-0">
+                <input class="form-check-input" type="checkbox" id="dwForceFullScan">
+                <label class="form-check-label small" for="dwForceFullScan">Full scan (جداول خیلی بزرگ)</label>
+              </div>
+            </div>
+            <div class="col-md-7 d-flex gap-2 flex-wrap">
+              <button type="button" class="btn btn-primary btn-sm" id="dwRunProfile">Analyze schema</button>
+              <button type="button" class="btn btn-outline-secondary btn-sm" id="dwDryDropNulls">Dry-run DROP</button>
+              <button type="button" class="btn btn-danger btn-sm" id="dwDropNulls">DROP columns &gt; threshold</button>
+              <span class="small align-self-center" id="dwProfileMsg"></span>
+            </div>
+          </div>
+          <div class="row g-3 mb-2">
+            <div class="col-auto"><span class="text-muted small">Tables</span> <strong id="dwProfTables">—</strong></div>
+            <div class="col-auto"><span class="text-muted small">Drop candidates</span> <strong id="dwProfDrops" class="text-danger">—</strong></div>
+            <div class="col-auto"><span class="text-muted small">Relationships</span> <strong id="dwProfRels">—</strong></div>
+          </div>
+          <ul class="nav nav-pills mb-2">
+            <li class="nav-item"><button class="nav-link active btn btn-sm" type="button" id="dwShowDrops">High-null columns</button></li>
+            <li class="nav-item"><button class="nav-link btn btn-sm" type="button" id="dwShowRels">Relationships</button></li>
+          </ul>
+          <div class="table-responsive dw-col-grid border rounded" id="dwProfileDropsWrap">
+            <table class="table table-sm table-hover mb-0">
+              <thead>
+                <tr>
+                  <th><input type="checkbox" id="dwDropSelectAll" checked></th>
+                  <th>Table</th><th>Column</th><th>Null %</th><th>Rows</th><th>Type</th><th>Notes</th>
+                </tr>
+              </thead>
+              <tbody id="dwProfileDropsBody">
+                <tr><td colspan="7" class="text-muted text-center">Run Analyze schema</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="table-responsive dw-col-grid border rounded d-none" id="dwProfileRelsWrap">
+            <table class="table table-sm table-hover mb-0">
+              <thead>
+                <tr><th>Column</th><th>Left</th><th>Right</th><th>Confidence</th><th>Kind</th></tr>
+              </thead>
+              <tbody id="dwProfileRelsBody">
+                <tr><td colspan="5" class="text-muted text-center">Run Analyze schema</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <pre class="dw-log mt-3 d-none" id="dwDropLog"></pre>
+
+          <hr class="my-3">
+          <h6 class="fw-semibold">DATASOURCE ↔ FORMCONF_OPTIONS (OPTIONLABEL)</h6>
+          <p class="small text-muted mb-2">
+            برای همه جداول <code class="dw-mono">tan_sftp_TBL_*_DATASOURCE</code>:
+            مقادیر فیلدها با <code class="dw-mono">FORMCONF_OPTIONS._csv_ID</code> جفت می‌شوند
+            و <code class="dw-mono">OPTIONLABEL</code> + <code class="dw-mono">DATASOURCEID</code> برمی‌گردد.
+            خروجی: جدول lookup <code class="dw-mono">tan_dim_formconf_option</code>
+            و ویوهای <code class="dw-mono">VW_…_DATASOURCE_labeled</code>.
+          </p>
+          <div class="d-flex gap-2 flex-wrap mb-2">
+            <button type="button" class="btn btn-success btn-sm" id="dwDeployDsLabels">
+              Deploy option-label views
+            </button>
+            <span class="small align-self-center" id="dwDsLabelMsg"></span>
+          </div>
+          <div class="table-responsive dw-col-grid border rounded">
+            <table class="table table-sm mb-0">
+              <thead>
+                <tr><th>Table</th><th>Column</th><th>DATASOURCEID</th><th>Hit</th><th>Label col</th></tr>
+              </thead>
+              <tbody id="dwDsLabelMapBody">
+                <tr><td colspan="5" class="text-muted text-center">Run Deploy option-label views</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <pre class="dw-log mt-2 d-none" id="dwDsLabelLog"></pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- 1 Connection -->
+    <div class="tab-pane fade" id="dwConn">
+      <div class="dw-card card">
+        <div class="card-header">Data Warehouse مقصد (داینامیک)</div>
+        <div class="card-body">
+          <div class="row g-2 align-items-end mb-3">
+            <div class="col-md-4">
+              <label class="form-label small mb-0">Saved profiles</label>
+              <select class="form-select form-select-sm" id="dwProfileSelect">
+                <option value="">— New —</option>
+                {% for p in profiles %}
+                <option value="{{ p.id }}">{{ p.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-8 d-flex gap-2 flex-wrap">
+              <button type="button" class="btn btn-outline-secondary btn-sm" id="dwPrefillSftp">Prefill from SFTP dest_db</button>
+              <button type="button" class="btn btn-outline-danger btn-sm" id="dwDeleteProfile">Delete profile</button>
+            </div>
+          </div>
+          <div class="row g-2">
+            <div class="col-md-3">
+              <label class="form-label small mb-0">Profile name</label>
+              <input class="form-control form-control-sm" id="dwProfName" placeholder="OPS DW">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label small mb-0">Server / Host</label>
+              <input class="form-control form-control-sm" id="dwProfHost" placeholder="10.19.159.82">
+            </div>
+            <div class="col-md-2">
+              <label class="form-label small mb-0">Port</label>
+              <input class="form-control form-control-sm" id="dwProfPort" value="1433">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small mb-0">Database</label>
+              <input class="form-control form-control-sm" id="dwProfDb" placeholder="WF_DW">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label small mb-0">Username</label>
+              <input class="form-control form-control-sm" id="dwProfUser">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label small mb-0">Password</label>
+              <input type="password" class="form-control form-control-sm" id="dwProfPass" placeholder="blank = keep">
+            </div>
+            <div class="col-md-3 d-flex align-items-end">
+              <div class="form-check">
+                <input class="form-check-input" type="checkbox" id="dwProfDefault">
+                <label class="form-check-label small" for="dwProfDefault">Default profile</label>
+              </div>
+            </div>
+            <div class="col-md-12 d-flex gap-2 mt-2">
+              <button type="button" class="btn btn-primary btn-sm" id="dwSaveProfile">Save connection</button>
+              <button type="button" class="btn btn-success btn-sm" id="dwTestProfile">Test connection</button>
+              <span class="small align-self-center" id="dwConnMsg"></span>
+            </div>
+          </div>
+          <hr>
+          <div class="row g-2">
+            <div class="col-md-4">
+              <label class="form-label small mb-0">Dest schemas (after test)</label>
+              <select class="form-select form-select-sm" id="dwDestSchema"></select>
+            </div>
+            <div class="col-md-8">
+              <label class="form-label small mb-0">Existing tables in schema</label>
+              <select class="form-select form-select-sm" id="dwDestTables" size="4"></select>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2 Sources -->
+    <div class="tab-pane fade" id="dwSources">
+      <div class="dw-card card">
+        <div class="card-header d-flex justify-content-between">
+          <span>Source tables (WF / tan_sftp_*)</span>
+          <button type="button" class="btn btn-outline-primary btn-sm" id="dwRefreshSources">Refresh</button>
+        </div>
+        <div class="card-body">
+          <div class="row g-3">
+            <div class="col-md-5">
+              <input class="form-control form-control-sm mb-2" id="dwSourceFilter" placeholder="Filter table name…">
+              <div class="dw-col-grid border rounded">
+                <table class="table table-sm table-hover mb-0">
+                  <thead><tr><th></th><th>Table</th><th>Rows</th></tr></thead>
+                  <tbody id="dwSourceTableBody"></tbody>
+                </table>
+              </div>
+              <button type="button" class="btn btn-primary btn-sm mt-2" id="dwAddSources">Add selected sources</button>
+            </div>
+            <div class="col-md-7">
+              <div class="mb-2" id="dwSelectedSources"></div>
+              <div class="dw-col-grid border rounded">
+                <table class="table table-sm mb-0">
+                  <thead><tr><th>Column</th><th>Type</th><th>Nullable</th></tr></thead>
+                  <tbody id="dwSourceColsBody"><tr><td colspan="3" class="text-muted text-center">Select a source chip</td></tr></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3 Cleanse -->
+    <div class="tab-pane fade" id="dwCleanse">
+      <div class="dw-card card">
+        <div class="card-header">Cleanse &amp; Convert — drop / rename / cast / derived</div>
+        <div class="card-body">
+          <div class="row g-2 mb-2">
+            <div class="col-md-4">
+              <label class="form-label small mb-0">Source</label>
+              <select class="form-select form-select-sm" id="dwCleanseSource"></select>
+            </div>
+            <div class="col-md-8 d-flex align-items-end gap-2">
+              <button type="button" class="btn btn-outline-primary btn-sm" id="dwPreviewTransform">Preview TOP 50</button>
+              <button type="button" class="btn btn-success btn-sm" id="dwApplyTransform">Apply to package</button>
+            </div>
+          </div>
+          <div class="dw-col-grid border rounded mb-2">
+            <table class="table table-sm mb-0">
+              <thead>
+                <tr>
+                  <th>Keep</th><th>Column</th><th>Rename to</th><th>SQL type</th>
+                </tr>
+              </thead>
+              <tbody id="dwCleanseCols"></tbody>
+            </table>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small mb-0">Derived columns (optional)</label>
+            <div id="dwDerivedList"></div>
+            <button type="button" class="btn btn-outline-secondary btn-sm" id="dwAddDerived">+ Derived</button>
+          </div>
+          <div class="dw-preview border rounded p-2 bg-light">
+            <div class="small text-muted mb-1">Preview</div>
+            <pre class="dw-mono mb-0" id="dwPreviewSql"></pre>
+            <div class="table-responsive mt-2">
+              <table class="table table-sm table-bordered mb-0" id="dwPreviewTable"></table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4 Dimensions -->
+    <div class="tab-pane fade" id="dwDims">
+      <div class="dw-card card">
+        <div class="card-header d-flex justify-content-between">
+          <span>Dimensions (دونه به دونه)</span>
+          <button type="button" class="btn btn-primary btn-sm" id="dwAddDim">+ Dimension</button>
+        </div>
+        <div class="card-body" id="dwDimsList">
+          <p class="text-muted small mb-0">Add a Dimension: choose source, dest table name, business keys, attributes.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5 Facts -->
+    <div class="tab-pane fade" id="dwFacts">
+      <div class="dw-card card">
+        <div class="card-header d-flex justify-content-between">
+          <span>Facts (دونه به دونه)</span>
+          <button type="button" class="btn btn-primary btn-sm" id="dwAddFact">+ Fact</button>
+        </div>
+        <div class="card-body" id="dwFactsList">
+          <p class="text-muted small mb-0">Add a Fact: grain keys, measures, links to Dimension SKs.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6 Run -->
+    <div class="tab-pane fade" id="dwRun">
+      <div class="dw-card card mb-3">
+        <div class="card-header">Execute</div>
+        <div class="card-body">
+          <div class="form-check mb-2">
+            <input class="form-check-input" type="checkbox" id="dwCreateIfMissing" checked>
+            <label class="form-check-label" for="dwCreateIfMissing">CREATE missing Dim/Fact tables on destination</label>
+          </div>
+          <div class="d-flex gap-2 flex-wrap mb-3">
+            <button type="button" class="btn btn-outline-primary" id="dwCreateTablesOnly">Create tables only</button>
+            <button type="button" class="btn btn-success" id="dwRunPackage">Run package (load)</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" id="dwRefreshRuns">Refresh history</button>
+          </div>
+          <div class="dw-log" id="dwRunLog">Ready.</div>
+          <div class="table-responsive mt-3">
+            <table class="table table-sm">
+              <thead><tr><th>ID</th><th>Status</th><th>Started</th><th>Finished</th><th>Error</th></tr></thead>
+              <tbody id="dwRunsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{{ dw_client_config|json_script:"dw-client-config" }}
+<script src="{% static 'services/js/dw_studio.js' %}?v=20261121c"></script>
+{% endblock %}

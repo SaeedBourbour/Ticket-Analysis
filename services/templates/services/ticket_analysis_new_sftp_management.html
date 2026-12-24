@@ -1,0 +1,883 @@
+{% extends 'services/base.html' %}
+{% load shamsi_date %}
+
+{% block title %}Ticket Analysis New SFTP{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-3">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h2 class="mb-1"><i class="fas fa-cloud-download-alt me-2"></i>Ticket Analysis New — SFTP</h2>
+            <p class="text-muted mb-0">
+                ۱) دانلود CSV از مسیر SFTP به مسیر محلی که تنظیم می‌کنید
+                (پیش‌فرض ops: <code>…\services\SDM_Data</code>) —
+                ۲) Upsert بدون تکرار به <code>dbo.tan_sftp_*</code>
+                (رکورد تغییرکرده به‌روز می‌شود) —
+                ۳) رفرش خودکار All Tickets / Workflow Tickets / QA —
+                ۴) زمان‌بندی پویا بر حسب <strong>ساعت</strong>.
+                فایل‌ها UTF-8 باشند.
+            </p>
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+            <a class="btn btn-primary" href="{% url 'dw_studio_home' %}">
+                <i class="fas fa-database me-1"></i>Data Cleansing &amp; Conversion / DW Studio
+            </a>
+            <a class="btn btn-outline-primary" href="{% url 'tan_view_builder_home' %}">
+                <i class="fas fa-project-diagram me-1"></i>SFTP Data View / Join Wizard
+            </a>
+            <a class="btn btn-outline-secondary" href="{% url 'data_cleansing_management' %}">DataCleansing (CSV)</a>
+            <a class="btn btn-outline-secondary" href="{% url 'ticket_analysis_new' %}">Open Ticket Analysis New</a>
+        </div>
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+        <div class="alert alert-{{ message.tags|default:'info' }}">{{ message }}</div>
+        {% endfor %}
+    {% endif %}
+
+    <div class="row g-3">
+        <div class="col-xl-7">
+            <div class="card h-100">
+                <div class="card-header fw-semibold">SFTP source · local folder · schedule · destination DB</div>
+                <div class="card-body">
+                    <form method="post" id="tanSftpSettingsForm">
+                        {% csrf_token %}
+                        <h6 class="text-uppercase text-muted small mb-2">1) SFTP source</h6>
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-8">
+                                <label class="form-label">Host</label>
+                                <input class="form-control" name="sftp_host" value="{{ config.sftp_host }}" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Port</label>
+                                <input class="form-control" type="number" min="1" max="65535" name="sftp_port" value="{{ config.sftp_port }}" required>
+                            </div>
+                            <div class="col-md-5">
+                                <label class="form-label">Username</label>
+                                <input class="form-control" name="sftp_username" value="{{ config.sftp_username }}" required>
+                            </div>
+                            <div class="col-md-7">
+                                <label class="form-label">Password</label>
+                                <input class="form-control" type="password" name="sftp_password" value=""
+                                       autocomplete="new-password"
+                                       placeholder="{% if password_configured %}خالی بگذارید تا پسورد فعلی حفظ شود{% else %}پسورد SFTP{% endif %}">
+                                <div class="form-text">
+                                    {% if password_from_env %}Using <code>TAN_SFTP_PASSWORD</code> from the server environment.{% else %}برای لاگین به دایرکتوری مبدأ لازم است.{% endif %}
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label">مسیر مبدأ روی SFTP</label>
+                                <input class="form-control font-monospace" name="sftp_remote_path" value="{{ config.sftp_remote_path }}" required
+                                       placeholder="/home/ics-bi/SDM_Data">
+                            </div>
+                        </div>
+
+                        <h6 class="text-uppercase text-muted small mb-2">2) مسیر مقصد محلی (Paste CSV)</h6>
+                        <div class="row g-3 mb-3">
+                            <div class="col-12">
+                                <label class="form-label">Local destination folder</label>
+                                <input class="form-control font-monospace" name="local_dest_path"
+                                       value="{{ config.local_dest_path }}"
+                                       placeholder="C:\NewProject\ServiceManager\ServiceManager\services\SDM_Data">
+                                <div class="form-text">
+                                    خالی = پیش‌فرض <code>{{ local_sdm_cache_dir }}</code>.
+                                    هر sync با همان نام فایل‌ها overwrite می‌کند.
+                                </div>
+                            </div>
+                        </div>
+
+                        <h6 class="text-uppercase text-muted small mb-2">3) زمان‌بندی (ساعت)</h6>
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-4">
+                                <label class="form-label">هر چند ساعت یک‌بار از SFTP؟</label>
+                                <input class="form-control" type="number" min="0.25" max="168" step="0.25"
+                                       name="sync_interval_hours" value="{{ sync_interval_hours }}" required>
+                                <div class="form-text">
+                                    پیشنهاد: <strong>6</strong> ساعت — از <strong>05:30</strong> محلی
+                                    (۵:۳۰ / ۱۱:۳۰ / ۱۷:۳۰ / ۲۳:۳۰). الان ≈ {{ config.sync_interval_minutes }} دقیقه.
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">رفرش All Tickets (ساعت)</label>
+                                <input class="form-control" type="number" min="0.25" max="168" step="0.25"
+                                       name="all_tickets_refresh_hours"
+                                       value="{{ all_tickets_refresh_hours }}" required>
+                                <div class="form-text">پیشنهاد: همان ۶ ساعت — جدول live + نقش‌ها را از SFTP تازه می‌کند.</div>
+                            </div>
+                            <div class="col-md-4 d-flex align-items-end">
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="checkbox" name="sync_enabled" id="syncEnabled"
+                                           {% if config.sync_enabled %}checked{% endif %}>
+                                    <label class="form-check-label" for="syncEnabled">همگام‌سازی خودکار روشن</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <h6 class="text-uppercase text-muted small mb-2">4) دیتابیس مقصد (tan_sftp_* upsert)</h6>
+                        <div class="row g-3">
+                            <div class="col-md-8">
+                                <label class="form-label">SQL Host</label>
+                                <input class="form-control" name="dest_db_host" id="destDbHost"
+                                       value="{{ config.dest_db_host }}"
+                                       placeholder="خالی = همان دیتابیس اپ (DATABASES default)">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Port</label>
+                                <input class="form-control" type="number" min="1" max="65535" name="dest_db_port" id="destDbPort"
+                                       value="{{ config.dest_db_port|default:1433 }}">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Database</label>
+                                <input class="form-control" name="dest_db_name" id="destDbName"
+                                       value="{{ config.dest_db_name|default:'WF' }}">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Username</label>
+                                <input class="form-control" name="dest_db_user" id="destDbUser"
+                                       value="{{ config.dest_db_user }}">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Password</label>
+                                <input class="form-control" type="password" name="dest_db_password" id="destDbPassword" value=""
+                                       autocomplete="new-password"
+                                       placeholder="{% if dest_db_configured %}خالی = حفظ پسورد فعلی{% else %}پسورد SQL{% endif %}">
+                            </div>
+                            <div class="col-12">
+                                <div class="form-text">
+                                    داده تکراری insert نمی‌شود؛ اگر حتی یک فیلد تغییر کرده باشد UPDATE می‌شود
+                                    (<code>natural_key</code> + <code>row_hash</code>).
+                                    بعد از هر sync موفق، ویوهای All Tickets / Workflow / QA هم رفرش می‌شوند.
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-semibold">نگاشت CSV → جدول SQL</label>
+                                <p class="form-text mb-2">
+                                    برای هر فایل مشخص کنید دقیقاً در کدام جدول دیتابیس مقصد برود.
+                                    فقط حروف/عدد/_ مجاز است (مثال: <code>tan_sftp_NF_SYS_PROCESS</code>).
+                                    خالی = پیش‌فرض خودکار.
+                                </p>
+                                <div class="table-responsive" style="max-height:320px;overflow:auto;">
+                                    <table class="table table-sm table-bordered align-middle mb-0">
+                                        <thead class="table-light sticky-top">
+                                            <tr>
+                                                <th style="min-width:220px;">فایل CSV</th>
+                                                <th>جدول مقصد (dbo.…)</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                        {% for row in csv_table_rows %}
+                                            <tr>
+                                                <td class="font-monospace small">{{ row.csv }}</td>
+                                                <td>
+                                                    <input class="form-control form-control-sm font-monospace"
+                                                           name="csv_table__{{ row.csv }}"
+                                                           value="{{ row.table }}"
+                                                           placeholder="{{ row.default_table }}">
+                                                </td>
+                                            </tr>
+                                        {% empty %}
+                                            <tr><td colspan="2" class="text-muted">لیست CSV در دسترس نیست.</td></tr>
+                                        {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="d-flex gap-2 mt-3 flex-wrap">
+                            <button class="btn btn-primary" type="submit"><i class="fas fa-save me-1"></i>ذخیره تنظیمات</button>
+                            <button class="btn btn-outline-info" type="button" id="testConnectionBtn">Test SFTP</button>
+                            <button class="btn btn-outline-secondary" type="button" id="testDestDbBtn">Test SQL مقصد</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-5">
+            <div class="card h-100">
+                <div class="card-header fw-semibold">وضعیت انتقال / Import</div>
+                <div class="card-body">
+                    <dl class="row small mb-3">
+                        <dt class="col-5">SFTP password</dt>
+                        <dd class="col-7">{% if password_configured %}<span class="badge bg-success">Configured</span>{% else %}<span class="badge bg-danger">Missing</span>{% endif %}</dd>
+                        <dt class="col-5">Dest SQL</dt>
+                        <dd class="col-7">{% if dest_db_configured %}<span class="badge bg-success">Custom</span>{% else %}<span class="badge bg-secondary">App default</span>{% endif %}</dd>
+                        <dt class="col-5">Local folder</dt>
+                        <dd class="col-7 text-break font-monospace small">{{ local_sdm_cache_dir }}</dd>
+                        <dt class="col-5">Active batch</dt>
+                        <dd class="col-7 text-break font-monospace" id="activeBatch">{{ sync_status.active_batch_id|default:'—' }}</dd>
+                        <dt class="col-5">Last status</dt>
+                        <dd class="col-7" id="lastStatus">{{ sync_status.last_sync_status }}</dd>
+                        <dt class="col-5">Tickets</dt>
+                        <dd class="col-7" id="ticketCount">{{ sync_status.total_snapshot_count }}</dd>
+                        <dt class="col-5">Workflow events</dt>
+                        <dd class="col-7" id="eventCount">{{ sync_status.workflow_event_count }}</dd>
+                        <dt class="col-5">Last sync</dt>
+                        <dd class="col-7">{% if config.last_sync_at %}{{ config.last_sync_at|shamsi_date:"%Y/%m/%d %H:%M" }}{% else %}—{% endif %}</dd>
+                    </dl>
+                    <div class="alert alert-secondary small" id="syncMessage">{{ sync_status.last_sync_message|default:'No import has run yet.' }}</div>
+                    <div class="d-flex gap-2 flex-wrap">
+                        <button class="btn btn-success" type="button" id="syncNowBtn">Sync now</button>
+                        <button class="btn btn-outline-warning" type="button" id="dryRunBtn">Validate only</button>
+                        <button class="btn btn-outline-danger" type="button" id="fullSyncBtn">Force full sync</button>
+                    </div>
+                    <p class="form-text mb-0 mt-2">
+                        Sync از SFTP → مسیر محلی → upsert به SQL → رفرش ویوهای داشبورد.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mt-3 border-primary">
+        <div class="card-header fw-semibold bg-primary text-white">
+            داشبورد لاگ انتقال — تعداد رکورد هر CSV / جدول
+        </div>
+        <div class="card-body small">
+            <div class="row g-2 mb-3">
+                <div class="col-6 col-md-3">
+                    <div class="border rounded p-2 h-100">
+                        <div class="text-muted">زمان آخرین ثبت</div>
+                        <div class="fs-6 fw-semibold" id="dashCapturedAt">{% if dash_totals.captured_at %}{{ dash_totals.captured_at }}{% else %}—{% endif %}</div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="border rounded p-2 h-100">
+                        <div class="text-muted">تعداد فایل CSV</div>
+                        <div class="fs-5 fw-semibold">{{ dash_totals.files|default:0 }}</div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="border rounded p-2 h-100">
+                        <div class="text-muted">جمع ردیف CSV</div>
+                        <div class="fs-5 fw-semibold">{{ dash_totals.csv_rows|default:0 }}</div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="border rounded p-2 h-100">
+                        <div class="text-muted">Upserted / Unchanged</div>
+                        <div class="fs-6 fw-semibold">{{ dash_totals.upserted|default:0 }} / {{ dash_totals.unchanged|default:0 }}</div>
+                    </div>
+                </div>
+            </div>
+            <p class="mb-2 text-muted">
+                Batch: <code class="font-monospace">{{ dash_totals.batch_id|default:'—' }}</code>
+                · پوشه: <code>{{ local_sdm_cache_dir }}</code>
+                · وضعیت آخرین run:
+                {% if latest_run %}
+                    <span class="badge {% if latest_run.status == 'success' %}bg-success{% elif latest_run.status == 'failed' %}bg-danger{% elif latest_run.status == 'running' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">{{ latest_run.status }}</span>
+                    ({{ latest_run.started_at }})
+                    {% if latest_attempt and latest_attempt.pk != latest_run.pk %}
+                    <span class="text-muted small ms-1">· آخرین تلاش:
+                        <span class="badge {% if latest_attempt.status == 'success' %}bg-success{% elif latest_attempt.status == 'failed' %}bg-danger{% elif latest_attempt.status == 'running' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">{{ latest_attempt.status }}</span>
+                        ({{ latest_attempt.started_at }})
+                    </span>
+                    {% endif %}
+                    {% if latest_attempt and latest_attempt.status == 'failed' and latest_attempt.error_summary %}
+                    <div class="small text-danger mt-1">{{ latest_attempt.error_summary|truncatechars:220 }}</div>
+                    {% elif latest_run.status == 'failed' and latest_run.error_summary %}
+                    <div class="small text-danger mt-1">{{ latest_run.error_summary|truncatechars:220 }}</div>
+                    {% endif %}
+                {% else %}—{% endif %}
+            </p>
+            {% if recent_history_batches %}
+            <div class="table-responsive mb-3">
+                <table class="table table-sm table-bordered mb-0">
+                    <thead><tr><th>زمان</th><th>Batch</th><th>فایل‌ها</th></tr></thead>
+                    <tbody>
+                    {% for b in recent_history_batches %}
+                        <tr>
+                            <td>{{ b.captured_at }}</td>
+                            <td class="font-monospace">{{ b.batch_id }}</td>
+                            <td>{{ b.file_count }}</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% endif %}
+            {% if table_history %}
+            <div class="table-responsive">
+                <table class="table table-sm table-striped align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>CSV</th>
+                            <th>جدول SQL</th>
+                            <th>ردیف CSV</th>
+                            <th>ردیف جدول</th>
+                            <th>Upserted</th>
+                            <th>Unchanged</th>
+                            <th>وضعیت</th>
+                            <th>زمان</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% for h in table_history %}
+                        <tr>
+                            <td>{{ h.filename }}</td>
+                            <td class="font-monospace">{{ h.sql_table_name|default:'—' }}</td>
+                            <td>{{ h.csv_row_count }}</td>
+                            <td>{{ h.table_row_count }}</td>
+                            <td>{{ h.rows_upserted }}</td>
+                            <td>{{ h.rows_unchanged }}</td>
+                            <td>
+                                {% if h.status == 'imported' or h.status == 'success' %}
+                                    <span class="badge bg-success">{{ h.status }}</span>
+                                {% elif h.status == 'deferred' %}
+                                    <span class="badge bg-warning text-dark">{{ h.status }}</span>
+                                {% elif h.status == 'failed' or h.status == 'error' %}
+                                    <span class="badge bg-danger">{{ h.status }}</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">{{ h.status|default:'—' }}</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-nowrap">{{ h.captured_at }}</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="alert alert-secondary mb-0">هنوز لاگی نیست — یک Sync now / Force full sync موفق اجرا کنید.</div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="card mt-3">
+        <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div>
+                <span class="fw-semibold">SFTP table previews</span>
+                <span class="text-muted small ms-2">First 10 rows, last 10 rows, and exact row count for every CSV</span>
+            </div>
+            <button class="btn btn-sm btn-outline-primary" type="button" id="reloadPreviewsBtn">
+                <i class="fas fa-sync-alt me-1"></i>Reload previews
+            </button>
+        </div>
+        <div class="card-body">
+            <div class="alert alert-info small mb-3" id="previewProgress">
+                Preview discovery starts automatically after the page loads.
+            </div>
+            <div class="accordion" id="sftpPreviewAccordion"></div>
+        </div>
+    </div>
+
+    <div class="card mt-3" id="powerBiCard">
+        <div class="card-header fw-semibold">Power BI / dashboards — fast sources only</div>
+        <div class="card-body small">
+            <p class="mb-2">
+                Connect Power BI Desktop to SQL Server database <strong>WF</strong>
+                and import <em>only</em> the objects below. Designing against
+                <code>VW_TAN_ALL_TICKETS</code> is what makes dashboards take 30+ minutes.
+            </p>
+            <div class="table-responsive">
+                <table class="table table-sm table-bordered align-middle mb-2">
+                    <thead><tr><th>Kind</th><th>Object</th><th>Use for</th></tr></thead>
+                    <tbody>
+                    {% for kind, name, note in powerbi_sources %}
+                        <tr>
+                            <td>{{ kind }}</td>
+                            <td class="font-monospace">dbo.{{ name }}</td>
+                            <td>{{ note }}</td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="3" class="text-muted">Catalog unavailable.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <p class="mb-1 fw-semibold">How to test in SSMS (should be &lt; 1s each):</p>
+            <pre class="bg-light p-2 mb-2" style="white-space:pre-wrap;">SELECT TOP (1000) * FROM dbo.VW_TAN_DASHBOARD_SAMPLE WITH (NOLOCK);
+SELECT TOP (1000) * FROM dbo.VW_TAN_ALL_TICKETS_LIVE WITH (NOLOCK);
+SELECT TOP (1000) * FROM dbo.VW_TAN_BI_TICKET_STEPS_CURRENT WITH (NOLOCK);
+SELECT TOP (1000) * FROM dbo.VW_TAN_BI_CAPACITY_CURRENT WITH (NOLOCK);</pre>
+            <p class="mb-0 text-danger">
+                Do <strong>not</strong> use
+                <code>dbo.VW_TAN_ALL_TICKETS</code>,
+                <code>dbo.VW_TAN_BI_TICKET_STEPS</code>, or
+                <code>dbo.VW_TAN_BI_CAPACITY</code> in Power BI.
+            </p>
+        </div>
+    </div>
+
+    <div class="card mt-3" id="wfLogCard">
+        <div class="card-header fw-semibold">WF transaction log (SQL Server)</div>
+        <div class="card-body small">
+            <p class="text-muted mb-2">
+                <code>DBCC SHRINKFILE</code> alone often fails until <strong>BACKUP LOG</strong> (FULL recovery).
+                Backup path must exist on the <strong>SQL Server</strong> machine (10.19.159.82), e.g.
+                <code>F:\BackupWF\WF_log_emergency.trn</code> — not <code>F:\Backup\WF\</code> unless that folder exists.
+                If the path is missing or the disk is full, enable <strong>Emergency SIMPLE</strong> (breaks log chain; take FULL DB backup after).
+            </p>
+            <pre class="bg-light p-2 small" id="wfLogDiag" style="max-height:200px;overflow:auto;">Loading…</pre>
+            <div class="row g-2 align-items-end mt-2">
+                <div class="col-md-5">
+                    <label class="form-label mb-0">BACKUP path (SQL host)</label>
+                    <input class="form-control form-control-sm font-monospace" id="wfLogBackupPath"
+                           value="{{ wf_log_backup_disk_path|default:'F:\BackupWF\WF_log_emergency.trn' }}"
+                           placeholder="F:\BackupWF\WF_log_emergency.trn">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label mb-0">Target MB</label>
+                    <input class="form-control form-control-sm" type="number" id="wfLogTargetMb" value="2048" min="64">
+                </div>
+                <div class="col-md-5 d-flex gap-2 flex-wrap align-items-center">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" id="wfLogRefreshBtn">Report</button>
+                    <button type="button" class="btn btn-sm btn-outline-primary" id="wfLogPlanBtn">Dry-run plan</button>
+                    {% if user.is_superuser %}
+                    <button type="button" class="btn btn-sm btn-danger" id="wfLogExecuteBtn">Run BACKUP + shrink</button>
+                    <div class="form-check mb-0 ms-1">
+                        <input class="form-check-input" type="checkbox" id="wfLogEmergencySimple">
+                        <label class="form-check-label" for="wfLogEmergencySimple" title="Use when BACKUP path missing/full (OS error 3/112)">Emergency SIMPLE</label>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            <div id="wfLogJobHint" class="small alert alert-secondary py-2 mb-0 mt-2" hidden></div>
+            <div id="wfLogResult" class="mt-2 text-break small"></div>
+            <details class="mt-2 small" id="wfLogResultDetails" hidden>
+                <summary class="text-muted">Full JSON response</summary>
+                <pre class="bg-light p-2 small mb-0" id="wfLogResultRaw" style="max-height:240px;overflow:auto;"></pre>
+            </details>
+        </div>
+    </div>
+
+    <div class="card mt-3" id="recentRunsCard">
+        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <span class="fw-semibold">Recent runs</span>
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <div class="form-check form-check-inline mb-0 small">
+                    <input class="form-check-input" type="checkbox" id="clearRunsKeepActive" checked>
+                    <label class="form-check-label" for="clearRunsKeepActive">Keep active batch run</label>
+                </div>
+                <button type="button" class="btn btn-sm btn-outline-danger" id="clearRunsBtn">
+                    <i class="fas fa-trash-alt me-1"></i>Clear history
+                </button>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm table-striped mb-0 align-middle">
+                <thead><tr><th>Started</th><th>Status</th><th>Trigger</th><th>Batch</th><th>Files</th><th>Rows</th><th>Tickets</th><th>Events</th><th>Message</th></tr></thead>
+                <tbody id="recentRunsBody">
+                {% for run in runs %}
+                    <tr>
+                        <td>{{ run.started_at|date:'Y-m-d H:i:s' }}</td>
+                        <td><span class="badge {% if run.status == 'success' %}bg-success{% elif run.status == 'failed' %}bg-danger{% elif run.status == 'running' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">{{ run.status }}</span></td>
+                        <td>{{ run.trigger }}</td>
+                        <td class="font-monospace small">{{ run.batch_id }}</td>
+                        <td>{{ run.files_imported }}/{{ run.files_discovered }}</td>
+                        <td>{{ run.rows_read }}</td>
+                        <td>{{ run.tickets_published }}</td>
+                        <td>{{ run.workflow_events_published }}</td>
+                        <td class="text-break">
+                            {{ run.error_summary|default:'—' }}
+                            {% if run.source_files.all %}
+                            <details class="mt-1">
+                                <summary class="small text-primary">Per-file row history</summary>
+                                <div class="table-responsive mt-1">
+                                    <table class="table table-bordered table-sm mb-0 small">
+                                        <thead>
+                                            <tr><th>CSV</th><th>Status</th><th>Rows</th><th>Rejected</th><th>Size</th></tr>
+                                        </thead>
+                                        <tbody>
+                                        {% for file in run.source_files.all %}
+                                            <tr>
+                                                <td class="font-monospace">{{ file.filename }}</td>
+                                                <td>{{ file.status }}</td>
+                                                <td>{{ file.row_count }}</td>
+                                                <td>{{ file.rejected_count }}</td>
+                                                <td>{{ file.remote_size|filesizeformat }}</td>
+                                            </tr>
+                                        {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </details>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="9" class="text-center text-muted py-3">No runs yet.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<form class="d-none">{% csrf_token %}</form>
+<script>
+(() => {
+    const csrf = document.querySelector('[name=csrfmiddlewaretoken]').value;
+    const message = document.getElementById('syncMessage');
+    async function post(url, values = {}) {
+        const body = new URLSearchParams(values);
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: {'X-CSRFToken': csrf, 'Content-Type': 'application/x-www-form-urlencoded'},
+            body
+        });
+        const data = await response.json();
+        if (!response.ok || data.success === false) throw new Error(data.message || data.error || 'Request failed');
+        return data;
+    }
+    document.getElementById('testConnectionBtn').addEventListener('click', async () => {
+        message.textContent = 'Testing SFTP connection…';
+        try { const data = await post('{% url "ajax_tan_sftp_test" %}'); message.textContent = data.message; }
+        catch (error) { message.textContent = error.message; }
+    });
+    const testDestBtn = document.getElementById('testDestDbBtn');
+    if (testDestBtn) {
+        testDestBtn.addEventListener('click', async () => {
+            message.textContent = 'Testing destination SQL…';
+            try {
+                const data = await post('{% url "ajax_tan_dest_db_test" %}', {
+                    dest_db_host: (document.getElementById('destDbHost') || {}).value || '',
+                    dest_db_port: (document.getElementById('destDbPort') || {}).value || '',
+                    dest_db_name: (document.getElementById('destDbName') || {}).value || '',
+                    dest_db_user: (document.getElementById('destDbUser') || {}).value || '',
+                    dest_db_password: (document.getElementById('destDbPassword') || {}).value || '',
+                });
+                message.textContent = data.message || 'SQL OK';
+            } catch (error) { message.textContent = error.message; }
+        });
+    }
+    async function sync(values) {
+        message.textContent = 'Import requested…';
+        try {
+            const data = await post('{% url "ajax_tan_sftp_sync" %}', values);
+            message.textContent = data.reason === 'sync_started' ? 'Import is running in the background.' : data.reason;
+        } catch (error) { message.textContent = error.message; }
+    }
+    document.getElementById('syncNowBtn').addEventListener('click', () => sync({}));
+    document.getElementById('dryRunBtn').addEventListener('click', () => sync({dry_run: '1'}));
+    document.getElementById('fullSyncBtn').addEventListener('click', () => sync({full: '1'}));
+
+    async function clearRunHistory(forceStuck) {
+        const keepActive = document.getElementById('clearRunsKeepActive').checked;
+        const values = { keep_active_batch: keepActive ? '1' : '0' };
+        if (forceStuck) values.force_stuck = '1';
+        const response = await fetch('{% url "ajax_tan_sftp_clear_runs" %}', {
+            method: 'POST',
+            headers: {'X-CSRFToken': csrf, 'Content-Type': 'application/x-www-form-urlencoded'},
+            body: new URLSearchParams(values),
+        });
+        const data = await response.json();
+        if (!response.ok || data.success === false) {
+            if (data.can_force && !forceStuck && window.confirm(
+                (data.message || 'Import still running.') +
+                '\n\nForce-fail stuck import and clear history? (Data already imported is kept.)'
+            )) {
+                return clearRunHistory(true);
+            }
+            throw new Error(data.message || data.error || 'Request failed');
+        }
+        return data;
+    }
+    document.getElementById('clearRunsBtn').addEventListener('click', async () => {
+        const keepActive = document.getElementById('clearRunsKeepActive').checked;
+        const promptText = keepActive
+            ? 'Remove failed/skipped/dry-run and older run rows from this list? The active batch run row is kept. Imported ticket data is NOT deleted.'
+            : 'Remove ALL completed run history rows? Imported ticket/raw data is still NOT deleted, but no run row will remain for the active batch.';
+        if (!window.confirm(promptText)) return;
+        message.textContent = 'Clearing run history…';
+        try {
+            const data = await clearRunHistory(false);
+            message.textContent = data.message || 'Run history cleared.';
+            window.location.reload();
+        } catch (error) {
+            message.textContent = error.message;
+        }
+    });
+
+    const previewProgress = document.getElementById('previewProgress');
+    const previewAccordion = document.getElementById('sftpPreviewAccordion');
+    const formatNumber = value => new Intl.NumberFormat().format(value || 0);
+    const formatBytes = value => {
+        const bytes = Number(value || 0);
+        if (bytes < 1024) return `${bytes} B`;
+        if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+        return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+    };
+    function appendCell(row, tag, value) {
+        const cell = document.createElement(tag);
+        cell.textContent = value == null || value === '' ? '—' : String(value);
+        cell.style.whiteSpace = 'nowrap';
+        row.appendChild(cell);
+    }
+    function buildPreviewTable(headers, rows, title) {
+        const section = document.createElement('div');
+        const heading = document.createElement('h6');
+        heading.className = 'mt-3 mb-2';
+        heading.textContent = title;
+        section.appendChild(heading);
+        const wrap = document.createElement('div');
+        wrap.className = 'table-responsive border rounded';
+        wrap.style.maxHeight = '420px';
+        const table = document.createElement('table');
+        table.className = 'table table-sm table-striped table-bordered mb-0';
+        const thead = document.createElement('thead');
+        thead.className = 'table-light sticky-top';
+        const headerRow = document.createElement('tr');
+        appendCell(headerRow, 'th', '#');
+        headers.forEach(header => appendCell(headerRow, 'th', header));
+        thead.appendChild(headerRow);
+        table.appendChild(thead);
+        const tbody = document.createElement('tbody');
+        rows.forEach((values, index) => {
+            const row = document.createElement('tr');
+            appendCell(row, 'th', index + 1);
+            values.forEach(value => appendCell(row, 'td', value));
+            tbody.appendChild(row);
+        });
+        table.appendChild(tbody);
+        wrap.appendChild(table);
+        section.appendChild(wrap);
+        return section;
+    }
+    function createPreviewCard(file, index) {
+        const item = document.createElement('div');
+        item.className = 'accordion-item';
+        const headingId = `previewHeading${index}`;
+        const collapseId = `previewCollapse${index}`;
+        const heading = document.createElement('h2');
+        heading.className = 'accordion-header';
+        heading.id = headingId;
+        const button = document.createElement('button');
+        button.className = 'accordion-button collapsed';
+        button.type = 'button';
+        button.dataset.bsToggle = 'collapse';
+        button.dataset.bsTarget = `#${collapseId}`;
+        button.setAttribute('aria-expanded', 'false');
+        button.innerHTML = `<span class="font-monospace"></span><span class="badge bg-secondary ms-2"></span><span class="text-muted small ms-2">Waiting…</span>`;
+        button.querySelector('.font-monospace').textContent = file.filename;
+        button.querySelector('.badge').textContent = formatBytes(file.size);
+        heading.appendChild(button);
+        const collapse = document.createElement('div');
+        collapse.id = collapseId;
+        collapse.className = 'accordion-collapse collapse';
+        collapse.setAttribute('aria-labelledby', headingId);
+        const body = document.createElement('div');
+        body.className = 'accordion-body';
+        body.textContent = 'Loading preview…';
+        collapse.appendChild(body);
+        item.append(heading, collapse);
+        previewAccordion.appendChild(item);
+        return {body, status: button.querySelector('.text-muted')};
+    }
+    async function loadPreviews(forceRefresh = false) {
+        previewAccordion.replaceChildren();
+        previewProgress.className = 'alert alert-info small mb-3';
+        previewProgress.textContent = 'Reading the CSV list from SFTP…';
+        try {
+            const listResponse = await fetch('{% url "ajax_tan_sftp_tables" %}');
+            const listData = await listResponse.json();
+            if (!listResponse.ok || !listData.success) throw new Error(listData.message || 'Could not list SFTP files.');
+            if (!listData.files.length) {
+                previewProgress.textContent = 'No CSV files were found in the configured directory.';
+                return;
+            }
+            const cards = listData.files.map(createPreviewCard);
+            for (let index = 0; index < listData.files.length; index += 1) {
+                const file = listData.files[index];
+                const card = cards[index];
+                previewProgress.textContent = `Loading ${index + 1} of ${listData.files.length}: ${file.filename}`;
+                try {
+                    const url = new URL('{% url "ajax_tan_sftp_table_preview" %}', window.location.origin);
+                    url.searchParams.set('filename', file.filename);
+                    if (forceRefresh) url.searchParams.set('refresh', '1');
+                    const response = await fetch(url);
+                    const rawText = await response.text();
+                    let data;
+                    try {
+                        data = JSON.parse(rawText);
+                    } catch (parseErr) {
+                        const hint = rawText.trim().startsWith('<')
+                            ? ' Server returned HTML (often a timeout on very large CSV files). Try again after deploy or use Sync for import.'
+                            : '';
+                        throw new Error(`Preview response was not JSON (HTTP ${response.status}).${hint}`);
+                    }
+                    if (!response.ok || !data.success) throw new Error(data.message || 'Preview failed.');
+                    card.body.replaceChildren();
+                    const summary = document.createElement('div');
+                    summary.className = 'd-flex gap-2 flex-wrap';
+                    summary.innerHTML = '<span class="badge bg-primary"></span><span class="badge bg-info text-dark"></span><span class="badge bg-light text-dark border"></span>';
+                    const rowLabel = data.total_rows_exact === false ? 'Est. rows' : 'Total rows';
+                    summary.children[0].textContent = `${rowLabel}: ${formatNumber(data.total_rows)}`;
+                    summary.children[1].textContent = `Columns: ${formatNumber(data.headers.length)}`;
+                    summary.children[2].textContent = (data.cached ? 'Cached preview' : 'Live SFTP preview')
+                        + (data.encoding ? ` · ${data.encoding}` : '')
+                        + (data.preview_mode === 'large_file' ? ' · large file sample' : '');
+                    card.body.appendChild(summary);
+                    if (data.total_rows_note) {
+                        const note = document.createElement('div');
+                        note.className = 'alert alert-warning small py-2 mb-2';
+                        note.textContent = data.total_rows_note;
+                        card.body.appendChild(note);
+                    }
+                    card.body.appendChild(buildPreviewTable(data.headers, data.first_rows, 'First 10 rows'));
+                    if ((data.last_rows || []).length) {
+                        card.body.appendChild(buildPreviewTable(data.headers, data.last_rows, 'Last 10 rows'));
+                    }
+                    card.status.textContent = data.total_rows_exact === false
+                        ? `~${formatNumber(data.total_rows)} rows`
+                        : `${formatNumber(data.total_rows)} rows`;
+                } catch (error) {
+                    card.body.textContent = error.message;
+                    card.status.textContent = 'Failed';
+                    card.status.classList.add('text-danger');
+                }
+            }
+            previewProgress.className = 'alert alert-success small mb-3';
+            previewProgress.textContent = `${listData.files.length} CSV table previews loaded.`;
+        } catch (error) {
+            previewProgress.className = 'alert alert-danger small mb-3';
+            previewProgress.textContent = error.message;
+        }
+    }
+    document.getElementById('reloadPreviewsBtn').addEventListener('click', () => loadPreviews(true));
+    loadPreviews();
+
+    function renderWfLogMaintenanceResult(data, responseOk) {
+        const summaryEl = document.getElementById('wfLogResult');
+        const rawEl = document.getElementById('wfLogResultRaw');
+        const detailsEl = document.getElementById('wfLogResultDetails');
+        if (!summaryEl) return;
+        if (rawEl) rawEl.textContent = JSON.stringify(data, null, 2);
+        if (detailsEl) detailsEl.hidden = false;
+        if (!responseOk || data.success === false) {
+            summaryEl.className = 'mt-2 text-break small alert alert-danger py-2 mb-0';
+            summaryEl.textContent = data.message || 'Request failed.';
+            return;
+        }
+        const lines = [];
+        if (data.message) lines.push(data.message);
+        if (data.async) {
+            summaryEl.className = 'mt-2 text-break small alert alert-info py-2 mb-0';
+        }
+        if (data.large_log_warning) lines.push('⚠ ' + data.large_log_warning);
+        if (Array.isArray(data.steps) && data.steps.length) {
+            lines.push('Steps:');
+            data.steps.forEach((step, i) => {
+                lines.push(`${i + 1}. ${step.action}: ${step.sql || ''}`);
+            });
+        }
+        if (data.executed && data.executed.length) {
+            lines.push('Executed: ' + data.executed.join(' → '));
+        }
+        const blocked = data.before && data.before.shrink_blocked_reason;
+        if (blocked && data.dry_run) {
+            summaryEl.className = 'mt-2 text-break small alert alert-warning py-2 mb-0';
+            lines.unshift('Note: ' + blocked + ' (expected until BACKUP LOG runs.)');
+        } else {
+            summaryEl.className = 'mt-2 text-break small alert alert-success py-2 mb-0';
+        }
+        summaryEl.textContent = lines.join('\n');
+    }
+
+    async function loadWfLogDiag() {
+        const el = document.getElementById('wfLogDiag');
+        if (!el) return;
+        try {
+            const response = await fetch('{% url "ajax_wf_log_diagnostics" %}');
+            const data = await response.json();
+            if (!response.ok || !data.success) {
+                el.textContent = data.message || 'Diagnostics failed.';
+                return;
+            }
+            const diag = data.diagnostics || {};
+            el.textContent = JSON.stringify(diag, null, 2);
+            const job = diag.maintenance_job;
+            if (job && job.status && job.status !== 'idle') {
+                const jobLine = document.getElementById('wfLogJobHint');
+                if (jobLine) {
+                    jobLine.hidden = false;
+                    jobLine.textContent = 'Maintenance job: ' + job.status
+                        + (job.message ? ' — ' + job.message : '')
+                        + (job.result && job.result.message ? ' — ' + job.result.message : '');
+                }
+            }
+            const suggested = data.diagnostics && data.diagnostics.suggested_backup_path;
+            const pathErr = data.diagnostics && data.diagnostics.suggested_backup_path_error;
+            const pathInput = document.getElementById('wfLogBackupPath');
+            if (suggested && pathInput) {
+                const cur = (pathInput.value || '').trim();
+                if (!cur || /F:\\\\Backup\\\\WF/i.test(cur.replace(/\//g, '\\'))) {
+                    pathInput.value = suggested;
+                }
+            }
+            if (pathErr && pathInput && !(pathInput.value || '').trim()) {
+                el.textContent += '\n\nPath hint error: ' + pathErr;
+            }
+        } catch (err) {
+            el.textContent = String(err);
+        }
+    }
+    document.getElementById('wfLogRefreshBtn')?.addEventListener('click', loadWfLogDiag);
+    document.getElementById('wfLogPlanBtn')?.addEventListener('click', async () => {
+        const fd = new FormData();
+        fd.append('dry_run', '1');
+        fd.append('target_mb', document.getElementById('wfLogTargetMb').value || '2048');
+        fd.append('backup_path', document.getElementById('wfLogBackupPath').value || '');
+        fd.append('emergency_simple', document.getElementById('wfLogEmergencySimple')?.checked ? '1' : '0');
+        const resultEl = document.getElementById('wfLogResult');
+        if (resultEl) {
+            resultEl.className = 'mt-2 text-break small text-muted';
+            resultEl.textContent = 'Building plan…';
+        }
+        try {
+            const response = await fetch('{% url "ajax_wf_log_maintenance" %}', { method: 'POST', headers: { 'X-CSRFToken': csrf }, body: fd });
+            const data = await response.json();
+            renderWfLogMaintenanceResult(data, response.ok);
+        } catch (err) {
+            renderWfLogMaintenanceResult({ success: false, message: String(err) }, false);
+        }
+    });
+    document.getElementById('wfLogExecuteBtn')?.addEventListener('click', async () => {
+        const emergency = !!document.getElementById('wfLogEmergencySimple')?.checked;
+        const msg = emergency
+            ? 'EMERGENCY SIMPLE: temporarily change recovery to SIMPLE, shrink WF_log, then back to FULL. This BREAKS the log chain — take a FULL database backup immediately after. Continue?'
+            : 'Run BACKUP LOG + CHECKPOINT + SHRINK on WF?\n\nIf the backup folder is missing (OS error 3) or full (112), the job will auto-fall back to Emergency SIMPLE.';
+        if (!confirm(msg)) return;
+        const fd = new FormData();
+        fd.append('dry_run', '0');
+        fd.append('target_mb', document.getElementById('wfLogTargetMb').value || '2048');
+        fd.append('backup_path', document.getElementById('wfLogBackupPath').value || '');
+        fd.append('emergency_simple', emergency ? '1' : '0');
+        const resultEl = document.getElementById('wfLogResult');
+        resultEl.textContent = 'Running…';
+        try {
+            const response = await fetch('{% url "ajax_wf_log_maintenance" %}', { method: 'POST', headers: { 'X-CSRFToken': csrf }, body: fd });
+            const data = await response.json();
+            renderWfLogMaintenanceResult(data, response.ok);
+            if (response.ok && data.success !== false) loadWfLogDiag();
+        } catch (err) {
+            renderWfLogMaintenanceResult({ success: false, message: String(err) }, false);
+        }
+    });
+    loadWfLogDiag();
+
+    setInterval(async () => {
+        try {
+            const response = await fetch('{% url "ajax_tan_sftp_status" %}');
+            if (!response.ok) return;
+            const data = await response.json();
+            document.getElementById('activeBatch').textContent = data.active_batch_id || '—';
+            document.getElementById('lastStatus').textContent =
+                data.sync_in_progress ? 'running (import)' : (data.last_sync_status || '—');
+            // Light status during import omits heavy counts — keep previous numbers.
+            if (typeof data.total_snapshot_count !== 'undefined') {
+                document.getElementById('ticketCount').textContent = data.total_snapshot_count || 0;
+            }
+            if (typeof data.workflow_event_count !== 'undefined') {
+                document.getElementById('eventCount').textContent = data.workflow_event_count || 0;
+            }
+            message.textContent = data.last_sync_message
+                || (data.sync_in_progress
+                    ? 'Import running in background process — keep this page open; UI should stay responsive.'
+                    : '—');
+        } catch (_) {}
+    }, 5000);
+})();
+</script>
+{% endblock %}

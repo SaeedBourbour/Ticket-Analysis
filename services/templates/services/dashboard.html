@@ -1,0 +1,2103 @@
+{% extends 'services/base.html' %}
+{% load static %}
+{% load dict_filters %}
+
+{% block title %}گراف سامانه ها{% endblock %}
+
+{% block extra_css %}
+<link href="{% static 'services/css/vis-network.min.css' %}" rel="stylesheet" type="text/css" />
+<style>
+/* Full Page Layout for Dashboard */
+body.dashboard-page {
+    height: 100vh;
+    overflow: hidden;
+}
+
+body.dashboard-page main {
+    height: calc(100vh - 160px);
+    overflow: hidden;
+    padding: 0.5rem !important;
+    margin: 0 !important;
+}
+
+/* Dashboard Wrapper */
+.dashboard-wrapper {
+    height: 100%;
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
+    gap: 0.5rem;
+}
+
+/* Network Graph Container */
+.network-container {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    border: 2px solid #e1e5e9;
+    border-radius: 12px;
+    background: #ffffff;
+    position: relative;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+#networkGraph {
+    width: 100% !important;
+    height: 100% !important;
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+}
+
+/* Service Selector */
+.service-selector {
+    background: #ffffff;
+    border-radius: 12px;
+    padding: 1rem;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    border: 1px solid #e1e5e9;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.service-selector h4 {
+    color: #323130;
+    font-weight: 600;
+    font-size: 1rem;
+    margin-bottom: 0.75rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.service-selector h4 i {
+    color: #0078d4;
+}
+
+/* Search Box */
+.search-box {
+    margin-bottom: 0.75rem;
+}
+
+.search-box .input-group {
+    border-radius: 6px;
+    overflow: hidden;
+    border: 1px solid #e1e5e9;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.search-box .input-group:focus-within {
+    border-color: #0078d4;
+    box-shadow: 0 0 0 1px #0078d4;
+}
+
+.search-box .input-group-text {
+    background: #faf9f8;
+    border: none;
+    color: #605e5c;
+    padding: 0.75rem 1rem;
+}
+
+.search-box .form-control {
+    border: none;
+    padding: 0.75rem 1rem;
+    font-size: 0.9375rem;
+    background: #ffffff;
+    color: #323130;
+}
+
+.search-box .form-control:focus {
+    box-shadow: none;
+    background: #ffffff;
+}
+
+/* Service List */
+#serviceList {
+            flex: 1;
+            min-height: 0;
+    overflow-y: auto;
+            overflow-x: hidden;
+    padding: 0.5rem;
+    margin: 0 -0.5rem;
+    scrollbar-width: thin;
+    scrollbar-color: #c8c6c4 #faf9f8;
+}
+
+#serviceList::-webkit-scrollbar {
+    width: 8px;
+}
+
+#serviceList::-webkit-scrollbar-track {
+    background: #faf9f8;
+    border-radius: 4px;
+}
+
+#serviceList::-webkit-scrollbar-thumb {
+    background: #c8c6c4;
+    border-radius: 4px;
+}
+
+.service-item {
+    background: #ffffff;
+    border: 1px solid #e1e5e9;
+    border-radius: 8px;
+    padding: 0.5rem;
+    margin-bottom: 0.5rem;
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+    overflow: hidden;
+}
+
+.service-item::before {
+    content: '';
+    position: absolute;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background: transparent;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.service-item:hover {
+    background: #faf9f8;
+    border-color: #c8c6c4;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    transform: translateY(-1px);
+}
+
+.service-item:hover::before {
+    background: #0078d4;
+}
+
+.service-item.active {
+    background: #deecf9;
+    border-color: #0078d4;
+    box-shadow: 0 2px 12px rgba(0, 120, 212, 0.2);
+}
+
+.service-item.active::before {
+    background: #0078d4;
+    width: 4px;
+}
+
+.service-item-code {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #323130;
+    margin-bottom: 0.125rem;
+    font-family: 'Segoe UI', 'Courier New', monospace;
+    letter-spacing: 0.5px;
+}
+
+.service-item.active .service-item-code {
+    color: #0078d4;
+}
+
+.service-item-name {
+    font-size: 0.75rem;
+    color: #605e5c;
+}
+
+/* Node Info Popup */
+.node-popup {
+    position: absolute;
+    background: #ffffff;
+    border: 2px solid #0078d4;
+    border-radius: 8px;
+        padding: 1rem;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    z-index: 1000;
+    max-width: 400px;
+    min-width: 250px;
+    display: none;
+    font-size: 0.875rem;
+}
+
+.node-popup.show {
+    display: block;
+    animation: fadeIn 0.3s ease-out;
+}
+
+.node-popup-header {
+    font-weight: 600;
+    color: #0078d4;
+    margin-bottom: 0.75rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid #e1e5e9;
+}
+
+.node-popup-content {
+    color: #323130;
+    line-height: 1.6;
+    white-space: pre-line;
+}
+
+.node-popup-close {
+    position: absolute;
+    top: 0.5rem;
+    left: 0.5rem;
+    background: #d13438;
+    color: white;
+    border: none;
+    border-radius: 50%;
+    width: 24px;
+    height: 24px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+        font-size: 0.75rem;
+    transition: all 0.2s;
+}
+
+.node-popup-close:hover {
+    background: #b02a2e;
+    transform: scale(1.1);
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Empty State */
+.service-list-empty {
+    text-align: center;
+    padding: 3rem 1rem;
+    color: #a19f9d;
+}
+
+.service-list-empty i {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+    opacity: 0.5;
+}
+
+/* Controls */
+.graph-controls {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.graph-controls button {
+    background: #ffffff;
+    border: 1px solid #e1e5e9;
+    border-radius: 6px;
+    padding: 0.5rem 0.75rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.graph-controls button:hover {
+    background: #faf9f8;
+    border-color: #0078d4;
+    color: #0078d4;
+}
+
+.graph-controls button i {
+    margin-left: 0.25rem;
+}
+
+/* Loading */
+.loading-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(255, 255, 255, 0.9);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    border-radius: 12px;
+}
+
+.loading-spinner {
+    text-align: center;
+}
+
+.loading-spinner .spinner-border {
+    width: 3rem;
+    height: 3rem;
+    border-width: 0.25rem;
+    color: #0078d4;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .dashboard-wrapper {
+        flex-direction: column;
+    }
+    
+    .service-selector {
+        width: 100% !important;
+        max-height: 200px;
+        padding: 0.75rem;
+    }
+    
+    .network-container {
+        min-height: 400px;
+    }
+    
+    #serviceList {
+        max-height: 120px;
+    }
+    
+    .service-item {
+        padding: 0.375rem;
+    }
+    
+    .service-item-code {
+        font-size: 0.75rem;
+    }
+    
+    .service-item-name {
+        font-size: 0.6875rem;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- تب‌های داشبورد -->
+<ul class="nav nav-tabs mb-3" id="dashboardTabs" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link active" id="project-tab" data-bs-toggle="tab" data-bs-target="#project-view" type="button" role="tab">
+            <i class="fas fa-project-diagram me-2"></i>نمایش بر اساس پروژه
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="service-tab" data-bs-toggle="tab" data-bs-target="#service-view" type="button" role="tab">
+            <i class="fas fa-sitemap me-2"></i>نمایش بر اساس سرویس
+        </button>
+    </li>
+</ul>
+
+<div class="tab-content" id="dashboardTabContent">
+    <!-- تب نمایش بر اساس پروژه -->
+    <div class="tab-pane fade show active" id="project-view" role="tabpanel">
+<div class="container-fluid dashboard-wrapper" style="padding: 0.5rem; height: calc(100vh - 220px); display: flex; flex-direction: row; gap: 0.5rem; overflow: hidden;">
+    <!-- بخش انتخاب سرویس - سمت راست -->
+    <div class="service-selector" style="width: 300px; flex-shrink: 0; height: 100%; display: flex; flex-direction: column;">
+        <h4>
+            <i class="fas fa-server"></i>
+            انتخاب سرویس
+        </h4>
+        <div class="mb-2">
+            <a href="{% url 'export_services_dashboard_excel' %}{% if selected_code %}?service_code={{ selected_code }}{% endif %}"
+               class="btn btn-sm btn-outline-success w-100"
+               title="دانلود لیست پروژه‌ها{% if selected_code %} و گراف سرویس انتخاب‌شده{% endif %} به Excel">
+                <i class="fas fa-file-excel me-1"></i>دانلود Excel
+            </a>
+        </div>
+        <div class="search-box">
+            <div class="input-group">
+                <span class="input-group-text">
+                    <i class="fas fa-search"></i>
+                </span>
+                <input type="text" 
+                       class="form-control" 
+                       id="serviceSearch" 
+                       placeholder="جستجوی Primary Service با کد، نام یا Sub Service...">
+            </div>
+        </div>
+        <div id="serviceList" style="flex: 1; min-height: 0;">
+                    {% for project in projects %}
+                    <div class="service-item {% if project.final_code == selected_code %}active{% endif %}" 
+                         data-code="{{ project.final_code }}"
+                         data-name="{{ project.service.service_name }}"
+                         data-subservice="{{ project.subservice.subservice_name }}"
+                 data-search-text="{{ project.final_code }} {{ project.service.service_name }} {{ project.subservice.subservice_name }}">
+                                <div class="service-item-code">{{ project.final_code }}{% if project|get_service_name %} - {{ project|get_service_name }}{% endif %}</div>
+                <div class="service-item-name">{{ project.service.service_name }} → {{ project.subservice.subservice_name }}</div>
+                    </div>
+                    {% empty %}
+                    <div class="service-list-empty">
+                        <i class="fas fa-inbox"></i>
+                        <p>هیچ سرویسی یافت نشد</p>
+                    </div>
+                    {% endfor %}
+        </div>
+    </div>
+    
+    <!-- Network Graph - وسط/چپ -->
+    {% if selected_project and graph_data_json %}
+    <div class="network-container" id="networkContainer" style="flex: 1; min-width: 0; height: 100%;">
+        <div class="graph-controls">
+            <button onclick="fitNetwork()" title="تنظیم نمایش">
+                <i class="fas fa-expand"></i>
+            </button>
+            <button onclick="resetNetwork()" title="بازنشانی">
+                <i class="fas fa-redo"></i>
+            </button>
+                </div>
+        <div id="networkGraph"></div>
+        <div class="node-popup" id="nodePopup">
+            <button class="node-popup-close" onclick="closePopup()">
+                <i class="fas fa-times"></i>
+            </button>
+            <div class="node-popup-header" id="popupHeader"></div>
+            <div class="node-popup-content" id="popupContent"></div>
+                                </div>
+                            </div>
+                        {% else %}
+    <div class="network-container" style="flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; justify-content: center;">
+        <div class="text-center text-muted">
+            <i class="fas fa-project-diagram fa-3x mb-3"></i>
+                            <p>لطفاً یک سرویس از لیست انتخاب کنید</p>
+                        </div>
+                            </div>
+                            {% endif %}
+                        </div>
+    </div>
+    
+    <!-- تب نمایش بر اساس سرویس -->
+    <div class="tab-pane fade" id="service-view" role="tabpanel">
+        <div class="container-fluid dashboard-wrapper" style="padding: 0; height: calc(100vh - 220px); position: relative;">
+            <!-- Network Graph - تمام صفحه -->
+            <div class="network-container" id="serviceNetworkContainer" style="width: 100%; height: 100%; position: relative;">
+                <div class="graph-controls" style="position: absolute; top: 10px; right: 10px; z-index: 1000; display: flex; gap: 3px; flex-direction: column;">
+                    <button onclick="showAllServices()" title="نمایش تمام Service ها" style="background: #0078d4; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; font-size: 12px; white-space: nowrap;">
+                        <i class="fas fa-sitemap me-1"></i>تمام Service ها
+                    </button>
+                    <button onclick="expandAllSubServices()" title="باز کردن تمام SubService ها" style="background: #28a745; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; font-size: 12px; white-space: nowrap;">
+                        <i class="fas fa-expand me-1"></i>تمام SubService ها
+                    </button>
+                    <button onclick="expandAllMicroServices()" title="باز کردن تمام MicroService ها" style="background: #ffc107; color: #333; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; font-size: 12px; white-space: nowrap;">
+                        <i class="fas fa-layer-group me-1"></i>تمام MicroService ها
+                    </button>
+                </div>
+                <div id="serviceNetworkGraph" style="width: 100%; height: 100%;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script type="text/javascript" src="{% static 'services/js/vis-network.min.js' %}"></script>
+{% if graph_data_json %}
+{{ graph_data_json|json_script:"graph-data-json" }}
+{% endif %}
+<script>
+// متغیرهای گراف
+let graphData = null;
+let network = null;
+let nodes = null;
+let edges = null;
+let popup = null;
+
+{% if graph_data_json %}
+try {
+    // استفاده از json_script برای امنیت بیشتر
+    const graphDataElement = document.getElementById('graph-data-json');
+    if (graphDataElement && graphDataElement.textContent) {
+        const jsonText = graphDataElement.textContent.trim();
+        console.log('Raw JSON text from script tag (first 200 chars):', jsonText.substring(0, 200));
+        if (jsonText && jsonText !== 'null' && jsonText !== 'undefined' && jsonText !== '') {
+            graphData = JSON.parse(jsonText);
+            console.log('Graph data loaded from script tag');
+            console.log('Parsed graphData type:', typeof graphData);
+            console.log('Parsed graphData:', graphData);
+        } else {
+            console.warn('graph-data-json script tag is empty or invalid');
+            graphData = null;
+        }
+    } else {
+        console.warn('graph-data-json element not found, trying fallback...');
+        // Fallback: استفاده از escapejs
+        const rawJson = '{{ graph_data_json|escapejs }}';
+        console.log('Raw JSON from template (first 200 chars):', rawJson.substring(0, 200));
+        if (rawJson && rawJson !== 'None' && rawJson !== 'null' && rawJson !== 'undefined' && rawJson.trim() !== '') {
+            try {
+                graphData = JSON.parse(rawJson);
+                console.log('Graph data loaded from template variable');
+                console.log('Parsed graphData type:', typeof graphData);
+                console.log('Parsed graphData:', graphData);
+            } catch (parseError) {
+                console.error('Error parsing raw JSON:', parseError);
+                console.error('Raw JSON length:', rawJson.length);
+                graphData = null;
+            }
+        } else {
+            console.warn('graph_data_json is empty, None, null, or undefined');
+            graphData = null;
+        }
+    }
+    
+    // بررسی نهایی graphData
+    if (graphData) {
+        console.log('Graph data loaded successfully');
+        console.log('graphData type:', typeof graphData);
+        console.log('graphData is object:', typeof graphData === 'object' && graphData !== null);
+        console.log('Nodes count:', graphData.nodes ? graphData.nodes.length : 0);
+        console.log('Edges count:', graphData.edges ? graphData.edges.length : 0);
+        console.log('Graph data structure:', {
+            hasNodes: !!graphData.nodes,
+            nodesIsArray: Array.isArray(graphData.nodes),
+            nodesLength: graphData.nodes ? graphData.nodes.length : 0,
+            hasEdges: !!graphData.edges,
+            edgesIsArray: Array.isArray(graphData.edges),
+            edgesLength: graphData.edges ? graphData.edges.length : 0
+        });
+        
+        // اگر graphData هنوز string است، دوباره parse کن
+        if (typeof graphData === 'string') {
+            console.warn('graphData is still a string, parsing again...');
+            try {
+                graphData = JSON.parse(graphData);
+                console.log('Re-parsed graphData:', graphData);
+            } catch (e) {
+                console.error('Error re-parsing graphData:', e);
+                graphData = null;
+            }
+        }
+        
+        if (!graphData.nodes || !Array.isArray(graphData.nodes) || graphData.nodes.length === 0) {
+            console.warn('No valid nodes in graph data');
+        }
+        if (!graphData.edges || !Array.isArray(graphData.edges) || graphData.edges.length === 0) {
+            console.warn('No valid edges in graph data');
+        }
+    } else {
+        console.warn('graphData is null after parsing');
+    }
+} catch (e) {
+    console.error('Error parsing graph data:', e);
+    console.error('Error message:', e.message);
+    if (e.stack) {
+        console.error('Error stack:', e.stack);
+    }
+    graphData = null;
+}
+{% else %}
+console.log('No graph_data_json provided - graph will not be displayed');
+graphData = null;
+{% endif %}
+
+$(document).ready(function() {
+    console.log('Document ready, graphData:', graphData);
+    console.log('graphData type:', typeof graphData);
+    
+    // اگر graphData هنوز string است، دوباره parse کن
+    if (typeof graphData === 'string') {
+        console.warn('graphData is still a string in document.ready, parsing again...');
+        try {
+            graphData = JSON.parse(graphData);
+            console.log('Re-parsed graphData in document.ready:', graphData);
+            console.log('Re-parsed graphData type:', typeof graphData);
+        } catch (e) {
+            console.error('Error re-parsing graphData in document.ready:', e);
+            graphData = null;
+        }
+    }
+    
+    // تنظیم ارتفاع صفحه برای dashboard
+    $('body').addClass('dashboard-page');
+    $('main').css({
+        'height': 'calc(100vh - 160px)',
+        'overflow': 'hidden',
+        'padding': '0.5rem',
+        'margin': '0'
+    });
+    
+    // جستجوی سرویس
+    $('#serviceSearch').on('input', function() {
+        const searchTerm = $(this).val().toLowerCase().trim();
+        $('.service-item').each(function() {
+            const $item = $(this);
+            const searchText = $item.attr('data-search-text') || '';
+            if (!searchTerm || searchText.toLowerCase().includes(searchTerm)) {
+                $item.show();
+            } else {
+                $item.hide();
+            }
+        });
+    });
+    
+    // تعریف URL base برای dashboard
+    const dashboardBaseUrl = '{% url "dashboard" %}';
+    
+    // تابع helper برای ساخت URL داشبورد
+    function getDashboardUrl(serviceCode) {
+        if (!serviceCode) return dashboardBaseUrl;
+        // استفاده از encodeURIComponent برای کاراکترهای خاص
+        const encodedCode = encodeURIComponent(serviceCode);
+        // ساخت URL: حذف trailing slash از base (اگر وجود دارد) و اضافه کردن service_code
+        const baseUrl = dashboardBaseUrl.endsWith('/') ? dashboardBaseUrl.slice(0, -1) : dashboardBaseUrl;
+        return baseUrl + '/' + encodedCode + '/';
+    }
+    
+    // انتخاب سرویس
+    $('.service-item').on('click', function() {
+        const serviceCode = $(this).attr('data-code');
+        if (serviceCode) {
+            window.location.href = getDashboardUrl(serviceCode);
+        }
+    });
+    
+    // بررسی وجود vis-network و graphData
+    function checkAndInitializeGraph() {
+        if (typeof vis === 'undefined') {
+            console.warn('vis-network library not loaded yet, retrying...');
+            setTimeout(checkAndInitializeGraph, 100);
+            return;
+        }
+        
+        // بررسی graphData - با چک دقیق‌تر
+        console.log('Checking graphData for initialization:', {
+            graphDataExists: !!graphData,
+            graphDataType: typeof graphData,
+            hasNodes: graphData ? !!graphData.nodes : false,
+            hasEdges: graphData ? !!graphData.edges : false,
+            nodesIsArray: graphData && graphData.nodes ? Array.isArray(graphData.nodes) : false,
+            edgesIsArray: graphData && graphData.edges ? Array.isArray(graphData.edges) : false,
+            nodesLength: graphData && graphData.nodes ? graphData.nodes.length : 0,
+            edgesLength: graphData && graphData.edges ? graphData.edges.length : 0
+        });
+        
+        if (graphData && 
+            graphData.nodes && 
+            Array.isArray(graphData.nodes) && 
+            graphData.nodes.length > 0 &&
+            graphData.edges && 
+            Array.isArray(graphData.edges) && 
+            graphData.edges.length > 0) {
+            console.log('✓ Graph data is valid, initializing network with', graphData.nodes.length, 'nodes and', graphData.edges.length, 'edges');
+            setTimeout(function() {
+                initializeNetwork();
+            }, 200);
+        } else {
+            console.warn('✗ Graph data is not valid for initialization');
+            if (!graphData) {
+                console.warn('  - graphData is null or undefined');
+            } else {
+                if (!graphData.nodes || !Array.isArray(graphData.nodes)) {
+                    console.warn('  - nodes is missing or not an array:', graphData.nodes);
+                } else if (graphData.nodes.length === 0) {
+                    console.warn('  - nodes array is empty');
+                }
+                if (!graphData.edges || !Array.isArray(graphData.edges)) {
+                    console.warn('  - edges is missing or not an array:', graphData.edges);
+                } else if (graphData.edges.length === 0) {
+                    console.warn('  - edges array is empty');
+                }
+            }
+        }
+    }
+    
+    // شروع بررسی - با کمی تاخیر برای اطمینان از load شدن graphData
+    setTimeout(function() {
+        checkAndInitializeGraph();
+    }, 100);
+    
+    // تنظیم مجدد ارتفاع هنگام resize
+    $(window).on('resize', function() {
+        try {
+            if (network) {
+                network.fit({
+                    animation: false
+                });
+            }
+        } catch (e) {
+            console.error('Error resizing network:', e);
+        }
+    });
+});
+
+function initializeNetwork() {
+    console.log('Initializing network...');
+    
+    // بررسی وجود graphData
+    if (!graphData) {
+        console.error('Graph data is null or undefined');
+        return;
+    }
+    
+    if (!graphData.nodes || !Array.isArray(graphData.nodes)) {
+        console.error('Graph data nodes is not available or invalid:', graphData.nodes);
+        return;
+    }
+    
+    if (!graphData.edges || !Array.isArray(graphData.edges)) {
+        console.error('Graph data edges is not available or invalid:', graphData.edges);
+        return;
+    }
+    
+    if (graphData.nodes.length === 0) {
+        console.warn('Graph data has no nodes');
+        return;
+    }
+    
+    const container = document.getElementById('networkGraph');
+    if (!container) {
+        console.error('Network container (#networkGraph) not found!');
+        console.log('Available elements:', Array.from(document.querySelectorAll('[id*="network"]')).map(el => el.id));
+        return;
+    }
+    
+    // بررسی وجود vis-network
+    if (typeof vis === 'undefined') {
+        console.error('vis is undefined - vis-network library is not loaded!');
+        return;
+    }
+    
+    if (!vis.DataSet) {
+        console.error('vis.DataSet is not available!');
+        return;
+    }
+    
+    if (!vis.Network) {
+        console.error('vis.Network is not available!');
+        return;
+    }
+    
+    console.log('Container found:', container);
+    console.log('Container dimensions:', container.offsetWidth, 'x', container.offsetHeight);
+    
+    // تبدیل داده‌های Django به فرمت vis-network
+    let nodesArray = [];
+    let edgesArray = [];
+    
+    try {
+        nodesArray = graphData.nodes.map(node => ({
+            id: node.id || 'unknown',
+            label: node.label || '',
+            title: node.title || '',
+            group: node.group || 'default',
+            color: node.color || {background: '#cccccc', border: '#999999'},
+            shape: node.shape || 'ellipse',
+            font: node.font || {size: 14},
+            size: node.size || 20,
+        }));
+        
+        edgesArray = graphData.edges.map(edge => ({
+            from: edge.from || '',
+            to: edge.to || '',
+            color: edge.color || {color: '#cccccc'},
+            width: edge.width || 2,
+            dashes: edge.dashes || false,
+            arrows: edge.arrows || {to: {enabled: true, scaleFactor: 0.8}},
+            smooth: {
+                type: 'continuous',
+                roundness: 0.5
+            },
+        }));
+    } catch (e) {
+        console.error('Error processing graph data:', e);
+        return;
+    }
+    
+    console.log('Nodes array:', nodesArray.length, 'nodes');
+    console.log('Edges array:', edgesArray.length, 'edges');
+    
+    // ایجاد DataSet
+    try {
+        nodes = new vis.DataSet(nodesArray);
+        edges = new vis.DataSet(edgesArray);
+        console.log('DataSets created successfully');
+    } catch (e) {
+        console.error('Error creating DataSets:', e);
+        return;
+    }
+    
+    const data = { nodes: nodes, edges: edges };
+    
+    // تنظیمات گراف
+    const options = {
+        nodes: {
+            borderWidth: 2,
+            shadow: true,
+            font: {
+                size: 14,
+                face: 'Tahoma'
+            }
+        },
+        edges: {
+            width: 2,
+            shadow: true,
+            smooth: {
+                type: 'continuous',
+                roundness: 0.5
+            },
+            arrows: {
+                to: {
+                    enabled: true,
+                    scaleFactor: 0.8
+                }
+            }
+        },
+        physics: {
+            enabled: true,
+            stabilization: {
+                enabled: true,
+                iterations: 200,
+                fit: true
+            },
+            barnesHut: {
+                gravitationalConstant: -2000,
+                centralGravity: 0.3,
+                springLength: 200,
+                springConstant: 0.04,
+                damping: 0.09,
+                avoidOverlap: 1
+            }
+        },
+        interaction: {
+            dragNodes: true,
+            dragView: true,
+            zoomView: true,
+            hover: true,
+            tooltipDelay: 300,
+            hideEdgesOnDrag: false,
+            hideEdgesOnZoom: false
+        },
+        layout: {
+            improvedLayout: true,
+            hierarchical: {
+                enabled: false
+            }
+        }
+    };
+    
+    // ایجاد گراف
+    try {
+        console.log('Creating network with container:', container);
+        console.log('Container dimensions:', container.offsetWidth, 'x', container.offsetHeight);
+        console.log('Data:', { nodesCount: nodesArray.length, edgesCount: edgesArray.length });
+        
+        // اطمینان از اینکه container دارای ابعاد است
+        if (container.offsetWidth === 0 || container.offsetHeight === 0) {
+            console.warn('Container has zero dimensions, setting minimum size...');
+            container.style.width = '100%';
+            container.style.height = '100%';
+            container.style.minWidth = '400px';
+            container.style.minHeight = '400px';
+        }
+        
+        network = new vis.Network(container, data, options);
+        console.log('Network created successfully');
+        console.log('Network object:', network);
+        
+        // Force redraw after creation
+        setTimeout(function() {
+            if (network) {
+                try {
+                    network.redraw();
+                    console.log('Network redrawn');
+                } catch (e) {
+                    console.error('Error redrawing network:', e);
+                }
+            }
+        }, 100);
+    } catch (e) {
+        console.error('Error creating network:', e);
+        console.error('Error details:', {
+            message: e.message,
+            stack: e.stack,
+            container: container,
+            data: data,
+            options: options
+        });
+        return;
+    }
+    
+    // رویداد hover برای نمایش popup
+    network.on("hoverNode", function(params) {
+        try {
+            if (params && params.node && nodes) {
+                const node = nodes.get(params.node);
+                if (node) {
+                    showPopup(node, params.event);
+                }
+            }
+        } catch (e) {
+            console.error('Error in hoverNode event:', e);
+        }
+    });
+    
+    // بستن popup وقتی موس از node خارج می‌شود
+    network.on("blurNode", function() {
+        try {
+            closePopup();
+        } catch (e) {
+            console.error('Error in blurNode event:', e);
+        }
+    });
+    
+    // رویداد click برای نمایش popup
+    network.on("click", function(params) {
+        try {
+            if (params && params.nodes && params.nodes.length > 0 && nodes) {
+                const nodeId = params.nodes[0];
+                const node = nodes.get(nodeId);
+                if (node) {
+                    showPopup(node, params.event);
+                }
+            }
+        } catch (e) {
+            console.error('Error in click event:', e);
+        }
+    });
+    
+    // رویداد drag برای انیمیشن
+    network.on("dragStart", function() {
+        try {
+            // فعال کردن فیزیک برای انیمیشن
+            network.setOptions({
+                physics: {
+                    enabled: true,
+                    stabilization: false
+                }
+            });
+        } catch (e) {
+            console.error('Error in dragStart event:', e);
+        }
+    });
+    
+    network.on("dragEnd", function() {
+        try {
+            // غیرفعال کردن فیزیک بعد از drag
+            setTimeout(function() {
+                if (network) {
+                    network.setOptions({
+                        physics: {
+                            enabled: false
+                        }
+                    });
+                }
+            }, 1000);
+        } catch (e) {
+            console.error('Error in dragEnd event:', e);
+        }
+    });
+    
+    // رویداد stabilization برای غیرفعال کردن فیزیک بعد از تثبیت
+    network.on("stabilizationEnd", function() {
+        try {
+            if (network) {
+                console.log('Network stabilization ended');
+                network.setOptions({
+                    physics: {
+                        enabled: false
+                    }
+                });
+                // Force fit after stabilization
+                setTimeout(function() {
+                    if (network) {
+                        network.fit({
+                            animation: {
+                                duration: 500,
+                                easingFunction: 'easeInOutQuad'
+                            }
+                        });
+                        console.log('Network fitted after stabilization');
+                    }
+                }, 100);
+            }
+        } catch (e) {
+            console.error('Error in stabilizationEnd event:', e);
+        }
+    });
+    
+    // Force fit after a short delay to ensure container is ready
+    setTimeout(function() {
+        try {
+            if (network) {
+                console.log('Force fitting network after delay...');
+                network.fit({
+                    animation: {
+                        duration: 500,
+                        easingFunction: 'easeInOutQuad'
+                    }
+                });
+                console.log('Network fitted successfully');
+            }
+        } catch (e) {
+            console.error('Error in delayed network fit:', e);
+        }
+    }, 1000);
+    
+    // تنظیم موقعیت popup
+    popup = document.getElementById('nodePopup');
+}
+
+function showPopup(node, event) {
+    try {
+        if (!node) {
+            console.warn('showPopup called without node');
+            return;
+        }
+        
+        if (!popup) {
+            popup = document.getElementById('nodePopup');
+        }
+        if (!popup) {
+            console.warn('Popup element not found');
+            return;
+        }
+        
+        const header = document.getElementById('popupHeader');
+        const content = document.getElementById('popupContent');
+        
+        if (header && content) {
+            header.textContent = (node.label || '').replace(/\n/g, ' - ');
+            // استفاده از innerHTML برای نمایش خطوط جدید
+            const titleText = node.title || 'اطلاعاتی موجود نیست';
+            content.innerHTML = titleText.replace(/\n/g, '<br>');
+            
+            // موقعیت popup
+            const container = document.getElementById('networkContainer');
+            if (container && event && event.clientX !== undefined && event.clientY !== undefined) {
+                const rect = container.getBoundingClientRect();
+                popup.style.left = (event.clientX - rect.left + 10) + 'px';
+                popup.style.top = (event.clientY - rect.top + 10) + 'px';
+            } else {
+                // اگر event موجود نبود، popup را در مرکز نمایش بده
+                popup.style.left = '50%';
+                popup.style.top = '50%';
+                popup.style.transform = 'translate(-50%, -50%)';
+            }
+            popup.classList.add('show');
+        }
+    } catch (e) {
+        console.error('Error showing popup:', e);
+    }
+}
+
+function closePopup() {
+    try {
+        if (popup) {
+            popup.classList.remove('show');
+        }
+    } catch (e) {
+        console.error('Error closing popup:', e);
+    }
+}
+
+function fitNetwork() {
+    try {
+        if (network) {
+            network.fit({
+                animation: {
+                    duration: 1000,
+                    easingFunction: 'easeInOutQuad'
+                }
+            });
+        } else {
+            console.warn('Network is not initialized');
+        }
+    } catch (e) {
+        console.error('Error fitting network:', e);
+    }
+}
+
+function resetNetwork() {
+    try {
+        if (network && nodes) {
+            // بازنشانی موقعیت nodes
+            nodes.forEach(function(node) {
+                if (node) {
+                    node.x = undefined;
+                    node.y = undefined;
+                }
+            });
+            nodes.update(nodes.get());
+        
+        // فعال کردن فیزیک برای بازنشانی
+        network.setOptions({
+            physics: {
+                enabled: true,
+                stabilization: {
+                    enabled: true,
+                    iterations: 200,
+                    fit: true
+                }
+            }
+        });
+        
+            // بعد از تثبیت، فیزیک را غیرفعال کن
+            setTimeout(function() {
+                if (network) {
+                    network.setOptions({
+                        physics: {
+                            enabled: false
+                        }
+                    });
+                }
+            }, 2500);
+        } else {
+            console.warn('Network or nodes not initialized');
+        }
+    } catch (e) {
+        console.error('Error resetting network:', e);
+    }
+}
+
+// ==================== Service Hierarchy Graph ====================
+let serviceNetwork = null;
+let serviceNodes = null;
+let serviceEdges = null;
+let serviceHierarchyData = null; // داده‌های سلسله‌مراتبی
+let expandedServices = new Set(); // Service هایی که expand شده‌اند
+let expandedSubServices = new Set(); // SubService هایی که expand شده‌اند
+
+// Initialize Service Hierarchy Graph when tab is shown
+$('#service-tab').on('shown.bs.tab', function() {
+    console.log('Service tab shown, loading hierarchy graph...');
+    setTimeout(function() {
+        loadServiceHierarchyGraph();
+    }, 300);
+});
+
+// Also listen for click event as fallback
+$('#service-tab').on('click', function() {
+    console.log('Service tab clicked, will load hierarchy graph after tab is shown...');
+    setTimeout(function() {
+        if ($('#service-view').hasClass('active') || $('#service-view').hasClass('show')) {
+            console.log('Service view is active, loading hierarchy graph...');
+            loadServiceHierarchyGraph();
+        }
+    }, 400);
+});
+
+// Load hierarchy on document ready if service tab is active
+$(document).ready(function() {
+    if ($('#service-tab').hasClass('active') || $('#service-view').hasClass('active') || $('#service-view').hasClass('show')) {
+        console.log('Service tab is active on page load, loading hierarchy graph...');
+        setTimeout(function() {
+            loadServiceHierarchyGraph();
+        }, 500);
+    }
+});
+
+// تابع بارگذاری ساختار سلسله‌مراتبی و ایجاد گراف - نمایش تمام Service ها
+function loadServiceHierarchyGraph() {
+    const container = document.getElementById('serviceNetworkGraph');
+    if (!container) {
+        console.error('Service network container not found!');
+        setTimeout(loadServiceHierarchyGraph, 500);
+        return;
+    }
+    
+    if (typeof vis === 'undefined' || !vis.DataSet || !vis.Network) {
+        console.error('vis-network library is not loaded properly!');
+        return;
+    }
+    
+    // بارگذاری داده‌های سلسله‌مراتبی
+    $.get('{% url "get_service_hierarchy_ajax" %}', function(response) {
+        if (response.success) {
+            serviceHierarchyData = response.data;
+            initializeServiceHierarchyGraph(container);
+            // نمایش تمام Service ها به صورت خودکار
+            setTimeout(function() {
+                showAllServices();
+            }, 500);
+        } else {
+            console.error('Error loading service hierarchy:', response.message);
+        }
+    }).fail(function() {
+        console.error('Error loading service hierarchy from server');
+    });
+}
+
+// تابع ایجاد گراف سلسله‌مراتبی
+function initializeServiceHierarchyGraph(container) {
+    if (!serviceHierarchyData) {
+        console.error('Service hierarchy data is not available');
+        return;
+    }
+    
+    // ایجاد nodes و edges اولیه (فقط Service ها)
+    const nodes = [];
+    const edges = [];
+    
+    // اضافه کردن Service nodes
+    serviceHierarchyData.forEach(function(service) {
+        const serviceNodeId = `service_${service.service_id}`;
+        nodes.push({
+            id: serviceNodeId,
+            label: service.service_name,
+            group: 'service',
+            title: `Service: ${service.service_name}\n${service.subservices.length} زیرسرویس`,
+                color: {background: '#4A90E2', border: '#2E5C8A'},
+            shape: 'box',
+            size: 30,
+            font: {size: 14, color: '#FFFFFF'},
+            service_id: service.service_id,
+            type: 'service',
+            data: service
+        });
+    });
+    
+    // ایجاد DataSet ها
+    serviceNodes = new vis.DataSet(nodes);
+    serviceEdges = new vis.DataSet(edges);
+    
+    const data = { nodes: serviceNodes, edges: serviceEdges };
+    
+    const options = {
+        nodes: {
+            borderWidth: 2,
+            shadow: {
+                enabled: true,
+                color: 'rgba(0,0,0,0.3)',
+                size: 10,
+                x: 2,
+                y: 2
+            },
+            font: { size: 14, face: 'Tahoma' },
+            chosen: {
+                node: function(values, id, selected, hovering) {
+                    if (selected || hovering) {
+                        values.borderWidth = 4;
+                        values.borderColor = '#FF0000';
+                        values.shadow = {
+                            enabled: true,
+                            color: 'rgba(255,0,0,0.5)',
+                            size: 15,
+                            x: 3,
+                            y: 3
+                        };
+                    }
+                }
+            },
+        },
+        edges: {
+            width: 2,
+            shadow: true,
+            smooth: { type: 'continuous', roundness: 0.5 },
+            arrows: { to: { enabled: true, scaleFactor: 0.8 } }
+        },
+        physics: {
+            enabled: true,
+            stabilization: { 
+                enabled: true, 
+                iterations: 200,
+                fit: true
+            },
+            barnesHut: {
+                gravitationalConstant: -2000,
+                centralGravity: 0.1,
+                springLength: 200,
+                springConstant: 0.08,
+                damping: 0.15,
+                avoidOverlap: 1.5
+            }
+        },
+        interaction: {
+            dragNodes: true,
+            dragView: true,
+            zoomView: true,
+            hover: true,
+            tooltipDelay: 300,
+            // فعال کردن zoom با اسکرول ماوس
+            zoomSpeed: 1.2
+        }
+    };
+    
+    // ایجاد یا به‌روزرسانی network
+    if (serviceNetwork) {
+        serviceNetwork.destroy();
+    }
+    
+    serviceNetwork = new vis.Network(container, data, options);
+    
+    // Event handler برای drag کردن nodes - جابجایی سلسله‌مراتبی
+    let draggedNodeId = null;
+    let draggedNodeInitialPos = null;
+    let childNodesInitialPositions = {};
+    
+    serviceNetwork.on("dragStart", function(params) {
+        if (params.nodes.length > 0) {
+            draggedNodeId = params.nodes[0];
+            const draggedNode = serviceNodes.get(draggedNodeId);
+            
+            if (draggedNode) {
+                // ذخیره موقعیت اولیه node
+                const positions = serviceNetwork.getPositions([draggedNodeId]);
+                draggedNodeInitialPos = positions[draggedNodeId];
+                
+                if (draggedNodeInitialPos) {
+                    childNodesInitialPositions = {};
+                    
+                    // اگر Service است، تمام SubService ها و MicroService هایش را پیدا کن
+                    if (draggedNode.type === 'service' && draggedNode.data) {
+                        const service = draggedNode.data;
+                        service.subservices.forEach(function(subservice) {
+                            const subserviceNodeId = `subservice_${subservice.subservice_id}`;
+                            const subserviceNode = serviceNodes.get(subserviceNodeId);
+                            if (subserviceNode) {
+                                const subPositions = serviceNetwork.getPositions([subserviceNodeId]);
+                                if (subPositions[subserviceNodeId]) {
+                                    childNodesInitialPositions[subserviceNodeId] = {
+                                        x: subPositions[subserviceNodeId].x - draggedNodeInitialPos.x,
+                                        y: subPositions[subserviceNodeId].y - draggedNodeInitialPos.y
+                                    };
+                                    
+                                    // MicroService های این SubService
+                                    if (subservice.microservices) {
+                                        subservice.microservices.forEach(function(microservice) {
+                                            const microserviceNodeId = `microservice_${microservice.microservice_id}`;
+                                            const microserviceNode = serviceNodes.get(microserviceNodeId);
+                                            if (microserviceNode) {
+                                                const microPositions = serviceNetwork.getPositions([microserviceNodeId]);
+                                                if (microPositions[microserviceNodeId]) {
+                                                    childNodesInitialPositions[microserviceNodeId] = {
+                                                        x: microPositions[microserviceNodeId].x - draggedNodeInitialPos.x,
+                                                        y: microPositions[microserviceNodeId].y - draggedNodeInitialPos.y
+                                                    };
+                                                }
+                                            }
+                                        });
+                                    }
+                                }
+                            }
+                        });
+                    }
+                    // اگر SubService است، تمام MicroService هایش را پیدا کن
+                    else if (draggedNode.type === 'subservice' && draggedNode.data) {
+                        const subservice = draggedNode.data;
+                        if (subservice.microservices) {
+                            subservice.microservices.forEach(function(microservice) {
+                                const microserviceNodeId = `microservice_${microservice.microservice_id}`;
+                                const microserviceNode = serviceNodes.get(microserviceNodeId);
+                                if (microserviceNode) {
+                                    const microPositions = serviceNetwork.getPositions([microserviceNodeId]);
+                                    if (microPositions[microserviceNodeId]) {
+                                        childNodesInitialPositions[microserviceNodeId] = {
+                                            x: microPositions[microserviceNodeId].x - draggedNodeInitialPos.x,
+                                            y: microPositions[microserviceNodeId].y - draggedNodeInitialPos.y
+                                        };
+                                    }
+                                }
+                            });
+                        }
+                    }
+                }
+            }
+        }
+    });
+    
+    serviceNetwork.on("drag", function(params) {
+        if (draggedNodeId && draggedNodeInitialPos && Object.keys(childNodesInitialPositions).length > 0) {
+            const currentPositions = serviceNetwork.getPositions([draggedNodeId]);
+            const currentPos = currentPositions[draggedNodeId];
+            if (!currentPos) return;
+            
+            // محاسبه تغییرات موقعیت
+            const deltaX = currentPos.x - draggedNodeInitialPos.x;
+            const deltaY = currentPos.y - draggedNodeInitialPos.y;
+            
+            // به‌روزرسانی موقعیت child nodes به صورت batch
+            const updates = [];
+            Object.keys(childNodesInitialPositions).forEach(function(childNodeId) {
+                const initialOffset = childNodesInitialPositions[childNodeId];
+                const newX = draggedNodeInitialPos.x + deltaX + initialOffset.x;
+                const newY = draggedNodeInitialPos.y + deltaY + initialOffset.y;
+                
+                updates.push({
+                    id: childNodeId,
+                    x: newX,
+                    y: newY
+                });
+            });
+            
+            // به‌روزرسانی همه child nodes به صورت یکجا
+            if (updates.length > 0) {
+                serviceNodes.update(updates);
+            }
+        }
+    });
+    
+    serviceNetwork.on("dragEnd", function(params) {
+        // پاک کردن متغیرهای drag
+        draggedNodeId = null;
+        draggedNodeInitialPos = null;
+        childNodesInitialPositions = {};
+    });
+    
+    // Event handler برای کلیک روی nodes
+    serviceNetwork.on("click", function(params) {
+        if (params.nodes.length > 0) {
+            const nodeId = params.nodes[0];
+            const node = serviceNodes.get(nodeId);
+            if (node) {
+                handleNodeClick(node);
+            }
+        }
+    });
+    
+    // Event handler برای تثبیت گراف
+    serviceNetwork.on("stabilizationEnd", function() {
+        if (serviceNetwork) {
+            serviceNetwork.setOptions({
+                physics: { enabled: false }
+            });
+        }
+    });
+    
+    console.log('Service hierarchy graph initialized');
+}
+
+// تابع مدیریت کلیک روی nodes
+function handleNodeClick(node) {
+    if (node.type === 'service') {
+        // اگر Service کلیک شد، SubService های آن را اضافه کن
+        expandService(node);
+    } else if (node.type === 'subservice') {
+        // اگر SubService کلیک شد، MicroService های آن را اضافه کن
+        expandSubService(node);
+    } else if (node.type === 'microservice') {
+        // اگر MicroService کلیک شد، فقط یک پیام در console نمایش بده
+        if (node.code_projects && node.code_projects.length > 0) {
+            console.log('MicroService clicked:', node.label, 'Code Projects:', node.code_projects);
+        }
+    }
+}
+
+// تابع expand کردن Service (اضافه کردن SubService ها)
+function expandService(serviceNode) {
+    const serviceId = serviceNode.service_id;
+    
+    // اگر قبلاً expand شده، دیگر کاری نکن (فقط expand می‌کند، collapse نمی‌کند)
+    if (expandedServices.has(serviceId)) {
+        return;
+    }
+    
+    expandedServices.add(serviceId);
+    const service = serviceNode.data;
+    
+    // دریافت موقعیت Service برای قرار دادن SubService ها دور آن
+    const servicePosition = serviceNetwork.getPositions([serviceNode.id]);
+    const servicePos = servicePosition[serviceNode.id];
+    
+    // اضافه کردن SubService nodes
+    service.subservices.forEach(function(subservice, index) {
+        const subserviceNodeId = `subservice_${subservice.subservice_id}`;
+        
+        // بررسی اینکه آیا node از قبل وجود دارد
+        if (!serviceNodes.get(subserviceNodeId)) {
+            // محاسبه موقعیت دور Service (دایره‌ای)
+            const angle = (index / service.subservices.length) * 2 * Math.PI;
+            const radius = 200; // فاصله از Service
+            const x = servicePos ? servicePos.x + radius * Math.cos(angle) : undefined;
+            const y = servicePos ? servicePos.y + radius * Math.sin(angle) : undefined;
+            
+            serviceNodes.add({
+                id: subserviceNodeId,
+                label: subservice.subservice_name,
+                group: 'subservice',
+                title: `SubService: ${subservice.subservice_name}\n${subservice.microservices.length} ریزسرویس`,
+                color: {background: '#50C878', border: '#2E7D4E'},
+                shape: 'ellipse',
+                size: 25,
+                font: {size: 12},
+                subservice_id: subservice.subservice_id,
+                type: 'subservice',
+                data: subservice,
+                x: x,
+                y: y,
+                fixed: { x: false, y: false }
+            });
+            
+            // اضافه کردن edge از Service به SubService
+            serviceEdges.add({
+                from: serviceNode.id,
+                to: subserviceNodeId,
+                arrows: {to: {enabled: true, scaleFactor: 0.8}},
+                color: {color: '#888888'},
+                width: 2
+            });
+        }
+    });
+    
+    // فعال کردن فیزیک برای قرارگیری بهتر
+    if (serviceNetwork) {
+        serviceNetwork.setOptions({
+            physics: {
+                enabled: true,
+                stabilization: { 
+                    enabled: true, 
+                    iterations: 100,
+                    fit: false
+                }
+            }
+        });
+        
+        setTimeout(function() {
+            if (serviceNetwork) {
+                serviceNetwork.setOptions({
+                    physics: { enabled: false }
+                });
+                serviceNetwork.fit({ animation: true });
+            }
+        }, 1500);
+    }
+}
+
+// تابع expand کردن SubService (اضافه کردن MicroService ها)
+function expandSubService(subserviceNode) {
+    const subserviceId = subserviceNode.subservice_id;
+    
+    // اگر قبلاً expand شده، دیگر کاری نکن (فقط expand می‌کند، collapse نمی‌کند)
+    if (expandedSubServices.has(subserviceId)) {
+        console.log('SubService already expanded:', subserviceNode.label);
+        return;
+    }
+    
+    // بررسی اینکه data وجود دارد
+    if (!subserviceNode.data) {
+        console.error('SubService node data is missing:', subserviceNode);
+        return;
+    }
+    
+    expandedSubServices.add(subserviceId);
+    const subservice = subserviceNode.data;
+    
+    // دریافت موقعیت SubService برای قرار دادن MicroService ها دور آن
+    const subservicePosition = serviceNetwork.getPositions([subserviceNode.id]);
+    const subservicePos = subservicePosition[subserviceNode.id];
+    
+    // اضافه کردن MicroService nodes
+    subservice.microservices.forEach(function(microservice, index) {
+        const microserviceNodeId = `microservice_${microservice.microservice_id}`;
+        
+        // بررسی اینکه آیا node از قبل وجود دارد
+        if (!serviceNodes.get(microserviceNodeId)) {
+            // محاسبه موقعیت دور SubService (دایره‌ای)
+            // فاصله بر اساس تعداد پروژه‌ها
+            const baseRadius = 100;
+            const projectCount = microservice.code_projects ? microservice.code_projects.length : 0;
+            const radius = baseRadius + (projectCount * 8); // هر پروژه 8px فاصله اضافه می‌کند
+            
+            const angle = (index / subservice.microservices.length) * 2 * Math.PI;
+            const x = subservicePos.x + radius * Math.cos(angle);
+            const y = subservicePos.y + radius * Math.sin(angle);
+            
+            // محاسبه اندازه بر اساس تعداد پروژه‌ها
+            const baseSize = 15;
+            const maxSize = 25;
+            const sizeRatio = Math.min(projectCount / 10, 1); // حداکثر 10 پروژه
+            const nodeSize = baseSize + (sizeRatio * (maxSize - baseSize));
+            
+            serviceNodes.add({
+                id: microserviceNodeId,
+                label: microservice.microservice_name || 'پیش‌فرض',
+                group: 'microservice',
+                title: `MicroService: ${microservice.microservice_name || 'پیش‌فرض'}\n${projectCount} پروژه`,
+                color: {background: '#FFD700', border: '#FFA500'},
+                shape: 'diamond',
+                size: nodeSize,
+                font: {size: 10},
+                microservice_id: microservice.microservice_id,
+                type: 'microservice',
+                code_projects: microservice.code_projects,
+                data: microservice,
+                x: x,
+                y: y,
+                fixed: { x: false, y: false },
+                mass: 0.5
+            });
+            
+            // اضافه کردن edge از SubService به MicroService با انیمیشن smooth
+            serviceEdges.add({
+                from: subserviceNode.id,
+                to: microserviceNodeId,
+                arrows: {to: {enabled: true, scaleFactor: 0.8}},
+                color: {color: '#AAAAAA'},
+                width: 1,
+                smooth: {
+                    type: 'continuous',
+                    roundness: 0.3
+                }
+            });
+        }
+    });
+    
+    // فعال کردن فیزیک برای قرارگیری بهتر
+    if (serviceNetwork) {
+        serviceNetwork.setOptions({
+            physics: {
+                enabled: true,
+                stabilization: { 
+                    enabled: true, 
+                    iterations: 100,
+                    fit: false
+                }
+            }
+        });
+        
+        setTimeout(function() {
+            if (serviceNetwork) {
+                serviceNetwork.setOptions({
+                    physics: { enabled: false }
+                });
+                serviceNetwork.fit({ animation: true });
+            }
+        }, 1500);
+    }
+}
+
+// توابع collapse (برای آینده)
+function collapseService(serviceId) {
+    // حذف SubService nodes مربوط به این Service
+    const serviceNodeId = `service_${serviceId}`;
+    const allNodes = serviceNodes.get();
+    const nodesToRemove = [];
+    const edgesToRemove = [];
+    
+    allNodes.forEach(function(node) {
+        if (node.type === 'subservice' || node.type === 'microservice') {
+            // بررسی اینکه آیا این node به Service مربوط است
+            const edges = serviceEdges.get({filter: function(edge) {
+                return edge.from === serviceNodeId || edge.to === serviceNodeId;
+            }});
+            
+            if (edges.length > 0) {
+                nodesToRemove.push(node.id);
+            }
+        }
+    });
+    
+    // حذف nodes و edges
+    serviceNodes.remove(nodesToRemove);
+    expandedServices.delete(serviceId);
+    expandedSubServices.clear(); // چون SubService ها حذف شدند
+    
+    setTimeout(function() {
+        if (serviceNetwork) {
+            serviceNetwork.fit({ 
+                animation: {
+                    duration: 400,
+                    easingFunction: 'easeOutQuad'
+                }
+            });
+        }
+    }, 300);
+}
+
+function collapseSubService(subserviceId) {
+    // حذف MicroService nodes مربوط به این SubService
+    const subserviceNodeId = `subservice_${subserviceId}`;
+    const allNodes = serviceNodes.get();
+    const nodesToRemove = [];
+    
+    allNodes.forEach(function(node) {
+        if (node.type === 'microservice') {
+            const edges = serviceEdges.get({filter: function(edge) {
+                return edge.from === subserviceNodeId && edge.to === node.id;
+            }});
+            
+            if (edges.length > 0) {
+                nodesToRemove.push(node.id);
+            }
+        }
+    });
+    
+    serviceNodes.remove(nodesToRemove);
+    expandedSubServices.delete(subserviceId);
+    
+    setTimeout(function() {
+        if (serviceNetwork) {
+            serviceNetwork.fit({ 
+                animation: {
+                    duration: 400,
+                    easingFunction: 'easeOutQuad'
+                }
+            });
+        }
+    }, 300);
+}
+
+// تابع نمایش لیست CodeProj ها (حذف شد - فقط گراف نمایش داده می‌شود)
+function showCodeProjList(microserviceNode) {
+    // فقط یک پیام در console نمایش می‌دهیم
+    console.log('MicroService with multiple projects clicked:', microserviceNode.code_projects);
+}
+
+// تابع بارگذاری جزئیات بر اساس final_code
+function loadMicroServiceDetailsByCode(finalCode) {
+    $('#serviceDetailsPanel').html('<div class="text-center text-muted"><i class="fas fa-spinner fa-spin fa-2x"></i><p class="mt-2">در حال بارگذاری...</p></div>');
+    
+    $.get('{% url "get_microservice_details_ajax" %}', {
+        final_code: finalCode
+    }, function(response) {
+        if (response.success) {
+            displayMicroServiceDetails(response.data);
+        } else {
+            $('#serviceDetailsPanel').html('<div class="alert alert-danger">خطا: ' + response.message + '</div>');
+        }
+    }).fail(function() {
+        $('#serviceDetailsPanel').html('<div class="alert alert-danger">خطا در ارتباط با سرور</div>');
+    });
+}
+
+// تابع نمایش جزئیات MicroService
+function displayMicroServiceDetails(data) {
+    let html = '<div style="direction: rtl;">';
+    html += '<h5 class="mb-3"><i class="fas fa-info-circle me-2"></i>جزئیات سرویس: ' + data.final_code + '</h5>';
+    html += '<div class="card mb-3">';
+    html += '<div class="card-header bg-primary text-white">اطلاعات پایه</div>';
+    html += '<div class="card-body">';
+    html += '<p><strong>Service:</strong> ' + data.service_name + '</p>';
+    html += '<p><strong>Sub Service:</strong> ' + data.subservice_name + '</p>';
+    html += '<p><strong>Micro Service:</strong> ' + data.microservice_name + '</p>';
+    html += '<p><strong>کد پروژه:</strong> <span class="badge bg-dark">' + data.final_code + '</span></p>';
+    html += '</div></div>';
+    
+    // اطلاعات سرویس
+    if (data.catalog) {
+        html += '<div class="card mb-3">';
+        html += '<div class="card-header bg-success text-white">اطلاعات سرویس</div>';
+        html += '<div class="card-body">';
+        html += '<div class="table-responsive">';
+        html += '<table class="table table-bordered table-sm">';
+        
+        const catalogFields = [
+            {key: 'service_mode', label: 'حالت سرویس'},
+            {key: 'service_type', label: 'نوع سرویس'},
+            {key: 'service_priority', label: 'اولویت سرویس'},
+            {key: 'service_availability', label: 'وضعیت دسترسی'},
+            {key: 'service_zone', label: 'منطقه سرویس'},
+            {key: 'service_status', label: 'وضعیت سرویس'},
+            {key: 'service_description', label: 'شرح سرویس'},
+            {key: 'service_infra_model', label: 'مدل زیرساخت'},
+            {key: 'mgn_service_level', label: 'سطح MGN'},
+            {key: 'service_target_external', label: 'هدف خارجی'},
+            {key: 'throughput_size', label: 'اندازه Throughput'},
+            {key: 'throughput_unit', label: 'واحد Throughput'},
+            {key: 'service_owner', label: 'مالک سرویس'},
+            {key: 'technical_contact', label: 'ایمیل فنی'},
+            {key: 'business_contact', label: 'ایمیل تجاری'},
+        ];
+        
+        catalogFields.forEach(function(field) {
+            const value = data.catalog[field.key] || '-';
+            html += '<tr><td><strong>' + field.label + '</strong></td><td>' + value + '</td></tr>';
+        });
+        
+        html += '</table></div></div></div>';
+    } else {
+        html += '<div class="alert alert-info mb-3">اطلاعات سرویس ثبت نشده است</div>';
+    }
+    
+    // اطلاعات مالکان
+    if (data.owners && data.owners.length > 0) {
+        html += '<div class="card mb-3">';
+        html += '<div class="card-header bg-warning text-dark">مالکان سرویس</div>';
+        html += '<div class="card-body">';
+        html += '<div class="table-responsive">';
+        html += '<table class="table table-bordered table-sm">';
+        html += '<thead><tr><th>نام</th><th>نوع</th><th>ایمیل</th><th>تلفن</th><th>بخش</th><th>آدرس</th></tr></thead>';
+        html += '<tbody>';
+        
+        data.owners.forEach(function(owner) {
+            html += '<tr>';
+            html += '<td>' + (owner.owner_name || '-') + '</td>';
+            html += '<td>' + (owner.owner_type || '-') + '</td>';
+            html += '<td>' + (owner.email || '-') + '</td>';
+            html += '<td>' + (owner.cell_phone || '-') + '</td>';
+            html += '<td>' + (owner.department || '-') + '</td>';
+            html += '<td>' + (owner.location_address || '-') + '</td>';
+            html += '</tr>';
+        });
+        
+        html += '</tbody></table></div></div></div>';
+    } else {
+        html += '<div class="alert alert-info mb-3">مالکی برای این سرویس ثبت نشده است</div>';
+    }
+    
+    // اطلاعات Vendor
+    if (data.vendor) {
+        html += '<div class="card mb-3">';
+        html += '<div class="card-header bg-info text-white">Service Vendor</div>';
+        html += '<div class="card-body">';
+        html += '<div class="table-responsive">';
+        html += '<table class="table table-bordered table-sm">';
+        
+        const vendor = data.vendor;
+        if (vendor.vendor_id) {
+            html += '<tr><td><strong>Vendor ID</strong></td><td>' + (vendor.vendor_id || '-') + '</td></tr>';
+        }
+        if (vendor.company_name) {
+            html += '<tr><td><strong>نام شرکت</strong></td><td>' + (vendor.company_name || '-') + '</td></tr>';
+        }
+        if (vendor.company_address) {
+            html += '<tr><td><strong>آدرس شرکت</strong></td><td>' + (vendor.company_address || '-') + '</td></tr>';
+        }
+        if (vendor.company_phone) {
+            html += '<tr><td><strong>شماره تماس شرکت</strong></td><td><a href="tel:' + vendor.company_phone + '">' + (vendor.company_phone || '-') + '</a></td></tr>';
+        }
+        if (vendor.project_manager_name) {
+            html += '<tr><td><strong>نام و نام خانوادگی مدیر پروژه</strong></td><td>' + (vendor.project_manager_name || '-') + '</td></tr>';
+        }
+        if (vendor.project_manager_phone) {
+            html += '<tr><td><strong>شماره تماس مدیر پروژه</strong></td><td><a href="tel:' + vendor.project_manager_phone + '">' + (vendor.project_manager_phone || '-') + '</a></td></tr>';
+        }
+        
+        html += '</table></div></div></div>';
+    } else {
+        html += '<div class="alert alert-info mb-3">اطلاعات Vendor برای این سرویس ثبت نشده است</div>';
+    }
+    
+    html += '</div>';
+    $('#serviceDetailsPanel').html(html);
+}
+
+// توابع کمکی برای گراف
+
+// نمایش تمام Service ها با قرارگیری بر اساس ارتباطات
+function showAllServices() {
+    try {
+        if (!serviceNetwork || !serviceHierarchyData) {
+            loadServiceHierarchyGraph();
+            return;
+        }
+        
+        // حذف تمام nodes و edges
+        if (serviceNodes) {
+            serviceNodes.clear();
+        }
+        if (serviceEdges) {
+            serviceEdges.clear();
+        }
+        expandedServices.clear();
+        expandedSubServices.clear();
+        
+        // محاسبه تعداد ارتباطات هر Service (تعداد SubService ها)
+        const servicesWithConnections = serviceHierarchyData.map(function(service) {
+            return {
+                service: service,
+                connections: service.subservices.length,
+                totalMicroservices: service.subservices.reduce(function(sum, sub) {
+                    return sum + (sub.microservices ? sub.microservices.length : 0);
+                }, 0)
+            };
+        });
+        
+        // مرتب‌سازی بر اساس تعداد ارتباطات (بیشترین به کمترین)
+        servicesWithConnections.sort(function(a, b) {
+            // اول بر اساس تعداد SubService، سپس بر اساس تعداد MicroService
+            if (b.connections !== a.connections) {
+                return b.connections - a.connections;
+            }
+            return b.totalMicroservices - a.totalMicroservices;
+        });
+        
+        // Service با بیشترین ارتباط در مرکز
+        const centerService = servicesWithConnections[0];
+        const centerNodeId = `service_${centerService.service.service_id}`;
+        
+        // محاسبه maxConnections برای استفاده در حلقه
+        const maxConnections = centerService.connections;
+        
+        // اضافه کردن تمام Service nodes با موقعیت‌های محاسبه شده
+        const nodes = [];
+        const centerX = 0;
+        const centerY = 0;
+        
+        servicesWithConnections.forEach(function(item, index) {
+            const service = item.service;
+            const serviceNodeId = `service_${service.service_id}`;
+            
+            let x, y;
+            if (index === 0) {
+                // Service مرکزی در مرکز
+                x = centerX;
+                y = centerY;
+            } else {
+                // بقیه Service ها بر اساس تعداد ارتباطات در فاصله‌های مختلف
+                // Service با ارتباطات بیشتر، نزدیک‌تر به مرکز
+                const currentConnections = item.connections;
+                
+                // محاسبه فاصله از مرکز بر اساس نسبت ارتباطات
+                // Service با بیشترین ارتباط در مرکز (0)
+                // Service با کمترین ارتباط در دورترین فاصله (300)
+                const distanceRatio = maxConnections > 0 ? 
+                    (maxConnections - currentConnections) / maxConnections : 0;
+                const baseRadius = 150;
+                const maxRadius = 400;
+                const radius = baseRadius + (distanceRatio * (maxRadius - baseRadius));
+                
+                // توزیع دایره‌ای
+                const angle = ((index - 1) / (servicesWithConnections.length - 1)) * 2 * Math.PI;
+                x = centerX + radius * Math.cos(angle);
+                y = centerY + radius * Math.sin(angle);
+            }
+            
+            // محاسبه اندازه node بر اساس تعداد ارتباطات
+            const baseSize = 25;
+            const maxSize = 40;
+            const sizeRatio = maxConnections > 0 ? 
+                item.connections / maxConnections : 0;
+            const nodeSize = baseSize + (sizeRatio * (maxSize - baseSize));
+            
+            nodes.push({
+                id: serviceNodeId,
+                label: service.service_name,
+                group: 'service',
+                title: `Service: ${service.service_name}\n${service.subservices.length} زیرسرویس\n${item.totalMicroservices} ریزسرویس`,
+                color: {
+                    background: '#4A90E2', 
+                    border: '#2E5C8A'
+                },
+                shape: 'box',
+                size: nodeSize,
+                font: {size: 14, color: '#FFFFFF', face: 'Tahoma'},
+                service_id: service.service_id,
+                type: 'service',
+                data: service,
+                x: x,
+                y: y,
+                fixed: { x: false, y: false }
+            });
+        });
+        
+        serviceNodes.update(nodes);
+        
+        // فعال کردن فیزیک ساده
+        if (serviceNetwork) {
+            serviceNetwork.setOptions({
+                physics: {
+                    enabled: true,
+                    stabilization: { 
+                        enabled: true, 
+                        iterations: 200,
+                        fit: true
+                    }
+                }
+            });
+            
+            setTimeout(function() {
+                if (serviceNetwork) {
+                    serviceNetwork.setOptions({
+                        physics: { enabled: false }
+                    });
+                }
+            }, 2000);
+        }
+    } catch (e) {
+        console.error('Error showing all services:', e);
+    }
+}
+
+// باز کردن تمام SubService ها
+function expandAllSubServices() {
+    try {
+        if (!serviceNetwork || !serviceNodes || !serviceHierarchyData) {
+            console.warn('Service network not initialized');
+            return;
+        }
+        
+        // expand کردن تمام Service ها برای نمایش SubService ها با انیمیشن تدریجی
+        let delay = 0;
+        serviceHierarchyData.forEach(function(service) {
+            const serviceNodeId = `service_${service.service_id}`;
+            const serviceNode = serviceNodes.get(serviceNodeId);
+            
+            if (serviceNode && !expandedServices.has(service.service_id)) {
+                setTimeout(function() {
+                    expandService(serviceNode);
+                }, delay);
+                delay += 200; // تاخیر تدریجی برای انیمیشن بهتر
+            }
+        });
+        
+        // fit کردن بعد از expand با انیمیشن smooth
+        setTimeout(function() {
+            if (serviceNetwork) {
+            serviceNetwork.fit({ 
+                animation: {
+                    duration: 800,
+                    easingFunction: 'easeOutQuad'
+                }
+            });
+            }
+        }, delay + 2000);
+    } catch (e) {
+        console.error('Error expanding all subservices:', e);
+    }
+}
+
+// باز کردن تمام MicroService ها
+function expandAllMicroServices() {
+    try {
+        if (!serviceNetwork || !serviceNodes || !serviceHierarchyData) {
+            console.warn('Service network not initialized');
+            return;
+        }
+        
+        // ابتدا تمام Service ها را expand کن با انیمیشن تدریجی
+        let serviceDelay = 0;
+        serviceHierarchyData.forEach(function(service) {
+            const serviceNodeId = `service_${service.service_id}`;
+            const serviceNode = serviceNodes.get(serviceNodeId);
+            
+            if (serviceNode && !expandedServices.has(service.service_id)) {
+                setTimeout(function() {
+                    expandService(serviceNode);
+                }, serviceDelay);
+                serviceDelay += 150;
+            }
+        });
+        
+        // سپس تمام SubService ها را expand کن با انیمیشن تدریجی
+        setTimeout(function() {
+            let subserviceDelay = 0;
+            serviceHierarchyData.forEach(function(service) {
+                service.subservices.forEach(function(subservice) {
+                    const subserviceNodeId = `subservice_${subservice.subservice_id}`;
+                    const subserviceNode = serviceNodes.get(subserviceNodeId);
+                    
+                    if (subserviceNode && !expandedSubServices.has(subservice.subservice_id)) {
+                        setTimeout(function() {
+                            expandSubService(subserviceNode);
+                        }, subserviceDelay);
+                        subserviceDelay += 100;
+                    }
+                });
+            });
+            
+            // fit کردن بعد از expand با انیمیشن smooth
+            setTimeout(function() {
+                if (serviceNetwork) {
+                    serviceNetwork.fit({ 
+                    animation: {
+                        duration: 1000,
+                        easingFunction: 'easeOutQuad'
+                    }
+                    });
+                }
+            }, subserviceDelay + 2500);
+        }, serviceDelay + 2000);
+    } catch (e) {
+        console.error('Error expanding all microservices:', e);
+    }
+}
+
+
+</script>
+{% endblock %}

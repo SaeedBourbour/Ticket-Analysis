@@ -1,0 +1,173 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+/// Portal user: local password and/or cached AD profile
+model User {
+  id             String    @id @default(cuid())
+  username       String    @unique
+  displayName    String?
+  email          String?
+  department     String?
+  title          String?
+  groupsJson     String    @default("[]")
+  /// local = portal password; ad = Active Directory / LDAP (may also have local override)
+  authSource     String    @default("ad")
+  /// scrypt$... hash; set for local accounts (and optional local override)
+  passwordHash   String?
+  isAdmin        Boolean   @default(false)
+  isActive       Boolean   @default(true)
+  disabledReason String?
+  failedLogins   Int       @default(0)
+  lockedUntil    DateTime?
+  lastLoginAt    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  auditLogs AuditLog[]
+  sessions  Session[]
+}
+
+model Session {
+  id         String   @id @default(cuid())
+  token      String   @unique
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ipAddress  String?
+  userAgent  String?
+  expiresAt  DateTime
+  lastSeenAt DateTime @default(now())
+  createdAt  DateTime @default(now())
+
+  @@index([userId])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  username  String
+  action    String
+  detail    String?
+  ipAddress String?
+  userAgent String?
+  success   Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@index([username])
+  @@index([action])
+  @@index([createdAt])
+}
+
+model PortalTile {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  href        String
+  icon        String   @default("LayoutGrid")
+  color       String   @default("#0d9488")
+  sortOrder   Int      @default(0)
+  isVisible   Boolean  @default(true)
+  openInNew   Boolean  @default(false)
+  roles       String   @default("all")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model ApiEndpoint {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  baseUrl     String
+  method      String   @default("GET")
+  headersJson String   @default("{}")
+  authType    String   @default("none")
+  authConfig  String   @default("{}")
+  description String?
+  isActive    Boolean  @default(true)
+  timeoutMs   Int      @default(15000)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model PortalSetting {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  value     String
+  updatedAt DateTime @updatedAt
+}
+
+model DashboardWidget {
+  id         String   @id @default(cuid())
+  title      String
+  type       String   @default("stat")
+  configJson String   @default("{}")
+  apiSlug    String?
+  sortOrder  Int      @default(0)
+  isVisible  Boolean  @default(true)
+  roles      String   @default("all")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model AdConfig {
+  id           String   @id @default("default")
+  enabled      Boolean  @default(true)
+  mockMode     Boolean  @default(true)
+  url          String   @default("ldap://dc.company.local:389")
+  baseDn       String   @default("DC=company,DC=local")
+  domain       String   @default("COMPANY")
+  bindDn       String   @default("")
+  bindPassword String   @default("")
+  searchFilter String   @default("(sAMAccountName={username})")
+  adminGroup   String   @default("PortalAdmins")
+  updatedAt    DateTime @updatedAt
+}
+
+model PortalService {
+  id          String   @id @default(cuid())
+  code        String   @unique
+  title       String
+  categoryKey String   @default("cat_ticketing")
+  description String?
+  url         String   @default("#")
+  /// app_login = open target app login (no token). portal_sso = append sso_token (when real SSO exists).
+  authMode    String   @default("app_login")
+  icon        String   @default("/icons/svc-sdm.png")
+  color       String   @default("blue")
+  sortOrder   Int      @default(0)
+  isVisible   Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model AccessGrant {
+  id            String   @id @default(cuid())
+  resourceType  String
+  resourceKey   String
+  principalType String
+  principal     String
+  allow         Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([resourceType, resourceKey, principalType, principal])
+  @@index([resourceType, resourceKey])
+  @@index([principalType, principal])
+}
+
+model SecurityPolicy {
+  id              String @id @default("default")
+  idleMinutes     Int    @default(30)
+  absoluteHours   Int    @default(12)
+  maxSessions     Int    @default(3)
+  maxFailedLogins Int    @default(5)
+  lockoutMinutes  Int    @default(15)
+  unusedUserDays  Int    @default(90)
+}
+

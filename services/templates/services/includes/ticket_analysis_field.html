@@ -1,0 +1,90 @@
+{# Single Ticket Analysis field — expects variable `fld` #}
+<label class="ta-field-label" for="{{ fld.form_name }}">
+    {{ fld.label }}{% if fld.mandatory %}<span class="ta-field-label__required" aria-hidden="true"> *</span>{% endif %}
+</label>
+{% if fld.input_type == 'select' %}
+<div class="ta-combo-wrap" data-category="{{ fld.option_category }}" data-field-key="{{ fld.key }}">
+    <div class="input-group">
+        <select class="form-select ta-combo-select" id="{{ fld.form_name }}"
+                name="{{ fld.form_name }}"
+                data-storage-key="{{ fld.storage_key }}"
+                data-category="{{ fld.option_category }}" data-field-key="{{ fld.key }}"
+                data-mandatory="{% if fld.mandatory %}1{% else %}0{% endif %}"
+                data-allow-add="{% if fld.allow_add_option == False %}0{% else %}1{% endif %}">
+            <option value=""></option>
+            {% for opt in fld.options %}
+            <option value="{{ opt }}">{{ opt }}</option>
+            {% endfor %}
+        </select>
+        {% if fld.allow_add_option != False %}
+        <button type="button" class="btn btn-outline-secondary ta-btn-add-option"
+                title="Add value to shared list" aria-label="Add option">
+            <i class="fas fa-plus"></i>
+        </button>
+        {% endif %}
+    </div>
+</div>
+{% elif fld.input_type == 'textarea' %}
+<textarea class="form-control ta-field-input ta-field-paste" id="{{ fld.form_name }}"
+          name="{{ fld.form_name }}" data-storage-key="{{ fld.storage_key }}"
+          data-mandatory="{% if fld.mandatory %}1{% else %}0{% endif %}"
+          rows="3" placeholder="Enter details…"></textarea>
+{% elif fld.input_type == 'number' %}
+<input type="number" class="form-control ta-field-input ta-field-paste" id="{{ fld.form_name }}"
+       name="{{ fld.form_name }}" data-storage-key="{{ fld.storage_key }}"
+       data-mandatory="{% if fld.mandatory %}1{% else %}0{% endif %}"
+       placeholder="0" {% if fld.input_attrs %}{% for attr, val in fld.input_attrs.items %}{{ attr }}="{{ val }}" {% endfor %}{% else %}min="0" step="1"{% endif %}>
+{% elif fld.input_type == 'date' %}
+{% if fld.date_flexible_paste %}
+<div class="ta-date-flex input-group" data-field-key="{{ fld.key }}">
+    <input type="text" class="form-control ta-field-input ta-field-paste ta-date-paste"
+           id="{{ fld.form_name }}" name="{{ fld.form_name }}" data-storage-key="{{ fld.storage_key }}"
+           data-mandatory="{% if fld.mandatory %}1{% else %}0{% endif %}"
+           inputmode="text" autocomplete="off" spellcheck="false" dir="ltr"
+           style="text-align: left;"
+           placeholder="YYYY-MM-DD"
+           title="Type or paste a date; use the calendar button to pick"
+           {% if fld.auto_today_on_subtab_open %}data-auto-today-on-subtab="1"{% endif %}>
+    <button type="button" class="btn btn-outline-secondary ta-date-flex-picker"
+            title="Open calendar" aria-label="Pick date for {{ fld.label }}">
+        <i class="fas fa-calendar-alt"></i>
+    </button>
+    <input type="date" class="ta-date-flex-native" tabindex="-1" aria-hidden="true">
+</div>
+<p class="ta-field-hint mb-0">Copy/paste supported — e.g. <code>2026-06-01</code>, <code>01/06/2026</code>, or use the calendar.</p>
+{% else %}
+<input type="date" class="form-control ta-field-input ta-field-paste"
+       id="{{ fld.form_name }}" name="{{ fld.form_name }}" data-storage-key="{{ fld.storage_key }}"
+       data-mandatory="{% if fld.mandatory %}1{% else %}0{% endif %}">
+{% endif %}
+{% elif fld.input_type == 'date_readonly' %}
+<input type="date" class="form-control ta-field-input ta-date-readonly" id="{{ fld.form_name }}"
+       name="{{ fld.form_name }}" data-storage-key="{{ fld.storage_key }}"
+       readonly tabindex="-1" aria-readonly="true"
+       {% if fld.auto_today_on_subtab_open %}data-auto-today-on-subtab="1"{% endif %}>
+<p class="ta-field-hint mb-0">Set to today when you open this tab (read-only).</p>
+{% elif fld.input_type == 'duration_hm' %}
+<input type="text" class="form-control ta-field-input ta-duration-hm ta-field-paste" id="{{ fld.form_name }}"
+       name="{{ fld.form_name }}" data-storage-key="{{ fld.storage_key }}"
+       placeholder="H:MM or HH:MM" inputmode="numeric" maxlength="8"
+       pattern="^\d{1,4}:[0-5]\d$" autocomplete="off">
+<p class="ta-field-hint mb-0">Hours and minutes only (e.g. <code>2:30</code> = 2h 30m).</p>
+{% elif fld.key == 'ticket_id' %}
+<div class="input-group">
+    <input type="text" class="form-control ta-field-input ta-field-paste" id="{{ fld.form_name }}"
+           name="{{ fld.form_name }}" data-storage-key="{{ fld.storage_key }}"
+           data-mandatory="{% if fld.mandatory %}1{% else %}0{% endif %}"
+           dir="ltr" style="text-align: left;"
+           placeholder="e.g. MCI-PMR-20241005-00003">
+    <a class="btn btn-outline-secondary d-none" id="taContextTicketIdSdmOpen"
+       href="#" target="_blank" rel="noopener noreferrer"
+       title="Open in SDM" aria-label="Open ticket in SDM">
+        <i class="fas fa-external-link-alt"></i>
+    </a>
+</div>
+{% else %}
+<input type="text" class="form-control ta-field-input ta-field-paste" id="{{ fld.form_name }}"
+       name="{{ fld.form_name }}" data-storage-key="{{ fld.storage_key }}"
+       data-mandatory="{% if fld.mandatory %}1{% else %}0{% endif %}"
+       {% if fld.key == 'code_project' %}list="taCodeProjectList" placeholder="e.g. 113108400"{% else %}placeholder="—"{% endif %}>
+{% endif %}

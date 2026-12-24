@@ -1,0 +1,56 @@
+# Ticket Analysis New — SFTP ops publish (2026-09-30)
+# Root = ServiceManager project folder on the server.
+# Steps: copy files → pip install -r requirements.txt → migrate → set env → restart → Full SFTP sync
+
+ServiceManager/settings.py
+requirements.txt
+TAN_SFTP_DEPLOYMENT.md
+
+services/models.py
+services/migrations/0092_tan_sftp_import.py
+services/urls.py
+services/ticket_analysis_activity.py
+
+services/ticket_analysis_new_sftp.py
+services/ticket_analysis_new_import.py
+services/ticket_analysis_new_management.py
+services/ticket_analysis_new_sync.py
+services/ticket_analysis_new_source.py
+services/ticket_analysis_new_sdm.py
+services/ticket_analysis_new_workflow.py
+services/ticket_analysis_new_cache.py
+services/ticket_analysis_new_views.py
+services/ticket_analysis_new_people.py
+services/ticket_analysis_new_project.py
+services/ticket_analysis_new_form_options.py
+
+services/templates/services/ticket_analysis_new.html
+services/templates/services/ticket_analysis_new_sftp_management.html
+services/templates/services/base.html
+
+services/ticket_analysis_new_management.py
+services/management/commands/sync_ticket_analysis_new_sftp.py
+
+# --- SFTP Data View / Join Wizard (2026-10-01) ---
+# After copy: migrate 0094 → restart app pool / service → hard-refresh browser (Ctrl+F5)
+# Menu: Management → "TAN — SFTP View / Join Wizard" (staff/superuser, or sftp_view_builder field permission)
+# Direct URL: /management/ticket-analysis-new-data-views/
+
+services/migrations/0094_tan_data_view.py
+services/ticket_analysis_new_view_engine.py
+services/ticket_analysis_new_view_builder.py
+services/templates/services/ticket_analysis_new_view_builder.html
+services/permissions.py
+services/context_processors.py
+services/views.py
+# models.py, urls.py, base.html, ticket_analysis_new_cache.py, ticket_analysis_new_sftp_management.html
+# (already in list above — must be the versions that include View Wizard)
+
+# Optional (dev/tests only):
+# services/test_ticket_analysis_new_sftp.py
+
+# Environment (ops server — not files):
+#   TAN_SFTP_PASSWORD=...
+#   TAN_SFTP_HOST_KEY=SHA256:...   (or set fingerprint in Management UI)
+#   TAN_SFTP_ONLY=1                (default — no sdm_moj reads for TAN)
+#   DB_HOST=...                    (SQL Server for WF/default DB)

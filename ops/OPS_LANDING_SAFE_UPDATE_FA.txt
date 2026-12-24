@@ -1,0 +1,85 @@
+================================================================================
+  آپدیت امن لندینگ روی سرور عملیاتی (بدون دست‌زدن به پورت/IIS)
+================================================================================
+
+ریسک پورت — خلاصه
+-----------------
+  نصب دوباره با Start-Installer.bat  →  ریسک بالا
+    ممکن است PORTAL_PORT جدید بگیرد و IIS هنوز به پورت قبلی اشاره کند
+    (همان دردی که دفعه قبل سخت درست شد).
+
+  آپدیت با UPDATE-PORTAL-INPLACE.ps1  →  ریسک پایین
+    فقط فایل‌های app عوض می‌شود
+    .env (PORTAL_PORT / PORTAL_BIND / DATABASE_URL / SESSION_SECRET) دست‌نخورده
+    IIS و binding پورت 80 دست‌نخورده
+    سرویس ICSPortal فقط Restart می‌شود
+
+معماری فعلی ops (دست نزنید)
+---------------------------
+  Client → http(s)://ics-reports.mci.ir:80  → IIS → Node داخلی (PORTAL_PORT، معمولاً 3001 روی 127.0.0.1)
+  Client → .../app/...                      → IIS → http://127.0.0.1:8081 → Waitress :8090 (mCatalog)
+  سرویس ویندوز لندینگ: ICSPortal
+  مسیر نصب معمول: C:\ICS\Portal
+
+چه چیزی در این بیلد هست
+-----------------------
+  - عنوان لاگین: پرتال زیرساخت و سرویس‌های ابری
+    EN: Infrastructure and Cloud Services Portal
+  - فرم ایجاد حساب محلی (AccountsPanel)
+  - بیلد بدون rewrite داخلی /app→8090 (مسیر /app فقط از IIS)
+  - اسکریپت آپدیت امن + اسکریپت‌های شبکه (اختیاری)
+
+مراحل روی ماشین dev
+-------------------
+  cd H:\WF_Project_Phaze01\WF_Final\ServiceManager\landing-page
+  npm run package:offline
+
+  خروجی:
+    landing-page\ICS-Portal-Offline.zip
+    یا landing-page\offline-package\
+
+مراحل روی سرور ops (Administrator)
+----------------------------------
+  ⚠ مهم: Start-Installer.bat را برای این آپدیت اجرا نکنید.
+     نصاب کامل ممکن است PORTAL_PORT جدید بگیرد و IIS را از پورت فعلی جدا کند.
+
+  1) فایل ICS-Portal-Offline.zip را به سرور ببرید و Extract کنید
+     (مثلاً D:\deploy\ICS-Portal-Offline\)
+
+  2) فقط آپدیت امن اپ:
+       cd D:\deploy\ICS-Portal-Offline
+       powershell -NoProfile -ExecutionPolicy Bypass -File .\UPDATE-PORTAL-INPLACE.ps1
+
+     اگر ساختار extract یک سطح nested بود:
+       powershell ... -File .\UPDATE-PORTAL-INPLACE.ps1 -PackageRoot <مسیری که payload\app دارد>
+
+  3) Smoke:
+       http://127.0.0.1:<PORTAL_PORT>/login   (از .env)
+       http://127.0.0.1/login
+       https://ics-reports.mci.ir/login   + Ctrl+Shift+R
+
+  4) اگر عنوان هنوز قدیمی است: Hard Refresh / Incognito
+     اگر لوگو متن قدیمی دارد: فایل PNG لوگو جداگانه عوض شود.
+
+اختیاری — فقط اگر لینک‌های سرویس اشتباه مطلق هستند
+-------------------------------------------------
+  .\UPDATE-PORTAL-URLS.ps1
+  (MCatalog باید /app/services باشد، نه :8081 در لینک کلاینت)
+
+اختیاری — تشخیص شبکه/DNS/443
+----------------------------
+  .\NETWORK-FIX.ps1
+  این را فقط برای تشخیص بزنید؛ آپدیت عنوان لازم نیست.
+
+اگر آپدیت شکست خورد
+-------------------
+  اسکریپت قبل از کپی، پوشه app.bak-YYYYMMDD_HHMMSS می‌سازد.
+  سرویس را stop کنید، app را از بکاپ برگردانید، start کنید.
+  پورت‌ها عوض نشده‌اند پس IIS نباید خراب شده باشد.
+
+SQL (فقط اگر حساب محلی جدید می‌سازید و ستون‌ها نیست)
+---------------------------------------------------
+  sql\add_local_auth_columns.sql از پکیج local-users
+  یا روی سرور: npx prisma db push (اگر Node در مسیر نصب باشد)
+
+================================================================================

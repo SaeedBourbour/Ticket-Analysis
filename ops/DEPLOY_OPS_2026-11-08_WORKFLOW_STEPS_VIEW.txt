@@ -1,0 +1,91 @@
+================================================================================
+Deploy pack — 2026-11-08  VW_TAN_WORKFLOW_STEPS (all tickets + full Description)
+Ops path root:  C:\NewProject\ServiceManager\ServiceManager\
+Dev path root:  H:\WF_Project_Phaze01\WF_Final\ServiceManager\
+================================================================================
+
+A) FILES TO COPY — relative to ServiceManager/
+--------------------------------------------------------------------------------
+MUST (این View دیکشنری / گزارش استپ‌ها + فیکس ایندکس ticket_id):
+  services\ticket_analysis_new_workflow_report.py
+  services\ticket_analysis_new_import.py
+  services\ticket_analysis_new_descriptions.py
+  services\ticket_analysis_new_pbi_workflow_all_fast.py
+  services\ticket_analysis_new_combined_sql.py
+  ops\sql\deploy_vw_tan_workflow_steps.sql
+
+Recommended (اگر هنوز از پک 2026-11-07 کپی نشده):
+  services\ticket_analysis_new_sftp.py
+  services\ticket_analysis_new_csv_load.py
+  services\ticket_analysis_new_pipeline.py
+  services\ticket_analysis_new_management.py
+
+Optional (Reject سه تیم / Todo — فقط اگر روی ops نیست):
+  ops\sql\deploy_vw_tan_reject_by_security_ism_herasat.sql
+  services\templates\services\todo_list.html
+  services\migrations\0110_todo_project_priority_visit_log.py
+  ops\sql\fix_todo_0110_priority_visit_log.sql
+  ops\sql\report_tan_daily_user_actions.sql
+
+DO NOT copy:
+  ops\sql\_finish_wf_steps_materialize.py
+  ops\sql\_smoke_wf_steps_view.py
+  ops\sql\_check_desc_coverage.py
+  ops\sql\_patch_import_deploy.py
+  services\SDM_Data\*.csv
+  services\SDM_Data\*.csv.gz
+  tmp_*.py / tmp_*.csv / tmp_*.json
+
+
+B) AFTER COPY — restart Waitress (:8090)
+--------------------------------------------------------------------------------
+HTTP 502 on :8081 almost always means Waitress on 8090 is down/stuck
+(after a long SQL deploy that held locks, or the serve.py window was closed).
+
+  powershell -ExecutionPolicy Bypass -File ops\scripts\fix_ops_502_waitress.ps1
+
+Or manually: start ops\scripts\start_app_backend.ps1 and keep the window open.
+Smoke: http://127.0.0.1:8090/app/services/
+
+
+C) BUILD order on ops (DO THIS — do not run the SQL first)
+--------------------------------------------------------------------------------
+Root cause of SSMS errors: dbo.tan_pbi_workflow_steps_all was missing.
+SQL alone cannot invent it. Publish PBI ALL FAST first, then the report.
+Run heavy builds in a SEPARATE console — not inside the Waitress process.
+
+  cd C:\NewProject\ServiceManager\ServiceManager
+
+  REM 1) create tan_pbi_workflow_steps_all (may take several minutes)
+  C:\NewProject\WF\Scripts\python.exe manage.py deploy_tan_pbi_workflow_steps_all_fast --skip-checks
+
+  REM 2) descriptions + material report + thin views VW_TAN_WORKFLOW_STEPS
+  C:\NewProject\WF\Scripts\python.exe manage.py refresh_tan_workflow_steps_report --skip-checks
+
+  REM 3) if pages show 502 after step 1/2, re-run fix_ops_502_waitress.ps1
+
+Optional later (SSMS), only AFTER step 1 succeeded:
+  ops\sql\deploy_vw_tan_workflow_steps.sql
+  ops\sql\deploy_vw_tan_reject_by_security_ism_herasat.sql
+
+Reject without PBI_UM_Group: use VW_TAN_REJECT_BY_TARGET_TEAMS_PBI
+(created by step 2 / workflow report).
+
+
+D) Smoke check
+--------------------------------------------------------------------------------
+  SELECT COUNT_BIG(*) FROM dbo.VW_TAN_WORKFLOW_STEPS WITH (NOLOCK);
+  SELECT TOP 20 [Ticket ID], [Action], [Phase], LEFT([Description], 120), LEN([Description])
+  FROM dbo.VW_TAN_WORKFLOW_STEPS WITH (NOLOCK)
+  WHERE NULLIF([Description], N'') IS NOT NULL
+  ORDER BY [End Time] DESC;
+
+Expect: row_count == dbo.tan_pbi_workflow_steps_all; Description = nvarchar(max).
+For 6M+ rows: full SFTP history must already be in tan_pbi_workflow_steps_all,
+then re-run step C.
+
+
+E) After every future SFTP sync
+--------------------------------------------------------------------------------
+_deploy_bi_view_quiet() now calls refresh_ticket_descriptions_live +
+refresh_workflow_steps_report automatically (via ticket_analysis_new_import.py).

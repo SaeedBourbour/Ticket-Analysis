@@ -1,0 +1,60 @@
+================================================================================
+بازیابی فوری ورود داده SFTP (وقتی Recent runs روی 0 فایل / 0 ردیف گیر کرده)
+================================================================================
+
+تشخیص از روی صفحه Management → Ticket Analysis New — SFTP:
+  - WF log_size_mb خیلی بزرگ (مثلاً ~500GB) + recovery_model=FULL
+  - Recent runs: running با Files 0/0 و Rows 0
+  - یا failed با پیام Import stuck … files_discovered=0 … BACKUP LOG + shrink
+
+علت اصلی: پر شدن / حجیم شدن Transaction Log دیتابیس WF روی 10.19.159.82
+که باعث می‌شود sync جدید قبل از list فایل‌های SFTP گیر کند یا بعد از reclaim دوباره hang شود.
+
+
+--------------------------------------------------------------------------------
+همین الان روی سرور اپ (10.19.159.81)
+--------------------------------------------------------------------------------
+
+  cd C:\NewProject\ServiceManager\ServiceManager
+
+  1) مسیر پیشنهادی (BACKUP + shrink سپس clear + Full sync):
+
+       powershell -ExecutionPolicy Bypass -File .\ops\scripts\recover_sftp_import_now.ps1
+
+  2) اگر BACKUP path روی SQL host جا / پوشه ندارد:
+
+       powershell -ExecutionPolicy Bypass -File .\ops\scripts\recover_sftp_import_now.ps1 -EmergencySimple
+
+  3) اگر فقط می‌خواهید گیر را باز کنید و sync را از UI بزنید:
+
+       powershell -ExecutionPolicy Bypass -File .\ops\scripts\recover_sftp_import_now.ps1 -SkipSync
+
+       سپس در UI: Full sync
+
+
+صبر کنید تا Recent runs → success و Files/Rows غیرصفر شود (۳۰–۹۰ دقیقه معمول است).
+
+
+--------------------------------------------------------------------------------
+از UI (بدون اسکریپت) — ترتیب مهم است
+--------------------------------------------------------------------------------
+
+  1) بالای صفحه: Run BACKUP + shrink
+     (اگر خطا داد مسیر backup را عوض کنید یا Emergency SIMPLE را تیک بزنید)
+  2) صبر تا گزارش log_used_mb پایین بیاید
+  3) Clear history → Force-fail اگر هنوز running است
+  4) Full sync
+  5) صبر تا success
+
+
+--------------------------------------------------------------------------------
+فایل‌های این بسته
+--------------------------------------------------------------------------------
+
+  ops\scripts\recover_sftp_import_now.ps1
+  ops\OPS_RECOVER_SFTP_IMPORT_NOW_FA.txt
+  services\ticket_analysis_new_import_guard.py
+    ← اگر files_discovered=0 بیش از ۱۵ دقیقه بماند، حتی با heartbeat هم reclaim می‌شود
+
+بعد از کپی guard روی OPS، Waitress را یک‌بار ریستارت کنید.
+================================================================================

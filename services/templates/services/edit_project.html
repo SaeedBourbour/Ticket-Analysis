@@ -1,0 +1,282 @@
+{% extends 'services/base.html' %}
+{% load static %}
+{% load dict_filters %}
+
+{% block title %}ویرایش سرویس - {{ project.final_code }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .edit-project-container {
+        width: 100%;
+        max-width: 100%;
+        margin: 0;
+    }
+
+    .project-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 2rem;
+        border-radius: 12px;
+        margin-bottom: 2rem;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+
+    .project-code {
+        font-size: 2rem;
+        font-weight: 700;
+        font-family: 'Courier New', monospace;
+        margin-bottom: 0.5rem;
+    }
+
+    .section-card {
+        background: white;
+        border-radius: 12px;
+        padding: 1.5rem;
+        margin-bottom: 1.5rem;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        transition: all 0.3s ease;
+        border-left: 4px solid transparent;
+    }
+
+    .section-card:hover {
+        box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+        transform: translateY(-2px);
+    }
+
+    .section-card.info {
+        border-left-color: #17a2b8;
+    }
+
+    .section-card.success {
+        border-left-color: #28a745;
+    }
+
+    .section-card.warning {
+        border-left-color: #ffc107;
+    }
+
+    .section-card.danger {
+        border-left-color: #dc3545;
+    }
+
+    .section-icon {
+        font-size: 2.5rem;
+        margin-bottom: 1rem;
+    }
+
+    .section-title {
+        font-size: 1.25rem;
+        font-weight: 600;
+        color: #212529;
+        margin-bottom: 0.5rem;
+    }
+
+    .section-description {
+        color: #6c757d;
+        font-size: 0.9rem;
+        margin-bottom: 1rem;
+    }
+
+    .status-badge {
+        display: inline-block;
+        padding: 0.25rem 0.75rem;
+        border-radius: 20px;
+        font-size: 0.875rem;
+        font-weight: 500;
+        margin-left: 0.5rem;
+    }
+
+    .status-badge.complete {
+        background: #d4edda;
+        color: #155724;
+    }
+
+    .status-badge.incomplete {
+        background: #fff3cd;
+        color: #856404;
+    }
+
+    .btn-section {
+        padding: 0.75rem 1.5rem;
+        border-radius: 8px;
+        font-weight: 600;
+        transition: all 0.3s ease;
+        border: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .btn-section:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+
+    .btn-edit {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+    }
+
+    .btn-edit:hover {
+        background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+        color: white;
+    }
+
+    .btn-view {
+        background: linear-gradient(135deg, #17a2b8 0%, #138496 100%);
+        color: white;
+    }
+
+    .btn-view:hover {
+        background: linear-gradient(135deg, #138496 0%, #17a2b8 100%);
+        color: white;
+    }
+
+    .action-buttons {
+        display: flex;
+        gap: 1rem;
+        margin-top: 2rem;
+        padding-top: 2rem;
+        border-top: 2px solid #e9ecef;
+    }
+
+    .breadcrumb-custom {
+        background: transparent;
+        padding: 0;
+        margin-bottom: 1.5rem;
+    }
+
+    .breadcrumb-custom .breadcrumb-item a {
+        color: #667eea;
+        text-decoration: none;
+    }
+
+    .breadcrumb-custom .breadcrumb-item.active {
+        color: #6c757d;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="edit-project-container">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="breadcrumb-custom">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'my_projects' %}">سرویس‌های من</a></li>
+            <li class="breadcrumb-item active" aria-current="page">ویرایش سرویس</li>
+        </ol>
+    </nav>
+
+    <!-- Header سرویس -->
+    <div class="project-header">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <div class="project-code">{{ project.final_code }}{% if project|get_service_name %} - {{ project|get_service_name }}{% endif %}</div>
+                <div style="opacity: 0.9; font-size: 1.1rem;">
+                    {{ project.service.service_name }} → 
+                    {{ project.subservice.subservice_name }} → 
+                    {% if project.microservice %}{{ project.microservice.microservice_name }}{% else %}پیش‌فرض{% endif %}
+                </div>
+            </div>
+            <div>
+                <a href="{% url 'dashboard_detail' project.final_code %}" class="btn btn-light btn-lg">
+                    <i class="fas fa-project-diagram me-2"></i>گراف سامانه ها
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- بخش‌های ویرایش -->
+    <div class="row">
+        <!-- سرویس کد -->
+        <div class="col-md-6 mb-3">
+            <div class="section-card info">
+                <div class="section-icon text-info">
+                    <i class="fas fa-info-circle"></i>
+                </div>
+                <div class="section-title">سرویس کد</div>
+                <div class="section-description">
+                    ویرایش Primary Service، Sub Service و Micro Service
+                </div>
+                <div class="mb-3">
+                    <span class="status-badge {% if project.service and project.subservice %}complete{% else %}incomplete{% endif %}">
+                        {% if project.service and project.subservice %}تکمیل شده{% else %}نیاز به تکمیل{% endif %}
+                    </span>
+                </div>
+                {% if not is_normal_user %}
+                <a href="{% url 'edit_basic_info' project.final_code %}" class="btn-section btn-edit">
+                    <i class="fas fa-edit"></i>
+                    ویرایش سرویس کد
+                </a>
+                {% else %}
+                <div class="btn-section btn-edit disabled" style="opacity: 0.5; cursor: not-allowed;">
+                    <i class="fas fa-lock"></i>
+                    دسترسی محدود
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- ویرایش اطلاعات سرویس (ادغام شده) -->
+        <div class="col-md-6 mb-3">
+            <div class="section-card {% if has_catalog or project.irm_phm_id or project.irm_vm_id or project.rack_dataset_id or has_owner %}success{% else %}warning{% endif %}">
+                <div class="section-icon {% if has_catalog or project.irm_phm_id or project.irm_vm_id or project.rack_dataset_id or has_owner %}text-success{% else %}text-warning{% endif %}">
+                    <i class="fas fa-list"></i>
+                </div>
+                <div class="section-title">ویرایش اطلاعات سرویس</div>
+                <div class="section-description">
+                    ویرایش اطلاعات سرویس
+                </div>
+                <div class="mb-3">
+                    {% if has_catalog %}
+                        <span class="status-badge complete">تکمیل شده</span>
+                    {% else %}
+                        <span class="status-badge incomplete">تکمیل نشده</span>
+                    {% endif %}
+                    {% if project.irm_phm_id or project.irm_vm_id or project.rack_dataset_id %}
+                        <span class="status-badge complete ms-1">دارای ارتباط</span>
+                    {% endif %}
+                    {% if has_owner %}
+                        <span class="status-badge complete ms-1">دارای مالک</span>
+                    {% else %}
+                        <span class="status-badge incomplete ms-1">بدون مالک</span>
+                    {% endif %}
+                </div>
+                <a href="{% url 'edit_catalog' project.final_code %}" class="btn-section btn-edit">
+                    <i class="fas fa-edit"></i>
+                    مدیریت ویرایش اطلاعات سرویس
+                </a>
+            </div>
+        </div>
+
+        <!-- مالکان سرویس - ادغام شده در ویرایش اطلاعات سرویس -->
+        <!-- این بخش حذف شده و به صفحه ویرایش اطلاعات سرویس منتقل شده است -->
+    </div>
+
+    <!-- دکمه‌های عملیات -->
+    <div class="action-buttons">
+        <a href="{% url 'dashboard_detail' project.final_code %}" class="btn btn-view btn-lg">
+            <i class="fas fa-project-diagram me-2"></i>
+            گراف سامانه ها
+        </a>
+        <a href="{% url 'my_projects' %}" class="btn btn-secondary btn-lg">
+            <i class="fas fa-arrow-right me-2"></i>
+            بازگشت به لیست سرویس‌ها
+        </a>
+        {% if request.user.is_staff and not is_normal_user %}
+        <a href="{% url 'delete_project' project.final_code %}" class="btn btn-danger btn-lg">
+            <i class="fas fa-trash me-2"></i>
+            حذف سرویس
+        </a>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    // Edit project page loaded
+});
+</script>
+{% endblock %}

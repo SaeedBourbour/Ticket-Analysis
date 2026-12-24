@@ -1,0 +1,1232 @@
+.tan-page.tan-indigo {
+    --indigo-action: #4e5ea3;
+    --indigo-selected: #e8edfb;
+    --indigo-line: #d4deee;
+    --indigo-muted: #4d5d77;
+    padding: clamp(.625rem, 2vw, 1.25rem);
+    background: linear-gradient(180deg, #edf4fc 0%, #f5f8fd 65%, #fff 100%);
+    color: #172540;
+}
+
+.tan-workflow-rail {
+    --tan-rail-line: #c8d6eb;
+    --tan-rail-accent: #4e5ea3;
+    min-width: 0;
+    padding: .25rem 0;
+}
+.tan-workflow-progress {
+    display: flex;
+    gap: .375rem;
+    margin-bottom: 1rem;
+    overflow-x: auto;
+}
+.tan-rail-step {
+    display: flex;
+    align-items: center;
+    gap: .625rem;
+    flex: 1 0 auto;
+    border-top: 2px solid var(--tan-rail-line);
+    min-height: 2.5rem;
+    padding: .375rem .5rem;
+    color: #203657;
+    font-size: .875rem;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+}
+.tan-rail-marker {
+    position: relative;
+    display: grid;
+    place-items: center;
+    flex: 0 0 1.6875rem;
+    height: 1.6875rem;
+    border: 1px solid #9daecb;
+    border-radius: 50%;
+    background: #f9fbff;
+    font-size: .75rem;
+}
+.tan-rail-step:hover { color: #3c327d; }
+.tan-rail-step.is-current { color: #3c327d; border-top-color: var(--tan-rail-accent); }
+.tan-rail-step.is-current .tan-rail-marker {
+    border-color: var(--tan-rail-accent);
+    background: #eae6fc;
+    box-shadow: 0 0 0 3px #6554c01a;
+}
+.tan-rail-step:focus-visible { outline: 2px solid var(--tan-rail-accent); outline-offset: -2px; }
+.tan-rail-content {
+    min-width: 0;
+    padding: 0 0 1rem;
+}
+.tan-rail-content > :is(.tan-grid-card, .tan-toolbar) { min-width: 0; }
+
+.tan-indigo-header {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .5rem 1rem;
+    margin-bottom: .875rem;
+}
+.tan-indigo-header h1 { font-size: clamp(1.375rem, 2.8vw, 1.875rem); margin: 0; font-weight: 750; }
+.tan-indigo-header span, .tan-indigo-pager { color: var(--indigo-muted); }
+.tan-indigo-header a { color: #44348e; text-underline-offset: .2em; }
+.tan-indigo-header-detail {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    padding-inline-start: .875rem;
+    border-inline-start: 1px solid #b9c7df;
+}
+.tan-indigo #tanRefreshSdmBtn {
+    display: inline-grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: 0;
+    border-radius: 8px;
+    font-size: .8125rem;
+}
+.tan-indigo .tan-toolbar {
+    gap: .625rem 1rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+}
+.tan-indigo .tan-search-wrap { max-width: none; }
+.tan-indigo :is(.tan-search-wrap input, #tanAssignUser) { min-height: 2.5rem; border: 1px solid var(--indigo-line); border-radius: 9px; font-size: .875rem; }
+.tan-indigo #tanAssignUser { width: auto; min-width: min(100%, 14rem); max-width: 100%; }
+.tan-indigo :is(.tan-indigo-primary, .tan-btn-pickup) {
+    background: var(--indigo-action);
+    border-color: var(--indigo-action);
+    color: #fff;
+    box-shadow: none;
+}
+.tan-indigo :is(.tan-indigo-primary, .tan-btn-pickup):not(:disabled):hover { background: #3f508e; }
+.tan-indigo :is(.tan-btn-pickup, #tanAssignUser):disabled { color: #52617c; background: #eef1f8; border-color: #dce3ef; opacity: 1; }
+.tan-indigo :is(a, button, input, select, [tabindex]):focus-visible { outline: 2px solid var(--indigo-action); outline-offset: 2px; }
+.tan-indigo-warning {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .5rem;
+    margin-bottom: .875rem;
+    padding: .75rem 1rem;
+    border-radius: 10px;
+    border: 1px solid #ebbb8b;
+    background: #fff0df;
+    color: #843908;
+}
+.tan-indigo-warning a { color: inherit; margin-inline-start: auto; font-weight: 600; }
+.tan-indigo .tan-grid-card { border-color: var(--indigo-line); box-shadow: 0 4px 18px #2336710c; }
+.tan-indigo .tan-all-queue {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background: transparent;
+}
+.tan-indigo .tan-grid-card__head { background: transparent; color: #172540; padding: .875rem 1rem; }
+.tan-indigo .tan-all-queue .tan-grid-card__head { padding-inline: 0; }
+.tan-indigo .tan-grid-card__icon, .tan-indigo .tan-grid-card__count { background: #eceafb; color: #3c327d; }
+.tan-indigo .tan-grid-wrap { max-height: none; overflow: visible; background: transparent; }
+.tan-indigo .tan-all-bulk-bar {
+    background: #f1edff;
+    border: 1px solid #ddd4fb;
+    border-radius: 10px;
+    margin-bottom: .75rem;
+}
+.tan-indigo .tan-all-bulk-bar__hint { color: #4f408f; }
+.tan-indigo .tan-all-table-wrap {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: auto;
+    max-height: min(65vh, 44rem);
+    border: 0;
+    border-radius: 0;
+    scrollbar-color: #9184bd #eff3fa;
+}
+.tan-indigo .tan-all-queue .tan-all-table-wrap { border: 0; border-radius: 8px; }
+.tan-indigo .tan-all-table { font-size: .84375rem; }
+.tan-indigo .tan-all-table td.tan-all-col-id { white-space: nowrap; }
+.tan-indigo .tan-all-table .tan-ticket-id-btn { display: inline-flex; align-items: center; white-space: nowrap; }
+.tan-indigo .tan-all-table .tan-title-cell { min-width: 10rem; overflow-wrap: anywhere; }
+.tan-indigo .tan-all-table thead th {
+    background: #42527f;
+    color: #fff;
+    border: 0;
+    font-size: .75rem;
+    padding: .625rem .75rem;
+}
+.tan-indigo .tan-all-table th.tan-all-col-check { width: 3rem; }
+.tan-indigo .tan-all-table .tan-all-col-pickup {
+    position: sticky;
+    right: 0;
+    z-index: 1;
+}
+.tan-indigo .tan-all-table thead .tan-all-col-pickup { z-index: 3; }
+.tan-indigo .tan-row-assignee {
+    width: 100%;
+    min-width: 7rem;
+    border-color: #bac7e0;
+    border-radius: 7px;
+    color: #38497f;
+    font-size: .8125rem;
+}
+.tan-indigo .tan-row-assignee:disabled { background-color: #eef2f8; color: #64728a; }
+.tan-indigo .tan-all-table tbody td {
+    height: 46px;
+    padding: .375rem .75rem;
+    border-bottom: 1px solid #e2e8f3;
+    font-weight: 400;
+}
+.tan-indigo .tan-all-table tbody tr:hover td { background: #eef2ff; }
+.tan-indigo .tan-all-table tbody tr.is-selected td { background: var(--indigo-selected); }
+.tan-indigo .tan-all-table tbody tr.is-selected td:first-child { box-shadow: inset 3px 0 var(--indigo-action); }
+.tan-indigo .tan-all-queue .tan-all-table thead th:not(:last-child) { border-right: 1px solid #68759b; }
+.tan-indigo .tan-all-queue .tan-all-table tbody td:not(:last-child) { border-right: 1px solid #e2e8f3; }
+.tan-indigo .tan-all-queue .tan-all-table tbody td.tan-all-col-pickup { border-left: 1px solid #e2e8f3; }
+.tan-indigo .tan-all-queue .tan-all-table tbody tr:last-child td { border-bottom: 0; }
+.tan-indigo .tan-all-table :is(.tan-ticket-id-btn, .tan-title-cell, .tan-all-col-date) { font-size: inherit; font-weight: 400; }
+.tan-indigo .tan-all-table .tan-ticket-id-btn { color: #44348e; background: transparent; border-color: transparent; padding-inline: 0; }
+.tan-indigo .tan-all-table .tan-ticket-id-btn:hover { text-decoration: underline; }
+.tan-indigo .tan-all-table .form-check-input { border-radius: 50%; width: 1rem; height: 1rem; margin: 0; }
+.tan-indigo .tan-all-table .form-check-input:is(:checked, :indeterminate) { background-color: var(--indigo-action); border-color: var(--indigo-action); }
+.tan-indigo-pager { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem .875rem; padding: .75rem 1rem; }
+.tan-indigo-page-controls { display: flex; gap: .5rem; margin-inline-start: auto; }
+.tan-indigo-page-button {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    min-height: 2.25rem;
+    padding: .375rem .75rem;
+    border: 1px solid #bac7e0;
+    border-radius: 8px;
+    background: #fff;
+    color: #38497f;
+    font-size: .8125rem;
+    font-weight: 600;
+}
+.tan-indigo-page-button:hover { background: #eff3fc; border-color: var(--indigo-action); color: #324173; }
+.tan-indigo-page-button:disabled { background: #eef2f8; border-color: #dce3ef; color: #64728a; opacity: 1; }
+.tan-indigo-page-button i { font-size: .625rem; }
+
+.tan-page.tan-indigo-actions { padding-inline: clamp(.5rem, 1vw, .75rem); }
+.tan-indigo-actions .tan-all-table thead th { font-weight: 600; text-transform: none; letter-spacing: normal; }
+.tan-indigo-actions .tan-all-table tbody td { height: 41px; }
+.tan-actions-heading {
+    margin-bottom: 1rem;
+}
+.tan-actions-heading h1 { margin: 0 0 .25rem; font-size: clamp(1.5rem, 3vw, 1.875rem); line-height: 1.15; font-weight: 750; }
+.tan-indigo :is(#tanActionsToolbar, #tanWorkflowToolbar) {
+    --actions-control-height: 2.1875rem;
+    margin: 1.625rem 0 2.25rem;
+    padding: 0;
+    gap: .875rem;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+}
+.tan-indigo :is(#tanActionsToolbar, #tanWorkflowToolbar) .tan-interactions {
+    gap: .5rem;
+    padding-inline: .75rem;
+    border-inline: 1px solid var(--indigo-line);
+}
+.tan-indigo .tan-actions-command-group {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .875rem;
+    min-width: 0;
+}
+.tan-indigo :is(#tanActionsToolbar, #tanWorkflowToolbar) :is(.tan-act-btn, .tan-tool-btn, .tan-actions-toolbar__count) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--actions-control-height);
+    box-sizing: border-box;
+    border-radius: 6px;
+    line-height: 1.15;
+    font-weight: 600;
+}
+.tan-indigo :is(#tanActionsToolbar, #tanWorkflowToolbar) .tan-act-btn {
+    width: var(--actions-control-height);
+    height: var(--actions-control-height);
+    padding: 0;
+}
+.tan-indigo :is(#tanActionsToolbar, #tanWorkflowToolbar) :is(.tan-act-btn, .tan-tool-btn) {
+    border: 1px solid #94a5ce;
+    color: #3c4d86;
+    background: #f8faff;
+}
+.tan-indigo :is(#tanActionsToolbar, #tanWorkflowToolbar) .tan-tool-btn { padding: .375rem 1rem; font-size: .875rem; }
+.tan-indigo :is(#tanActionsToolbar, #tanWorkflowToolbar) .tan-actions-toolbar__count { padding-inline: 1rem; }
+.tan-indigo-actions #tanActionsToolbar #tanActionsUnassignBtn { border-color: #c96b72; color: #a52d42; background: transparent; }
+.tan-indigo :is(#tanActionsToolbar, #tanWorkflowToolbar) :is(.tan-tool-btn, .tan-act-btn):hover:not(:disabled) { box-shadow: 0 0 0 2px #b4c0e147; }
+.tan-indigo-actions .tan-actions-toolbar__count { background: var(--indigo-selected); color: #38497f; }
+.tan-indigo-actions .tan-wf-filters,
+.tan-indigo-actions .tan-actions-toolbar,
+.tan-indigo-actions .tan-tag-filters { border-color: var(--indigo-line); background: #fafcff; }
+.tan-indigo-actions #tanActionsIsmBtn { color: #3c4d86; border-color: #b9c7e5; background: #eef2ff; }
+.tan-indigo-actions .tan-all-table tbody .tan-actions-table-row.is-selected td { background: var(--indigo-selected); }
+.tan-indigo-actions .tan-actions-table-row.is-active-assignment td { box-shadow: none; }
+.tan-indigo-actions .tan-actions-table-row.is-active-assignment td:first-child { box-shadow: inset 3px 0 #95a9d9; }
+.tan-indigo-actions .tan-insights__head {
+    display: grid;
+    gap: .625rem;
+    padding: .875rem 1.125rem;
+    background: #42527f;
+}
+.tan-insights__identity {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .375rem .625rem;
+}
+.tan-indigo-actions .tan-insights__meta {
+    align-items: baseline;
+    gap: .375rem 1rem;
+    margin: 0;
+    line-height: 1.45;
+}
+.tan-insights__icon-text {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    min-width: 0;
+    max-width: 100%;
+    white-space: nowrap;
+}
+.tan-insights__icon-text > i { flex: 0 0 auto; }
+.tan-insights__icon-text > :is(span, bdi) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.tan-indigo-actions :is(.tan-status, .tan-assign-badge) {
+    display: inline-flex;
+    align-items: center;
+    gap: .375rem;
+    background: #eff2fa;
+    color: #43557d;
+    border: 1px solid #d3dcef;
+    border-radius: 8px;
+}
+.tan-indigo-actions :is(.tan-status, .tan-assign-badge)::before {
+    content: "";
+    width: .375rem;
+    height: .375rem;
+    border-radius: 50%;
+    background: currentColor;
+}
+.tan-indigo-actions :is(.tan-status--running, .tan-assign-badge--active) { background: #e8efff; color: #375586; }
+.tan-indigo-actions .tan-status--completed { background: #e5f4f3; color: #266465; border-color: #c5e1df; }
+.tan-indigo-actions .tan-status--aborted { background: #fff0e4; color: #8a4825; border-color: #efcfba; }
+
+.tan-indigo-actions .tan-actions-filter-toggle {
+    min-width: 9.25rem;
+    min-height: 2.25rem;
+    justify-content: space-between;
+    gap: .625rem;
+    padding: .375rem .75rem;
+    line-height: 1.25;
+}
+.tan-tag-outline {
+    display: inline-block;
+    position: relative;
+    width: .875rem;
+    height: .625rem;
+    flex: 0 0 .875rem;
+    border: 1.5px solid currentColor;
+    border-radius: 3px 2px 2px 3px;
+    transform: rotate(42deg);
+}
+.tan-tag-outline::before {
+    content: "";
+    position: absolute;
+    inset-inline-start: .125rem;
+    top: 50%;
+    width: .15rem;
+    height: .15rem;
+    border-radius: 50%;
+    background: currentColor;
+    transform: translateY(-50%);
+}
+.tan-indigo-actions :is(.tan-actions-filter-toggle, #tanActionsToolbar .tan-act-btn, #tanActionsToolbar .tan-tool-btn) {
+    background: linear-gradient(165deg, #ffffffdf, #e8eefbe8);
+}
+.tan-indigo-actions #tanActionsToolbar #tanActionsUnassignBtn {
+    background: linear-gradient(165deg, #ffffffdf, #f8e8efbc);
+}
+@media (max-width: 720px) {
+    .tan-indigo-header { gap: .5rem .75rem; }
+}
+.tan-management-heading { margin-bottom: 1rem; }
+.tan-management-heading h1 { margin: 0; font-size: clamp(1.375rem, 2.5vw, 1.625rem); font-weight: 750; }
+.tan-management-heading p { margin: .25rem 0 0; font-size: .9375rem; }
+.tan-indigo-admin #tanAdminToolbar { margin-bottom: 1.15rem; }
+.tan-indigo-admin #tanAdminSearchForm { flex: 0 1 20rem; }
+.tan-indigo-admin #tanAdminSearch,
+.tan-indigo-audit #tanAuditToolbar :is(select, input, button) { min-height: 2rem; font-size: .8125rem; }
+.tan-indigo-admin #tanAdminToolbar button { min-height: 2rem; padding-inline: .875rem; border-radius: 6px; }
+.tan-management-approve { background: var(--indigo-action); border-color: var(--indigo-action); color: #fff; }
+.tan-management-approve:hover:not(:disabled) { background: #3f508e; color: #fff; }
+.tan-indigo-admin #tanAdminToolbar button:disabled { background: #eef2f8; color: #596986; opacity: 1; border-color: var(--indigo-line); }
+.tan-indigo-admin .tan-empty-state { padding: 3rem 1rem; }
+.tan-indigo-audit #tanAuditToolbar {
+    padding: .5rem .625rem;
+    background: #fafcff;
+    border: 1px solid var(--indigo-line);
+    border-radius: 10px;
+}
+.tan-indigo-audit #tanAuditUser { width: auto; max-width: 12rem; border-radius: 6px; }
+.tan-indigo-audit #tanAuditPresets { display: flex; flex-wrap: wrap; gap: .25rem; }
+.tan-indigo-audit #tanAuditPresets button { border: 1px solid var(--indigo-line); border-radius: 6px; padding: .25rem .625rem; }
+.tan-indigo-audit #tanAuditPresets button.is-active { background: var(--indigo-action); color: #fff; border-color: var(--indigo-action); }
+.tan-indigo-audit #tanAuditKpis {
+    grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+    gap: .5rem 0;
+    margin-bottom: 1.25rem;
+    padding: .625rem .25rem;
+    background: #fafcff;
+    border: 1px solid var(--indigo-line);
+    border-radius: 10px;
+}
+.tan-indigo-audit #tanAuditKpis .tan-insight-card {
+    padding: 0 .75rem;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background: transparent;
+}
+.tan-indigo-audit #tanAuditKpis .tan-insight-card + .tan-insight-card { border-inline-start: 1px solid var(--indigo-line); }
+.tan-indigo-audit .tan-grid-card { margin-bottom: 1.125rem; }
+.tan-indigo-audit .tan-grid-card__head { padding: .5rem .75rem; }
+.tan-indigo-audit .tan-grid-card__icon { width: 1.75rem; height: 1.75rem; border-radius: 7px; }
+.tan-indigo-audit .tan-all-table thead th,
+.tan-indigo-admin .tan-all-table thead th { padding-block: .45rem; }
+.tan-indigo-audit .tan-empty-state {
+    margin: .25rem;
+    padding: 1.5rem .75rem;
+    border: 1px solid var(--indigo-line);
+    border-radius: 8px;
+}
+.tan-indigo [hidden].tan-indigo-warning { display: none; }
+.tan-indigo :is(#tanWorkflowFilters, #tanActionsFilterBar, #tanQaFilters) {
+    background: #fafcff;
+    border-color: var(--indigo-line);
+    border-radius: 10px;
+    padding: .875rem;
+    box-shadow: none;
+}
+.tan-indigo :is(#tanWorkflowFilters, #tanActionsFilterBar, #tanQaFilters) .tan-toolbar { margin-bottom: .625rem; }
+.tan-indigo-workflow #tanWorkflowCount { margin-inline-start: 0 !important; font-weight: 650; }
+.tan-indigo-workflow .tan-wf-date-block { border: 0; background: transparent; padding: 0; }
+.tan-indigo :is(#tanWorkflowFilters, #tanActionsFilterBar, #tanQaFilters) .tan-tag-filters { background: #f6f8fe; border-color: var(--indigo-line); }
+.tan-indigo-workflow #tanWorkflowToolbar {
+    background: #fafcff;
+    border-color: var(--indigo-line);
+    border-radius: 10px;
+    box-shadow: none;
+}
+.tan-indigo-workflow #tanAgeLegend { margin: .5rem 0 .75rem; }
+.tan-indigo-workflow .tan-age-legend__dot--green { background: #5377c3; }
+.tan-indigo :is(#tanWorkflowApplyFilter, #tanActionsApplyFilter, #tanQaApplyFilter, .tan-workflow-tags .tan-list-tag-add),
+.tan-indigo-workflow #tanWorkflowPresets .is-active,
+.tan-indigo-qa :is(.tan-qa-period-btn.is-active, .tan-qa-subnav__tab.is-active) {
+    background: var(--indigo-action);
+    border-color: var(--indigo-action);
+    color: #fff;
+}
+.tan-indigo-workflow .tan-wf-grid {
+    border-collapse: collapse;
+    border-spacing: 0;
+    font-size: .84375rem;
+}
+.tan-indigo :is(.tan-wf-grid, .tan-qa-table) thead th {
+    background: #42527f;
+    color: #fff;
+    border: 0;
+    padding: .55rem .75rem;
+}
+.tan-indigo-workflow .tan-wf-grid .tan-wf-grid-row td {
+    border: 0;
+    border-bottom: 1px solid var(--indigo-line);
+    border-radius: 0;
+    padding: .45rem .75rem;
+    background: #fff;
+    box-shadow: none;
+}
+.tan-indigo-workflow .tan-wf-grid .is-row-selected td,
+.tan-indigo-workflow .tan-wf-grid tr:hover td { background: var(--indigo-selected); }
+.tan-indigo-workflow .tan-wf-grid-row__age::before {
+    content: "";
+    display: inline-block;
+    width: .55rem;
+    height: .55rem;
+    margin-inline-end: .4rem;
+    border-radius: 50%;
+    background: var(--workflow-age, #7284ae);
+}
+.tan-indigo-workflow .is-age-green { --workflow-age: #5377c3; }
+.tan-indigo-workflow .is-age-yellow { --workflow-age: #d97706; }
+.tan-indigo-workflow .is-age-red { --workflow-age: #dc626c; }
+.tan-indigo-workflow .is-closed { --workflow-age: #64748b; }
+.tan-indigo-workflow #tanWorkflowDetail.is-empty { background: #eef2fd; border-color: #c3cdef; }
+.tan-indigo-workflow #tanWorkflowDetail.is-empty .tan-empty-state { padding: .75rem; }
+.tan-indigo-qa #tanQaFilters .tan-qa-subnav {
+    flex: 0 1 auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+}
+.tan-indigo-qa #tanQaFilters .tan-qa-subnav__tab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+    border-radius: 6px;
+}
+.tan-indigo-qa #tanQaFilters .tan-qa-period-bar { background: transparent; padding: 0; border: 0; }
+.tan-indigo-qa .tan-qa-period-btn { border-radius: 6px; }
+.tan-indigo-qa #tanQaExportBtn { margin-inline-start: auto; color: var(--indigo-action); border-color: var(--indigo-action); }
+.tan-indigo-qa .tan-grid-card:has(#tanQaKpiRow) { border: 0; background: transparent; box-shadow: none; }
+.tan-indigo-qa #tanQaKpiRow {
+    grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+    gap: .5rem 0;
+    border: 1px solid var(--indigo-line);
+    border-radius: 8px;
+    background: #fafcff;
+    margin-bottom: .75rem;
+}
+.tan-indigo-qa #tanQaKpiRow .tan-qa-kpi { padding: .25rem .875rem; border: 0; border-radius: 0; background: transparent; }
+.tan-indigo-qa #tanQaKpiRow .tan-qa-kpi + .tan-qa-kpi { border-inline-start: 1px solid var(--indigo-line); }
+.tan-indigo-qa .tan-grid-wrap:has(#tanQaTaggedBody) { padding-inline: 0; }
+.tan-indigo-qa .tan-qa-table-wrap { border-radius: 8px; border-color: var(--indigo-line); }
+.tan-indigo-qa .tan-qa-table { font-size: .84375rem; }
+.tan-indigo-qa #tanQaExportBtn { min-height: 1.75rem; border-radius: 4px; font-size: .6875rem; }
+#tanQaFilters .tan-qa-step-combo__chips:empty { margin-top: 0; }
+.tan-workflow-path-prompt, .tan-qa-command-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .5rem .875rem;
+    padding: .625rem .75rem;
+}
+.tan-indigo-qa .tan-qa-command-row { padding-inline: 0; }
+:is(.tan-indigo-qa, .tan-indigo-audit #tanAuditToolbar) :is(.form-select, .form-control, .tan-qa-step-combo__input) {
+    min-height: 2rem;
+    border: 1px solid #bac7e0;
+    border-radius: 6px;
+    font-size: .8125rem;
+}
+:is(.tan-indigo-qa, .tan-indigo-audit #tanAuditToolbar) :is(.form-select, .form-control, .tan-qa-step-combo__input):focus {
+    border-color: var(--indigo-action);
+    box-shadow: 0 0 0 2px #b4c0e147;
+}
+.tan-indigo-qa :is(.tan-qa-advanced-toggle, #tanQaExportBtn, .tan-qa-period-btn) {
+    min-height: 2rem;
+    border: 1px solid #bac7e0;
+    border-radius: 6px;
+    background: linear-gradient(165deg, #ffffffdf, #e8eefbe8);
+    color: #3c4d86;
+    font-size: .8125rem;
+    padding: .25rem .625rem;
+}
+.tan-indigo-qa :is(.tan-qa-advanced-toggle, #tanQaExportBtn) { display: inline-flex; align-items: center; gap: .375rem; }
+.tan-indigo-qa .tan-qa-period-btn.is-active,
+.tan-indigo-qa .tan-qa-advanced-toggle[aria-expanded="true"] {
+    background: var(--indigo-action);
+    border-color: var(--indigo-action);
+    color: #fff;
+}
+.tan-indigo-qa #tanQaPager .tan-indigo-primary { background: var(--indigo-action); color: #fff; padding: .375rem .625rem; }
+.tan-indigo-workflow .tan-wf-page[aria-current="page"] { background: var(--indigo-action); color: #fff; border-color: var(--indigo-action); }
+
+.tan-workflow-toolbar {
+    --tan-workflow-control-height: 2.25rem;
+    gap: .5rem .875rem;
+}
+.tan-indigo :is(#tanWorkflowSearchForm, #tanActionsSearchForm, #tanQaSearchForm) {
+    flex: 0 1 clamp(13rem, 24vw, 21rem);
+    min-width: 0;
+}
+.tan-workflow-toolbar .tan-category-group .ta-activity-preset,
+.tan-indigo .tan-workflow-toolbar :is(.form-select, input[type="date"], input[type="search"], .tan-qa-step-combo__input) {
+    min-height: var(--tan-workflow-control-height);
+    margin-block: 0;
+}
+.tan-indigo-workflow #tanWorkflowCount { padding-inline-start: .875rem; border-inline-start: 1px solid var(--indigo-line); }
+.tan-indigo :is(#tanWorkflowSearch, #tanActionsSearch) { min-height: 2rem; padding-block: .25rem; }
+.tan-workflow-date-status,
+.tan-workflow-classifiers,
+.tan-workflow-inline-filter,
+.tan-indigo-workflow .tan-wf-date-block {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .5rem .875rem;
+}
+.tan-workflow-date-status > .row { margin-inline: 0; }
+.tan-workflow-date-status > .row > div { padding-inline: 0; }
+.tan-workflow-date-status > .row + .row { border-inline-start: 1px solid var(--indigo-line); padding-inline-start: .875rem; }
+.tan-indigo :is(#tanWorkflowFilters, #tanActionsFilterBar, #tanQaFilters) .tan-wf-filters__label {
+    margin: 0;
+    color: #172540;
+    text-transform: none;
+    letter-spacing: normal;
+    font-size: .8125rem;
+}
+.tan-indigo-workflow #tanWorkflowPresets { display: flex; flex-wrap: wrap; gap: 0; }
+.tan-indigo-workflow #tanWorkflowPresets button { border-radius: 0; min-height: 1.875rem; border: 1px solid var(--indigo-line); }
+.tan-indigo-workflow #tanWorkflowPresets button:first-child { border-radius: 5px 0 0 5px; }
+.tan-indigo-workflow #tanWorkflowPresets button:last-child { border-radius: 0 5px 5px 0; }
+.tan-indigo-workflow #tanWorkflowPresets button + button { margin-inline-start: -1px; }
+.tan-workflow-toolbar .tan-workflow-classifiers { margin: 0; }
+.tan-inbox-dates { gap: .5rem; font-size: .8125rem; }
+.tan-inbox-dates label { white-space: nowrap; }
+@media (max-width: 600px) {
+    .tan-indigo :is(#tanWorkflowSearchForm, #tanActionsSearchForm, #tanQaSearchForm) {
+        flex-basis: 100%;
+        max-width: none;
+    }
+}
+.tan-workflow-type-picker { position: relative; width: min(22rem, 70vw); }
+.tan-workflow-type-picker summary {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    min-height: 2rem;
+    border: 1px solid #bac7e0;
+    border-radius: 6px;
+    padding: .25rem .625rem;
+    background: #fff;
+    cursor: pointer;
+}
+.tan-workflow-type-picker summary i:last-child { margin-inline-start: auto; }
+.tan-workflow-type-options {
+    position: absolute;
+    inset-inline: 0;
+    top: calc(100% + .25rem);
+    max-height: 16rem;
+    overflow: auto;
+    z-index: 5;
+    padding: .625rem;
+    border: 1px solid var(--indigo-line);
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 6px 16px #23367122;
+}
+.tan-indigo-workflow #tanWorkflowRequestType { width: min(15rem, 65vw); }
+.tan-workflow-tags { border: 1px solid var(--indigo-line); border-radius: 7px; margin-bottom: .625rem; padding: .4rem .625rem; }
+.tan-workflow-tags summary { cursor: pointer; font-weight: 650; }
+.tan-indigo :is(#tanWorkflowFilters, #tanActionsFilterBar, #tanQaFilters) .tan-workflow-tags .tan-tag-filters { border: 0; margin: 0; padding: .375rem 0 0; background: transparent; }
+@media (min-width: 992px) {
+    .tan-indigo-workflow .tan-workflow-tags .row { flex-wrap: nowrap; }
+    .tan-indigo-workflow .tan-workflow-tags .row > :is(.col-lg-2, .col-lg-1) { width: auto; }
+}
+
+.tan-indigo :is(#tanWorkflowToolbar, #tanActionsToolbar) {
+    --actions-control-height: 1.75rem;
+    gap: .6875rem;
+    margin: .75rem 0 .5rem;
+    padding: .5rem 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+}
+.tan-indigo :is(#tanWorkflowToolbar, #tanActionsToolbar) .tan-interactions { gap: .4375rem; padding-inline: .625rem; }
+.tan-indigo :is(#tanWorkflowToolbar, #tanActionsToolbar) .tan-actions-command-group { gap: .6875rem; }
+.tan-indigo :is(#tanWorkflowToolbar, #tanActionsToolbar) :is(.tan-tool-btn, .tan-actions-toolbar__count) { padding: .25rem .8125rem; font-size: .6875rem; }
+.tan-indigo :is(#tanWorkflowToolbar, #tanActionsToolbar) :is(.tan-act-btn, .tan-tool-btn),
+.tan-indigo-audit #tanAuditPresets button:not(.is-active) {
+    background: linear-gradient(165deg, #ffffffdf, #e8eefbe8);
+}
+.tan-indigo :is(#tanWorkflowToolbar, #tanActionsToolbar) :is(.tan-act-btn, .tan-tool-btn) {
+    border: 1px solid #94a5ce;
+    border-radius: 4px;
+    color: #3c4d86;
+}
+.tan-indigo :is(#tanWorkflowToolbar, #tanActionsToolbar) .tan-actions-toolbar__count {
+    background: var(--indigo-selected);
+    color: #38497f;
+}
+#tanTicketsBody tr[data-ticket-id],
+#tanAdminBody tr[data-request-id],
+#tanAuditTicketBody .tan-audit-ticket-row,
+#tanQaTaggedBody .tan-qa-ticket-row { cursor: pointer; }
+#tanTagWorkspaceModal { --ta-border: #d7e0f1; --ta-tagging: #4e5ea3; --ta-tagging-soft: #edf1fc; --ta-tagging-border: #bac7e0; }
+#tanTagWorkspaceModal .modal-dialog { max-width: min(calc(100vw - 4.875rem), 104.625rem); margin-block: 1.3125rem; }
+#tanIsmActionModal .modal-dialog { max-width: min(calc(100vw - 2rem), 67.75rem); }
+:is(#tanTagWorkspaceModal, #tanIsmActionModal) .modal-content {
+    border: 1px solid #d7e0f1;
+    border-radius: 12px;
+    box-shadow: 0 12px 36px #26375e30;
+    color: #172540;
+}
+:is(#tanTagWorkspaceModal, #tanIsmActionModal) :is(.modal-header, .modal-footer) {
+    gap: .75rem;
+    padding: .75rem 1.125rem;
+    border-color: #d7e0f1;
+}
+:is(#tanTagWorkspaceModal, #tanIsmActionModal) .modal-title {
+    color: #172540;
+    font-size: 1.125rem;
+    font-weight: 750;
+}
+:is(#tanTagWorkspaceModal, #tanIsmActionModal) .tan-modal-scope {
+    margin: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    background: #e8edfb;
+    color: #394b87;
+}
+:is(#tanTagWorkspaceModal, #tanIsmActionModal) :is(.form-control, .form-select) {
+    min-height: 2.25rem;
+    border: 1px solid #bac7e0;
+    border-radius: 6px;
+}
+:is(#tanTagWorkspaceModal, #tanIsmActionModal) .form-label {
+    text-transform: none;
+    letter-spacing: normal;
+    color: #172540;
+}
+:is(#taBtnSubmitTag, #tanIsmActionSubmit) {
+    --bs-btn-bg: #4e5ea3;
+    --bs-btn-border-color: #4e5ea3;
+    --bs-btn-hover-bg: #3f508e;
+    --bs-btn-hover-border-color: #3f508e;
+    --bs-btn-active-bg: #3f508e;
+    --bs-btn-active-border-color: #3f508e;
+}
+#tanTagWorkspaceMount { padding: .75rem; }
+#tanTagWorkspaceModal :is(.ta-tagging-compose, .ta-tagging-table-wrap) {
+    border: 1px solid #d7e0f1 !important;
+    border-radius: 10px;
+}
+#tanTagWorkspaceModal #taTagTableCount { background-color: #4e5ea3 !important; }
+#tanTagWorkspaceModal .ta-tagging-form-grid > :has(#taTagMajor, #taTagMinor) { order: -3; }
+#tanTagWorkspaceModal .ta-tagging-form-grid > :has(#taTagComment) { order: -2; }
+#tanTagWorkspaceModal .ta-tagging-form-grid > :has(#taTagDisplayId, #taTagDisplayIdentify, #taTagTicketId) {
+    background: #f3f6fc;
+    padding-block: .5rem;
+    border-radius: 6px;
+}
+@media (min-width: 992px) {
+    #tanTagWorkspaceModal .ta-tagging-form-grid > :has(#taTagDisplayId, #taTagDisplayIdentify, #taTagTicketId) { width: 33.3333%; }
+}
+#tanTagWorkspaceModal .ta-tagging-table-wrap thead th { background: #edf1fc; color: #172540; }
+#tanIsmActionModal .modal-body { padding: 1.125rem; }
+#tanIsmActionModal .modal-header { flex-wrap: wrap; }
+#tanTagWorkspaceModal .modal-header { min-height: 4rem; padding: .75rem 2rem; gap: 1.5rem; }
+#tanTagWorkspaceModal .modal-title { font-size: 1.5rem; }
+#tanTagWorkspaceModal .tan-modal-scope { padding: .375rem 1rem; font-size: 1.125rem; }
+#tanTagWorkspaceModal .modal-footer { min-height: 4.125rem; padding: .625rem 1rem; }
+#tanTagWorkspaceModal .modal-footer .btn { min-height: 2.5rem; padding-inline: 1.375rem; border-radius: 8px; }
+#tanTagWorkspaceMount { padding: .8125rem 1.0625rem 1.125rem; }
+#tanTagWorkspaceModal .ta-tagging-workspace { padding: 0; gap: .75rem; }
+#tanTagWorkspaceModal .ta-tagging-compose > .card-body { padding: 1rem 1.8125rem; }
+#tanTagWorkspaceModal .ta-tagging-compose__head { margin-bottom: .75rem; }
+#tanTagWorkspaceModal .ta-tagging-compose__desc { max-width: 70rem; font-size: 1rem; }
+#tanTagWorkspaceModal :is(.ta-tagging-compose__title, .ta-tagging-table__head h4) { font-size: 1.5rem; font-weight: 750; }
+#tanTagWorkspaceModal .ta-tagging-form-grid { --bs-gutter-x: 1.625rem; --bs-gutter-y: .875rem; }
+#tanTagWorkspaceModal .ta-tagging-form-grid :is(.form-control, .form-select) { min-height: 2.5rem; font-size: 1rem; }
+#tanTagWorkspaceModal #taTagComment { min-height: 4.5rem; }
+#tanTagWorkspaceModal .ta-tagging-compose__actions { gap: 1.25rem; }
+#tanTagWorkspaceModal #taBtnSubmitTag { min-height: 2.5rem; font-size: 1rem; }
+#tanTagWorkspaceModal .ta-tagging-table__head { padding: .75rem 1.75rem; }
+#tanTagWorkspaceModal .ta-tagging-table-scroll { margin: 0 1rem 1rem; border: 1px solid #d7e0f1; border-radius: 10px; }
+#tanTagWorkspaceModal .ta-tagging-table thead th { font-size: .9375rem; text-transform: none; letter-spacing: normal; }
+@media (max-width: 575px) {
+    #tanTagWorkspaceModal .modal-dialog { max-width: calc(100vw - 1rem); margin: .5rem auto; }
+    :is(#tanTagWorkspaceModal, #tanIsmActionModal) .modal-header { flex-wrap: wrap; }
+    :is(#tanTagWorkspaceModal, #tanIsmActionModal) .tan-modal-scope { order: 3; }
+    #tanIsmActionModal :is(.modal-header, .modal-body, .modal-footer), #tanTagWorkspaceModal .modal-header { padding-inline: 1rem; }
+}
+.tan-icon-label {
+    margin-inline-end: .5rem;
+    flex-shrink: 0;
+    line-height: 1;
+}
+:is(.tan-indigo, .tan-modal) :is(button, a, span, strong, small, h4, h5):has(> .tan-icon-label),
+#tanTagWorkspaceModal :is(button, h4):has(> :is(i.me-1, i.me-2)),
+#tanIsmActionModal .modal-title,
+.tan-page-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 0;
+    white-space: nowrap;
+}
+.tan-page-title > .tan-page-title-icon { flex-shrink: 0; }
+.tan-indigo :is(.tan-actions-filter-toggle, .tan-indigo-page-button, .tan-qa-command-row .btn),
+.tan-modal :is(.modal-title, .tan-modal-scope) {
+    align-items: center;
+    white-space: nowrap;
+}
+:is(#tanTagWorkspaceModal, #tanIsmActionModal) .tan-modal-scope {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+#tanTagWorkspaceModal :is(i.me-1, i.me-2) {
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    margin-inline-end: .5rem !important;
+}
+
+/* Keep the table inset within its own scroll region, including at narrow widths. */
+.tan-indigo :is(.tan-all-table-wrap, .tan-wf-grid-wrap, .tan-qa-table-wrap, .tan-wf-records-table-wrap),
+.tan-modal .table-responsive,
+#tanTagWorkspaceModal .ta-tagging-table-scroll,
+#tanHistoryModal .table-responsive {
+    box-sizing: border-box;
+    padding: clamp(.5rem, 1vw, .75rem);
+}
+.tan-indigo :is(.tan-all-table-wrap, .tan-wf-grid-wrap, .tan-qa-table-wrap, .tan-wf-records-table-wrap) > table {
+    margin-block: 0;
+}
+:is(#tanInteractionModal, #tanIsmActionModal, .tan-tag-options-redesigned) .modal-content,
+#tanConfirmRoot .tan-confirm-dialog {
+    color: #172540;
+    border: 1px solid #aab9d4;
+    border-radius: 12px;
+    background: #fcfdff;
+    box-shadow: 0 10px 28px #26375e24;
+}
+#tanInteractionModal .modal-dialog { max-width: min(45.5rem, calc(100vw - 2rem)); }
+#tanIsmActionModal .modal-dialog { max-width: min(35rem, calc(100vw - 2rem)); }
+.tan-tag-options-redesigned .modal-dialog { max-width: min(69rem, calc(100vw - 2rem)); }
+:is(#tanInteractionModal, #tanIsmActionModal, .tan-tag-options-redesigned) :is(.modal-header, .modal-footer),
+#tanConfirmRoot :is(.tan-confirm-dialog__head, .tan-confirm-dialog__foot) {
+    padding: .875rem 1.25rem;
+    min-height: 3.75rem;
+    border-color: #d7e0f1;
+    gap: .75rem;
+}
+:is(#tanInteractionModal, #tanIsmActionModal, .tan-tag-options-redesigned) .modal-title,
+#tanConfirmRoot .tan-confirm-dialog__head {
+    font-size: 1.375rem;
+    font-weight: 750;
+    color: #172540;
+}
+#tanInteractionModal .modal-header { border-bottom: 0; padding-bottom: .375rem; }
+:is(#tanInteractionModal, #tanIsmActionModal) .modal-body { padding: .875rem 1.25rem 1.125rem; }
+:is(#tanInteractionModal, #tanIsmActionModal) .tan-modal-scope,
+.tan-confirm-ticket {
+    background: #e8edfb;
+    color: #273b73;
+    padding: .375rem .875rem;
+    margin: 0 0 .875rem;
+    border-radius: 999px;
+    font-size: .9375rem;
+    font-weight: 700;
+}
+#tanInteractionModal .modal-title img { margin: 0 .75rem 0 0; }
+:is(#tanInteractionModal, #tanIsmActionModal, .tan-tag-options-redesigned) :is(.form-control, .form-select) {
+    min-height: 2.35rem;
+    padding-inline: .75rem;
+    font-size: .9375rem;
+    border: 1px solid #b8c6de;
+    border-radius: 7px;
+}
+:is(#tanInteractionModal, #tanIsmActionModal, .tan-tag-options-redesigned) .form-select { padding-inline-end: 2.25rem; }
+:is(#tanInteractionModal, #tanIsmActionModal, .tan-tag-options-redesigned) .form-label {
+    color: #172540;
+    font-size: .875rem;
+    font-weight: 700;
+    margin-bottom: .35rem;
+}
+#tanInteractionDescription { min-height: 8.5rem; }
+#tanInteractionModal:is([data-interaction-type="email"], [data-interaction-type="meeting"]) #tanInteractionDescription { min-height: 6rem; }
+#tanIsmActionModal .modal-header { flex-wrap: nowrap; }
+#tanIsmActionModal #tanIsmActionDescription { height: 7.25rem; }
+:is(#tanInteractionSubmit, #tanIsmActionSubmit, .tan-tag-options-redesigned #taTagMajorAddBtn, .tan-tag-options-redesigned #taTagMinorAddBtn),
+#tanConfirmRoot .btn-primary {
+    --bs-btn-bg: #4e5ea3;
+    --bs-btn-color: #fff;
+    --bs-btn-border-color: #4e5ea3;
+    --bs-btn-hover-bg: #3f508e;
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-border-color: #3f508e;
+    --bs-btn-disabled-bg: #7f8fbc;
+}
+:is(#tanInteractionModal, #tanIsmActionModal, .tan-tag-options-redesigned) .modal-footer .btn,
+#tanConfirmRoot .tan-confirm-dialog__foot .btn { min-height: 2.5rem; border-radius: 8px; padding: .375rem 1rem; font-size: .9375rem; }
+.tan-tag-options-redesigned .modal-body > .row { --bs-gutter-x: 1.75rem; }
+.tan-tag-options-redesigned #taTagMajorAddBtn { width: auto !important; }
+.tan-tag-options-redesigned .ta-tag-minor-admin-table-wrap,
+.tan-tag-options-redesigned .ta-tag-admin-list { border: 1px solid #d7e0f1; border-radius: 8px; padding: .5rem; }
+.tan-tag-options-redesigned .ta-tag-minor-admin-table thead th { background: #e8edfb; color: #273b73; }
+.tan-tag-options-redesigned #taTagMajorAdminList .list-group-item > div:first-child { flex-direction: row !important; align-items: center; }
+@media (min-width: 992px) {
+    .tan-tag-options-redesigned .modal-body > .row > :is(.col-lg-4, .col-lg-8) { width: 50%; }
+    .tan-tag-options-redesigned .modal-body > .row > .col-lg-8 { border-inline-start: 1px solid #d7e0f1; }
+}
+#tanConfirmRoot .tan-confirm-dialog { width: min(46rem, calc(100vw - 2rem)); max-width: none; }
+#tanConfirmRoot .tan-confirm-dialog__body { padding: 1rem 1.25rem; color: #172540; }
+.tan-confirm-ticket { display: table; max-width: 100%; white-space: pre-wrap; overflow-wrap: anywhere; }
+#tanConfirmRoot .tan-confirm-dialog__body p { color: #43557d; margin: .35rem 0 0; }
+#tanConfirmRoot .tan-confirm-dialog__head .btn-close { margin-inline-start: auto; font-size: .75rem; }
+.tan-indigo-workflow #tanWorkflowGridWrap { max-height: none; overflow: visible; }
+.tan-workflow-table-scroll {
+    max-height: min(46vh, 420px);
+    overflow: auto;
+    border-radius: 8px;
+}
+
+#tanTagWorkspaceModal { font-family: system-ui, "Segoe UI", sans-serif; }
+#tanTagWorkspaceModal .modal-dialog {
+    width: min(calc(100% - 2rem), 104.625rem);
+    max-width: min(calc(100% - 2rem), 104.625rem);
+    margin-inline: auto;
+}
+#tanTagWorkspaceModal .modal-header { justify-content: space-between; }
+.tan-tag-dialog-heading {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .5rem 1.5rem;
+    min-width: 0;
+}
+#tanTagWorkspaceModal .tan-tag-dialog-heading .modal-title {
+    padding-inline-end: 1.5rem;
+    border-inline-end: 1px solid #bac7e0;
+    font-size: 1.5rem;
+}
+#tanTagWorkspaceModal .modal-header > .btn-close { flex: 0 0 auto; margin: 0; }
+#tanTagWorkspaceModal #taTagMajor,
+#tanTagWorkspaceModal #taTagMinor {
+    direction: ltr;
+    background-position: right .75rem center;
+    padding-left: .75rem;
+    padding-right: 2.25rem;
+}
+#tanTagWorkspaceModal .ta-tagging-compose__actions { padding-block-start: 0; border-top: 0; margin-top: .625rem; }
+#tanTagWorkspaceModal .ta-tagging-table__head { background: #fff; border-bottom: 0; direction: ltr; }
+#tanTagWorkspaceModal .ta-tagging-table__head h4 { color: #172540; }
+#tanTagWorkspaceModal .ta-tagging-table__head i { color: #4e5ea3 !important; }
+.tan-indigo :is(.tan-all-table, .tan-wf-grid, .tan-qa-table, .tan-wf-records-table) thead th,
+:is(#tanTagWorkspaceModal, .tan-tag-options-redesigned, #tanHistoryModal, #tanTagModal) table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    background-clip: border-box;
+    box-shadow: 0 -12px 0 #fff;
+}
+.tan-indigo-workflow .tan-wf-grid thead th { box-shadow: none; }
+.tan-indigo .tan-all-table thead th.tan-all-col-pickup {
+    position: sticky;
+    right: 0;
+    top: 0;
+    z-index: 4;
+}
+#tanConfirmRoot .tan-confirm-dialog {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100dvh - 2rem);
+}
+#tanConfirmRoot :is(.tan-confirm-dialog__head, .tan-confirm-dialog__foot) { flex-shrink: 0; }
+#tanConfirmRoot .tan-confirm-dialog__body { min-height: 0; overflow: auto; }
+#tanConfirmRoot .tan-confirm-ticket {
+    display: block;
+    width: fit-content;
+    max-height: min(35vh, 14rem);
+    overflow: auto;
+    font-weight: 400;
+    border-radius: 8px;
+}
+#tanConfirmRoot .tan-confirm-dialog__foot { border-top: 1px solid #d7e0f1; }
+.tan-tag-popup { gap: .5rem; }
+.tan-tag-popup .btn-close { flex: 0 0 auto; margin-inline-start: .25rem; }
+.tan-tag-options-redesigned .modal-dialog { max-width: min(96%, 105.625rem); margin-inline: auto; }
+.tan-tag-options-redesigned .modal-body { padding: 1.125rem 1.625rem; }
+.tan-tag-options-redesigned .modal-body > .row { --bs-gutter-x: 3.25rem; }
+.tan-tag-options-redesigned .modal-body h6 { font-size: 1.125rem; margin: 0 0 .875rem; }
+.tan-tag-options-redesigned #taTagMajorAddBtn { width: 100% !important; }
+.tan-tag-options-redesigned :is(#taTagMajorAddBtn, #taTagMinorAddBtn) {
+    min-height: 2.5rem;
+    border-radius: 7px;
+    background: #4e5ea3;
+    border-color: #4e5ea3;
+    color: #fff;
+}
+.tan-tag-options-redesigned #taTagMinorAddBtn:disabled { background: #eef2f8; border-color: #d7e0f1; color: #596986; opacity: 1; }
+.tan-tag-options-redesigned #taTagMajorAdminList { padding: .25rem; border: 0; }
+.tan-tag-options-redesigned #taTagMajorAdminList .list-group-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    padding: .625rem .5rem;
+    border-color: #d7e0f1;
+}
+.tan-tag-options-redesigned #taTagMajorAdminList .list-group-item > div:first-child { flex-direction: column !important; align-items: flex-start; }
+.tan-tag-options-redesigned #taTagMajorAdminList .btn-group { gap: .5rem; }
+.tan-tag-options-redesigned #taTagMajorAdminList .btn-group .btn { border-radius: 7px; margin: 0; }
+.tan-tag-options-redesigned .ta-tag-minor-admin-table-wrap { padding: .5rem; }
+@media (min-width: 992px) {
+    .tan-tag-options-redesigned .modal-body > .row > .col-lg-4 { width: 32%; }
+    .tan-tag-options-redesigned .modal-body > .row > .col-lg-8 { width: 68%; }
+}
+:is(.tan-indigo, .tan-modal, .tan-tag-options-redesigned, #tanConfirmRoot)
+    :is(button, input, select, textarea, label, td, .badge, .tan-modal-scope,
+        .tan-rail-step, .tan-qa-subnav__tab, .tan-insight-card__value,
+        .tan-qa-kpi__value, .tan-title-cell, .tan-confirm-dialog__body strong,
+        .tan-grid-card__count, .tan-actions-toolbar__count),
+:is(.tan-indigo, .tan-modal, .tan-tag-options-redesigned) td :is(strong, b, .fw-semibold, .fw-bold) {
+    font-weight: 400 !important;
+}
+ 
+/* The tag dialogs use English select labels inside the RTL app shell. */
+.tan-tag-options-redesigned .form-select:not([multiple]) {
+    direction: ltr;
+    background-position: right .75rem center;
+    padding-left: .75rem;
+    padding-right: 2.25rem;
+}
+
+.tan-tag-options-redesigned .modal-title {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    white-space: nowrap;
+}
+
+.tan-tag-options-redesigned .modal-title > i { margin: 0 !important; }
+
+:is(#tanTagWorkspaceModal, #taTagOptionsModal) .modal-header > .btn-close {
+    --modal-close-border: transparent;
+    --modal-close-hover-bg: #edf1fc;
+    border-radius: 7px;
+    outline: 0;
+    box-shadow: none;
+}
+
+:is(#tanTagWorkspaceModal, #taTagOptionsModal) .modal-header > .btn-close:focus-visible {
+    outline: 2px solid #4e5ea3;
+    outline-offset: 2px;
+}
+
+.tan-indigo-qa #tanQaSearch:focus {
+    outline: none;
+    border-color: var(--indigo-action);
+    box-shadow: inset 0 0 0 1px var(--indigo-action);
+}
+
+#tanIsmActionModal .modal-header { padding-inline-end: 3.25rem; }
+#tanIsmActionModal .tan-ism-modal-title {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    margin: 0;
+    line-height: 1.25;
+}
+#tanIsmActionModal .tan-ism-modal-title i {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 1.25rem;
+    width: 1.25rem;
+    height: 1.25rem;
+    margin: 0;
+    color: #4e5ea3;
+    font-size: 1rem;
+    line-height: 1;
+}
+#tanIsmActionModal #tanIsmActionSelect {
+    padding: .375rem 2.25rem .375rem .75rem;
+    background-position: right .75rem center;
+}
+#tanIsmActionModal .tan-ism-modal-fields { display: grid; gap: .875rem; }
+#tanIsmActionModal .form-label { display: block; font-weight: 400; }
+#tanIsmActionModal .tan-ism-required { color: #53617b; }
+#tanIsmActionModal .modal-footer .btn {
+    margin: 0;
+    min-height: 2rem;
+    padding: .25rem .75rem;
+    font-size: .8125rem;
+    line-height: 1.25;
+}
+
+.tan-tag-options-redesigned .modal-dialog { max-width: min(43.25rem, calc(100vw - 1rem)); }
+.tan-tag-options-redesigned .modal-header { min-height: 2.375rem; padding: .5rem .75rem; }
+.tan-tag-options-redesigned .modal-title { font-size: .9375rem; }
+.tan-tag-options-redesigned .modal-body { padding: .625rem .875rem; }
+.tan-tag-options-redesigned .modal-body > .row { --bs-gutter-x: 1.375rem; }
+.tan-tag-options-redesigned .modal-body h6 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (min-width: 768px) {
+    .tan-tag-options-redesigned .modal-body > .row > :is(.col-lg-4, .col-lg-8) { flex: 0 0 auto; width: 50%; }
+    .tan-tag-options-redesigned .modal-body > .row > .col-lg-8 { border-inline-start: 1px solid #d7e0f1; }
+}
+.tan-tag-options-redesigned :is(.form-select, .form-control, .btn) { min-height: 1.5rem; font-size: .75rem; }
+.tan-tag-options-redesigned #taTagMajorAddBtn { width: auto !important; }
+.tan-tag-options-redesigned .ta-tag-major-table-wrap,
+.tan-tag-options-redesigned .ta-tag-minor-admin-table-wrap { padding: 0; border: 1px solid #d7e0f1; border-radius: 6px; }
+.tan-tag-options-redesigned table { font-size: .75rem; }
+.tan-tag-options-redesigned table thead th { background: #e8effa; white-space: nowrap; }
+.tan-tag-options-redesigned table :is(th, td) { vertical-align: middle; padding: .1875rem .375rem; }
+.tan-tag-options-redesigned tr.is-active > td { background: #edf1fc; }
+.tan-tag-options-redesigned .ta-tag-major-pick { padding: 0; text-align: start; text-decoration: none; color: #172540; }
+.tan-tag-options-redesigned table .btn { padding: 0 .25rem; }
+.tan-tag-options-redesigned .ta-tag-minor-empty { height: 6.75rem; text-align: center; }
+.tan-tag-options-redesigned .modal-footer { padding: .375rem .625rem; }
+.tan-tag-options-redesigned .modal-footer .btn { background: #f5f7fc; color: #172540; border-color: #aab7cd; }
+.tan-tag-options-redesigned .modal-header > .btn-close {
+    --modal-close-border: #aab7cd;
+    width: .625rem;
+    height: .625rem;
+    padding: .375rem;
+    border-width: 1px !important;
+    border-radius: 4px;
+}
+
+#tanIsmActionModal .modal-content { border-color: #bac7e0; border-radius: 8px; }
+#tanIsmActionModal .modal-footer .btn-outline-secondary { color: #172540; border-color: #aab7cd; }
+
+/* Override the shared orange modal close style for Ticket Analysis New. */
+:is(.tan-modal, #taTagOptionsModal) .modal-header .btn-close {
+    border: 0 !important;
+    outline: none;
+    box-shadow: none;
+}
+:is(.tan-modal, #taTagOptionsModal) .modal-header .btn-close:is(:hover, :focus) {
+    background-color: #edf1fc;
+}
+:is(.tan-modal, #taTagOptionsModal) .modal-header .btn-close:focus-visible,
+#tanConfirmRoot .tan-confirm-dialog__head .btn-close:focus-visible {
+    outline: 2px solid #4e5ea3;
+    outline-offset: 2px;
+    box-shadow: none;
+}
+
+
+.tan-indigo-qa .tan-qa-export-row { padding-block: 0 .625rem; }
+.tan-indigo-qa .tan-qa-export-row #tanQaExportBtn { margin-inline-start: 0; }
+.tan-indigo-qa .tan-qa-export-row .btn {
+    min-height: 2rem;
+    font-size: .8125rem;
+}
+#tanQaTagBtn { margin-inline-start: auto; }
+.tan-qa-table .tan-qa-ticket-row.is-row-selected > td { background: var(--indigo-selected); }
+
+.tan-indigo-workflow .tan-wf-open {
+    border: 0;
+    background: transparent;
+    padding: .25rem 0;
+    color: var(--indigo-action);
+    font-size: .8125rem;
+    font-weight: 400;
+    white-space: nowrap;
+}
+.tan-indigo-workflow .tan-wf-open:hover,
+.tan-indigo-workflow .tan-wf-open[aria-expanded="true"] { text-decoration: underline; }
+.tan-indigo-workflow .tan-wf-open:focus-visible { outline: 2px solid var(--indigo-action); outline-offset: 3px; }
+
+.tan-tag-popup {
+    transition: opacity .18s ease, transform .18s ease;
+}
+.tan-tag-popup.is-hiding { opacity: 0; transform: translateY(-.25rem); }
+html:has(.tan-page.tan-indigo) { scrollbar-gutter: stable; }
+.tan-indigo .tan-rail-content { min-block-size: 65vh; }
+
+@media (prefers-reduced-motion: no-preference) {
+    .tan-indigo .tan-rail-content { view-transition-name: tan-step-content; }
+    ::view-transition-old(root) { animation: none; opacity: 0; }
+    ::view-transition-new(root) { animation: none; }
+    ::view-transition-group(tan-step-content) { animation: none; }
+    ::view-transition-image-pair(tan-step-content) { isolation: isolate; }
+    ::view-transition-old(tan-step-content),
+    ::view-transition-new(tan-step-content) {
+        animation-duration: .24s;
+        animation-timing-function: ease-in-out;
+        animation-fill-mode: both;
+        mix-blend-mode: plus-lighter;
+        block-size: auto;
+        object-position: top;
+    }
+    ::view-transition-old(tan-step-content) { animation-name: tan-step-out; }
+    ::view-transition-new(tan-step-content) { animation-name: tan-step-in; }
+    @keyframes tan-step-out { from { opacity: 1; } to { opacity: 0; } }
+    @keyframes tan-step-in { from { opacity: 0; } to { opacity: 1; } }
+}
+@media (prefers-reduced-motion: reduce) {
+    .tan-tag-popup { transition: none; }
+}
+
+
+/* Responsive Ticket Analysis step layouts */
+.tan-page.tan-indigo {
+    --tan-screen-gap: clamp(.625rem, 1vw, 1.125rem);
+    --tan-table-height: clamp(16rem, 62dvh, 58rem);
+}
+.tan-indigo :is(.tan-rail-content, .tan-grid-card, .tan-grid-wrap, .tan-wf-grid-wrap) {
+    min-inline-size: 0;
+}
+.tan-indigo :is(.tan-toolbar, .tan-actions-toolbar, .tan-qa-command-row, .tan-tag-filter-line) {
+    gap: .5rem var(--tan-screen-gap);
+}
+.tan-indigo :is(.tan-toolbar, .tan-tag-filter-line) :is(.form-control, .form-select) {
+    max-inline-size: 100%;
+}
+.tan-indigo .tan-toolbar .tan-search-wrap {
+    min-inline-size: min(100%, 14rem);
+}
+.tan-indigo :is(.tan-all-table-wrap, .tan-workflow-table-scroll, .tan-qa-table-wrap) {
+    max-inline-size: 100%;
+    overflow: auto;
+}
+.tan-indigo :is(.tan-all-table, .tan-wf-grid, .tan-qa-table) {
+    inline-size: 100%;
+    table-layout: auto;
+}
+.tan-indigo .tan-wf-grid { min-inline-size: 66rem; }
+.tan-indigo :is(.tan-all-table, .tan-wf-grid, .tan-qa-table) tbody td {
+    overflow-wrap: anywhere;
+}
+.tan-indigo :is(.tan-title-cell, .tan-wf-grid-row__title) {
+    min-inline-size: min(14rem, 40vw);
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+@media (min-width: 1440px) {
+    .tan-page.tan-indigo { padding-inline: clamp(1.25rem, 2vw, 2.75rem); }
+    .tan-indigo .tan-workflow-progress { gap: var(--tan-screen-gap); }
+    .tan-indigo .tan-rail-step { flex: 1 1 0; justify-content: flex-start; }
+    .tan-indigo :is(.tan-all-table-wrap, .tan-workflow-table-scroll, .tan-qa-table-wrap) {
+        max-block-size: var(--tan-table-height);
+    }
+    .tan-indigo :is(.tan-all-table, .tan-wf-grid, .tan-qa-table) {
+        font-size: clamp(.875rem, .68vw, 1rem);
+    }
+    .tan-indigo :is(.tan-all-table, .tan-wf-grid, .tan-qa-table) tbody td {
+        padding-block: clamp(.5rem, .5vw, .75rem);
+    }
+    .tan-indigo .tan-wf-basic-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 768px) {
+    .tan-indigo .tan-toolbar .tan-search-wrap { flex: 1 0 100%; }
+    .tan-indigo :is(.tan-category-group, .tan-workflow-classifiers, .tan-tag-filter-actions) {
+        flex-wrap: wrap;
+        max-inline-size: 100%;
+    }
+    .tan-indigo :is(.tan-workflow-inline-filter, #tanAuditCustomDates, .tan-inbox-dates) {
+        min-inline-size: 0;
+        max-inline-size: 100%;
+    }
+    .tan-indigo :is(.tan-action-buttons, .tan-actions-command-group, .tan-section-pager, #tanQaPager) {
+        flex-wrap: wrap;
+    }
+    .tan-indigo :is(.tan-all-table-wrap, .tan-workflow-table-scroll, .tan-qa-table-wrap) {
+        max-block-size: clamp(12rem, 56dvh, 36rem);
+    }
+    .tan-indigo .tan-all-table .tan-all-col-pickup { right: auto; }
+}
+
+@media (max-width: 480px) {
+    .tan-indigo .tan-tag-filter-field { flex-basis: 100%; }
+    .tan-indigo :is(#tanAuditKpis, #tanQaKpiRow) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .tan-indigo .tan-wf-basic-grid { grid-template-columns: minmax(0, 1fr); }
+}

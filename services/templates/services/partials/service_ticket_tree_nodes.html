@@ -1,0 +1,25 @@
+{% load dict_filters %}
+<ul class="svc-ticket-tree-list{% if is_root %} svc-ticket-tree-root{% endif %}">
+{% for node in nodes %}
+    <li class="svc-ticket-tree-item" data-ticket-pk="{{ node.ticket_pk }}">
+        <div class="svc-ticket-tree-row">
+            {% if node.children %}
+            <button type="button" class="svc-ticket-tree-toggle" aria-expanded="true" title="Expand / collapse">
+                <i class="fas fa-chevron-down" aria-hidden="true"></i>
+            </button>
+            {% else %}
+            <span class="svc-ticket-tree-toggle-spacer" aria-hidden="true"></span>
+            {% endif %}
+            <span class="svc-ticket-tree-id">{% ticket_id_sdm_link node.ticket_id %}</span>
+            {% if node.ticket_type %}<span class="svc-ticket-tree-type">{{ node.ticket_type }}</span>{% endif %}
+            {% if node.ticket_description %}<span class="svc-ticket-tree-desc">{{ node.ticket_description|truncatewords:18 }}</span>{% endif %}
+            {% if node.children %}<span class="svc-ticket-tree-meta">{{ node.children|length }} child{{ node.children|length|pluralize }}</span>{% endif %}
+        </div>
+        {% if node.children %}
+        <div class="svc-ticket-tree-children">
+            {% include "services/partials/service_ticket_tree_nodes.html" with nodes=node.children is_root=False %}
+        </div>
+        {% endif %}
+    </li>
+{% endfor %}
+</ul>

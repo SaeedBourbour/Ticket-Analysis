@@ -1,0 +1,624 @@
+{% extends 'services/base.html' %}
+{% load static %}
+
+{% block title %}{{ preview.source_db }} → Ticket Analysis Import{% endblock %}
+
+{% block content %}
+<style>
+    .sdm-page .card-header-primary {
+        background: var(--aura-primary-color, #263367);
+        color: var(--aura-primary-contrast-color, #fff);
+        border-bottom: 1px solid var(--aura-primary-active-color, #005983);
+    }
+    .sdm-page .card-header-accent {
+        background: var(--aura-secondary-color, #f97316);
+        color: var(--aura-secondary-contrast-color, #fff);
+    }
+    .sdm-page .wizard-badge.active {
+        background: var(--aura-primary-color, #263367) !important;
+        color: #fff;
+    }
+    .sdm-page .wizard-badge.done {
+        background: #198754 !important;
+        color: #fff;
+    }
+    .sdm-page .wizard-badge.pending {
+        background: var(--aura-surface-300, #cbd5e1) !important;
+        color: var(--aura-surface-700, #334155);
+    }
+    .sdm-page .stat-card {
+        border-color: var(--aura-surface-200, #e2e8f0);
+    }
+    .sdm-page .stat-card.highlight {
+        border-color: var(--aura-primary-color, #263367);
+    }
+    .sdm-page .info-panel {
+        background: var(--aura-primary-tint-bg, #e6f6fd);
+        border: 1px solid var(--aura-blue-200, #99ddf7);
+        border-radius: var(--aura-border-radius, 6px);
+        padding: 1rem 1.25rem;
+        color: var(--aura-text-color, #475569);
+    }
+    .sdm-page .selection-badge {
+        background: var(--aura-primary-tint-bg, #e6f6fd);
+        border: 1px solid var(--aura-blue-200, #99ddf7);
+        color: var(--aura-primary-color, #263367);
+        padding: .5rem .75rem;
+        border-radius: var(--aura-border-radius, 6px);
+    }
+    .sdm-page .empty-state {
+        color: var(--aura-text-muted, #475569);
+        font-style: italic;
+        padding: .75rem 0;
+    }
+</style>
+
+<div class="row sdm-page">
+    <div class="col-12">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <h2 class="mb-0"><i class="fas fa-database me-2"></i>{{ preview.source_db }} → Ticket Analysis</h2>
+            <div class="d-flex gap-2 flex-wrap">
+                {% if config.selection_confirmed %}
+                <a href="{% url 'ticket_analysis_sdm_import_excel' %}" class="btn btn-outline-primary">
+                    <i class="fas fa-file-excel me-1"></i>Export Excel
+                </a>
+                {% endif %}
+                <a href="{% url 'ticket_analysis_bulk_import' %}" class="btn btn-outline-secondary">
+                    <i class="fas fa-file-import me-1"></i>Bulk Import
+                </a>
+            </div>
+        </div>
+        <hr>
+
+        <div class="mb-4">
+            <div class="d-flex flex-wrap gap-2 align-items-center">
+                <span class="badge wizard-badge px-3 py-2 {% if wizard_step >= 1 %}active{% else %}pending{% endif %}">
+                    1. Select Ticket Type
+                </span>
+                <i class="fas fa-chevron-right text-muted"></i>
+                <span class="badge wizard-badge px-3 py-2 {% if config.selection_confirmed %}active{% else %}pending{% endif %}">
+                    2. Preview
+                </span>
+                <i class="fas fa-chevron-right text-muted"></i>
+                <span class="badge wizard-badge px-3 py-2 {% if config.preview_approved %}done{% elif wizard_step >= 2 %}active{% else %}pending{% endif %}">
+                    3. Approve Preview
+                </span>
+                <i class="fas fa-chevron-right text-muted"></i>
+                <span class="badge wizard-badge px-3 py-2 {% if config.is_approved %}done{% elif config.preview_approved %}active{% else %}pending{% endif %}">
+                    4. Final Import Approval
+                </span>
+            </div>
+        </div>
+
+        {# STEP 1 #}
+        <div class="card mb-4 stat-card highlight">
+            <div class="card-header card-header-primary">
+                <h5 class="mb-0"><i class="fas fa-filter me-2"></i>Step 1 — Select Ticket Type</h5>
+            </div>
+            <div class="card-body">
+                <p class="text-muted mb-3">
+                    Choose one ticket type. The preview is shown only after you confirm your selection.
+                </p>
+                <form id="selectionForm" method="post" action="{% url 'ticket_analysis_sdm_import_save_selection' %}">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label fw-bold" for="ticketTypeSelect">Ticket Type <span class="text-danger">*</span></label>
+                        <select class="form-select" name="ticket_type" id="ticketTypeSelect" required>
+                            <option value="">— Select ticket type —</option>
+                            {% for ttype in sdm_ticket_types %}
+                            <option value="{{ ttype }}" {% if selected_ticket_type == ttype %}selected{% endif %}>{{ ttype }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Status</label>
+                        <div class="d-flex flex-wrap gap-3">
+                            {% for st in sdm_statuses %}
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox"
+                                       name="enabled_statuses" value="{{ st }}" id="st_{{ st }}"
+                                       {% if not config.enabled_statuses or st in config.enabled_statuses %}checked{% endif %}>
+                                <label class="form-check-label" for="st_{{ st }}">{{ st }}</label>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <div class="d-flex flex-wrap gap-4 mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="include_basic_info" id="include_basic_info" value="1"
+                                   {% if config.include_basic_info %}checked{% endif %}>
+                            <label class="form-check-label" for="include_basic_info">BasicInfo</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="include_workflow" id="include_workflow" value="1"
+                                   {% if config.include_workflow %}checked{% endif %}>
+                            <label class="form-check-label" for="include_workflow">WorkFlow</label>
+                        </div>
+                    </div>
+                    <div class="d-flex gap-2 flex-wrap">
+                        <button type="submit" class="btn btn-primary" id="btnSaveSelection">
+                            <i class="fas fa-eye me-1"></i>Continue to Preview
+                        </button>
+                    </div>
+                </form>
+                {% if config.selection_confirmed %}
+                <form method="post" action="{% url 'ticket_analysis_sdm_import_change_selection' %}" class="d-inline mt-2">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-outline-secondary" id="btnChangeSelection">
+                        Change Selection
+                    </button>
+                </form>
+                {% endif %}
+                {% if config.selection_confirmed and selected_ticket_type %}
+                <div class="mt-3 selection-badge mb-0">
+                    <i class="fas fa-check-circle me-1"></i>
+                    Active selection: <strong>{{ selected_ticket_type }}</strong>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        {% if config.selection_confirmed and selected_ticket_type %}
+
+        <div class="row g-3 mb-4">
+            <div class="col-md-3">
+                <div class="card h-100 stat-card highlight">
+                    <div class="card-body text-center">
+                        <div class="display-6">{{ preview.table_count }}</div>
+                        <div class="text-muted">Selected Tables</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card h-100 stat-card">
+                    <div class="card-body text-center">
+                        <div class="display-6">{{ safety.unique_ticket_ids|default:"—" }}</div>
+                        <div class="text-muted">Unique Ticket IDs</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card h-100 stat-card">
+                    <div class="card-body text-center">
+                        <div class="display-6 text-success">{{ safety.new_tickets|default:"—" }}</div>
+                        <div class="text-muted">New Records</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card h-100 stat-card">
+                    <div class="card-body text-center">
+                        <div class="display-6" style="color:var(--aura-secondary-color,#f97316);">{{ safety.existing_in_ta|default:"—" }}</div>
+                        <div class="text-muted">Existing in TA (merge)</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="info-panel mb-4">
+            <i class="fas fa-shield-alt me-1"></i>
+            <strong>Duplicate policy:</strong>
+            {{ safety.duplicate_policy }}
+        </div>
+
+        <div class="card mb-4 stat-card">
+            <div class="card-header card-header-primary">
+                <h5 class="mb-0"><i class="fas fa-eye me-2"></i>Step 2 — Sample Mapping (SDM → Ticket Analysis)</h5>
+            </div>
+            <div class="card-body">
+                <h6 class="fw-bold">BasicInfo (Fill empty)</h6>
+                {% if approval_samples.basic_info_samples %}
+                {% for sample in approval_samples.basic_info_samples %}
+                <div class="card mb-3 stat-card">
+                    <div class="card-header py-2 small bg-light">
+                        <code>{{ sample.source_table }}</code> — TicketID: <strong>{{ sample.ticket_id }}</strong>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-sm table-bordered mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>SDM Column</th><th>Source Value</th>
+                                        <th>TA Field</th><th>Mapped Value</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for p in sample.pairs %}
+                                    <tr>
+                                        <td><code>{{ p.source_column }}</code></td>
+                                        <td class="small">{{ p.source_value|truncatechars:100 }}</td>
+                                        <td><code>{{ p.target_field }}</code></td>
+                                        <td class="small fw-semibold">{{ p.target_value|truncatechars:100 }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+                {% else %}
+                <p class="empty-state mb-0">No BasicInfo samples found for the current selection.</p>
+                {% endif %}
+
+                <h6 class="fw-bold mt-4">WorkFlow (Append action — no duplicate actions)</h6>
+                {% if approval_samples.workflow_samples %}
+                {% for sample in approval_samples.workflow_samples %}
+                <div class="card mb-3 stat-card">
+                    <div class="card-header py-2 small bg-light">
+                        <code>{{ sample.source_table }}</code> — TicketID: <strong>{{ sample.ticket_id }}</strong>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-sm table-bordered mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>SDM Column</th><th>Source Value</th>
+                                        <th>TA Field</th><th>Mapped Value</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for p in sample.pairs %}
+                                    <tr>
+                                        <td><code>{{ p.source_column }}</code></td>
+                                        <td class="small">{{ p.source_value|truncatechars:100 }}</td>
+                                        <td><code>{{ p.target_field }}</code></td>
+                                        <td class="small fw-semibold">{{ p.target_value|truncatechars:100 }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+                {% else %}
+                <p class="empty-state mb-0">No WorkFlow samples found for the current selection.</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="card mb-4 stat-card">
+            <div class="card-header card-header-primary">
+                <h5 class="mb-0">Preview by Table (your selection)</h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive" style="max-height:400px;">
+                    <table class="table table-sm table-striped mb-0">
+                        <thead class="table-light sticky-top">
+                            <tr>
+                                <th>Table</th><th>Type</th><th>Status</th><th>Kind</th>
+                                <th>Rows</th><th>TicketID</th><th>Compatible</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for t in preview.tables %}
+                            <tr>
+                                <td><code>{{ t.table_name }}</code></td>
+                                <td>{{ t.ticket_type }}</td>
+                                <td>{{ t.status }}</td>
+                                <td>{{ t.kind }}</td>
+                                <td>{{ t.row_count }}</td>
+                                <td>{{ t.rows_with_ticket_id }}</td>
+                                <td>{{ t.compatible_rows }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="7" class="text-center text-muted">No data found.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mb-4 stat-card highlight">
+            <div class="card-header card-header-primary">
+                <h5 class="mb-0"><i class="fas fa-check-double me-2"></i>Steps 3 &amp; 4 — Two-Step Approval</h5>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <div class="card h-100 stat-card {% if config.preview_approved %}border-success{% endif %}">
+                            <div class="card-body">
+                                <h6>Step 1 — Approve Preview</h6>
+                                <p class="small text-muted">I have reviewed the mapping and sample data.</p>
+                                {% if config.preview_approved %}
+                                <span class="badge bg-success">Approved</span>
+                                <div class="small text-muted mt-1">{{ config.preview_approved_at }}</div>
+                                {% else %}
+                                <button type="button" class="btn btn-outline-primary" id="btnApprovePreview">
+                                    Approve Preview (Step 1)
+                                </button>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card h-100 stat-card {% if config.is_approved %}border-success{% endif %}">
+                            <div class="card-body">
+                                <h6>Step 2 — Final Import Approval</h6>
+                                <p class="small text-muted">
+                                    I approve the import. No duplicate records will be created; only empty fields will be filled.
+                                </p>
+                                {% if config.is_approved %}
+                                <span class="badge bg-success">Final approval granted</span>
+                                <div class="small text-muted mt-1">{{ config.approved_at }}</div>
+                                {% elif config.preview_approved %}
+                                <button type="button" class="btn btn-primary" id="btnApproveImport">
+                                    Final Import Approval (Step 2)
+                                </button>
+                                {% else %}
+                                <button type="button" class="btn btn-primary" disabled>
+                                    Approve Step 1 first
+                                </button>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% if config.preview_approved or config.is_approved %}
+                <div class="mt-3">
+                    <button type="button" class="btn btn-outline-danger btn-sm" id="btnRevoke">
+                        Revoke All Approvals
+                    </button>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        {% if config.is_approved %}
+        <div class="card mb-4 stat-card">
+            <div class="card-header card-header-accent">
+                <h5 class="mb-0"><i class="fas fa-play me-2"></i>Run Import</h5>
+            </div>
+            <div class="card-body">
+                <form id="scheduleForm">
+                    {% csrf_token %}
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="sync_enabled" id="sync_enabled"
+                                       {% if config.sync_enabled %}checked{% endif %}>
+                                <label class="form-check-label" for="sync_enabled">Enable scheduled import</label>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Schedule</label>
+                            <select class="form-select" name="schedule_mode">
+                                {% for val, label in schedule_choices %}
+                                <option value="{{ val }}" {% if config.schedule_mode == val %}selected{% endif %}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Interval (minutes)</label>
+                            <input type="number" class="form-control" name="sync_interval_minutes" min="5"
+                                   value="{{ config.sync_interval_minutes }}">
+                        </div>
+                    </div>
+                    <div class="mt-3 d-flex gap-2 flex-wrap">
+                        <button type="submit" class="btn btn-primary">Save Schedule</button>
+                        <button type="button" class="btn btn-primary" id="btnRunNow">
+                            <i class="fas fa-play me-1"></i>Run Import Now
+                        </button>
+                    </div>
+                </form>
+                {% if config.last_sync_at %}
+                <div class="mt-3 small text-muted">
+                    Last run: {{ config.last_sync_at }} — {{ config.last_sync_status }} —
+                    {{ config.last_sync_message|truncatechars:200 }}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        {% endif %}
+    </div>
+</div>
+
+{# Message popup #}
+<div class="modal fade" id="sdmMessageModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header card-header-primary" id="sdmMessageModalHeader">
+                <h5 class="modal-title" id="sdmMessageModalTitle">Notice</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="sdmMessageModalBody"></div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" data-bs-dismiss="modal" id="sdmMessageModalOk">OK</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{# Confirm popup #}
+<div class="modal fade" id="sdmConfirmModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header card-header-primary">
+                <h5 class="modal-title" id="sdmConfirmModalTitle">Confirm</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="sdmConfirmModalBody"></div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal" id="sdmConfirmCancel">Cancel</button>
+                <button type="button" class="btn btn-primary" id="sdmConfirmOk">Confirm</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function() {
+    if (typeof bootstrap === 'undefined' || !bootstrap.Modal) {
+        console.error('SDM import: Bootstrap Modal is not available.');
+        return;
+    }
+
+    const csrf = document.querySelector('[name=csrfmiddlewaretoken]')?.value || '';
+    let confirmCallback = null;
+    let messageCallback = null;
+
+    const messageModalEl = document.getElementById('sdmMessageModal');
+    const confirmModalEl = document.getElementById('sdmConfirmModal');
+    const messageModal = messageModalEl ? bootstrap.Modal.getOrCreateInstance(messageModalEl) : null;
+    const confirmModal = confirmModalEl ? bootstrap.Modal.getOrCreateInstance(confirmModalEl) : null;
+
+    function escapeHtml(text) {
+        const d = document.createElement('div');
+        d.textContent = text || '';
+        return d.innerHTML;
+    }
+
+    function formatMessageHtml(message) {
+        return escapeHtml(message || '').replace(/\n/g, '<br>');
+    }
+
+    window.sdmShowMessage = function(title, message, type, onClose) {
+        type = type || 'info';
+        const header = document.getElementById('sdmMessageModalHeader');
+        const titleEl = document.getElementById('sdmMessageModalTitle');
+        const bodyEl = document.getElementById('sdmMessageModalBody');
+        const icons = { success: 'check-circle', error: 'exclamation-triangle', warning: 'exclamation-circle', info: 'info-circle' };
+        const headerClass = {
+            success: 'card-header-primary',
+            error: 'bg-danger text-white',
+            warning: 'card-header-accent',
+            info: 'card-header-primary'
+        };
+        header.className = 'modal-header ' + (headerClass[type] || headerClass.info);
+        titleEl.innerHTML = '<i class="fas fa-' + (icons[type] || icons.info) + ' me-2"></i>' + escapeHtml(title || 'Notice');
+        bodyEl.innerHTML = formatMessageHtml(message);
+        messageCallback = typeof onClose === 'function' ? onClose : null;
+        if (messageModal) messageModal.show();
+    };
+
+    window.sdmConfirm = function(title, message, onConfirm) {
+        document.getElementById('sdmConfirmModalTitle').textContent = title || 'Confirm';
+        document.getElementById('sdmConfirmModalBody').innerHTML = formatMessageHtml(message);
+        confirmCallback = typeof onConfirm === 'function' ? onConfirm : null;
+        if (confirmModal) confirmModal.show();
+    };
+
+    document.getElementById('sdmConfirmOk')?.addEventListener('click', function() {
+        if (confirmModal) confirmModal.hide();
+        if (confirmCallback) confirmCallback();
+        confirmCallback = null;
+    });
+
+    messageModalEl?.addEventListener('hidden.bs.modal', function() {
+        if (messageCallback) {
+            messageCallback();
+            messageCallback = null;
+        }
+    });
+
+    (function showSelectionFlashFromQuery() {
+        const params = new URLSearchParams(window.location.search);
+        const saved = (params.get('saved_ticket_type') || '').trim();
+        const err = (params.get('selection_error') || '').trim();
+        if (saved) {
+            sdmShowMessage('Selection Saved', 'Ticket type: ' + saved, 'success');
+        } else if (err) {
+            sdmShowMessage('Selection Error', err, 'error');
+        }
+        if (saved || err) {
+            params.delete('saved_ticket_type');
+            params.delete('selection_error');
+            const qs = params.toString();
+            const next = window.location.pathname + (qs ? ('?' + qs) : '');
+            window.history.replaceState({}, '', next);
+        }
+    })();
+
+    function post(url, data) {
+        const body = new URLSearchParams();
+        if (data) {
+            Object.entries(data).forEach(([k, v]) => {
+                if (Array.isArray(v)) v.forEach(item => body.append(k, item));
+                else body.append(k, v);
+            });
+        }
+        body.append('csrfmiddlewaretoken', csrf);
+        return fetch(url, { method: 'POST', body, headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+            .then(function(r) {
+                if (!r.ok) {
+                    throw new Error('Request failed (' + r.status + ')');
+                }
+                return r.json();
+            })
+            .catch(function(err) {
+                return { success: false, message: err.message || 'Network error' };
+            });
+    }
+
+    function bindApprovePreview() {
+        document.getElementById('btnApprovePreview')?.addEventListener('click', function() {
+            sdmConfirm(
+                'Approve Preview (Step 1)',
+                'Do you confirm the preview and field mapping are correct?',
+                function() {
+                    post('{% url "ticket_analysis_sdm_import_approve_preview" %}').then(function(res) {
+                        sdmShowMessage(res.success ? 'Approved' : 'Error', res.message, res.success ? 'success' : 'error', function() {
+                            if (res.success) location.reload();
+                        });
+                    });
+                }
+            );
+        });
+    }
+    bindApprovePreview();
+
+    document.getElementById('btnApproveImport')?.addEventListener('click', function() {
+        sdmConfirm(
+            'Final Import Approval (Step 2)',
+            'Final approval:\n\n• No duplicate ticket_id records will be created\n• Existing records will only receive empty field values\n• WorkFlow actions will be appended without duplicates\n\nProceed?',
+            function() {
+                post('{% url "ticket_analysis_sdm_import_approve_import" %}').then(res => {
+                    sdmShowMessage(res.success ? 'Approved' : 'Error', res.message, res.success ? 'success' : 'error', function() {
+                        if (res.success) location.reload();
+                    });
+                });
+            }
+        );
+    });
+
+    document.getElementById('btnRevoke')?.addEventListener('click', function() {
+        sdmConfirm('Revoke Approvals', 'Revoke all approvals?', function() {
+            post('{% url "ticket_analysis_sdm_import_revoke" %}').then(res => {
+                sdmShowMessage('Revoked', res.message, 'info', function() { location.reload(); });
+            });
+        });
+    });
+
+    document.getElementById('scheduleForm')?.addEventListener('submit', function(e) {
+        e.preventDefault();
+        const fd = new FormData(this);
+        const data = Object.fromEntries(fd.entries());
+        data.sync_enabled = this.querySelector('#sync_enabled')?.checked ? '1' : '0';
+        post('{% url "ticket_analysis_sdm_import_save_settings" %}', data)
+            .then(res => sdmShowMessage(res.success ? 'Saved' : 'Error', res.message, res.success ? 'success' : 'error'));
+    });
+
+    document.getElementById('btnRunNow')?.addEventListener('click', function() {
+        sdmConfirm(
+            'Run Import Now',
+            'Run the import now? Duplicate ticket_id records will not be created.',
+            function() {
+                post('{% url "ticket_analysis_sdm_import_run" %}').then(res => {
+                    const type = res.success ? 'success' : 'error';
+                    sdmShowMessage(res.success ? 'Import Complete' : 'Import Failed', res.message || JSON.stringify(res), type, function() {
+                        location.reload();
+                    });
+                });
+            }
+        );
+    });
+})();
+</script>
+{% endblock %}

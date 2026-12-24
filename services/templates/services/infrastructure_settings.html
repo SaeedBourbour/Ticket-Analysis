@@ -1,0 +1,539 @@
+{% extends 'services/base.html' %}
+{% load static %}
+
+{% block title %}تنظیمات زیرساختی{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2><i class="fas fa-server me-2"></i>تنظیمات زیرساختی</h2>
+            {% if not password_required %}
+            <a href="?clear_session=true" class="btn btn-sm btn-outline-secondary" title="خروج از حالت تأیید شده">
+                <i class="fas fa-sign-out-alt me-1"></i>خروج
+            </a>
+            {% endif %}
+        </div>
+
+        <!-- Modal ورود پسورد -->
+        {% if password_required %}
+        <style>
+            #passwordModal {
+                z-index: 9999 !important;
+            }
+            .modal-backdrop {
+                z-index: 9998 !important;
+            }
+        </style>
+        <div class="modal fade show" id="passwordModal" tabindex="-1" aria-labelledby="passwordModalLabel" aria-hidden="false" style="display: block;" data-bs-backdrop="static" data-bs-keyboard="false">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header bg-warning text-dark">
+                        <h5 class="modal-title" id="passwordModalLabel">
+                            <i class="fas fa-lock me-2"></i>ورود به صفحه تنظیمات زیرساختی
+                        </h5>
+                    </div>
+                    <div class="modal-body">
+                        <div class="alert alert-warning" role="alert">
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            برای دسترسی به این صفحه، لطفاً پسورد را وارد کنید.
+                        </div>
+                        <form id="passwordForm">
+                            {% csrf_token %}
+                            <div class="mb-3">
+                                <label for="infrastructurePassword" class="form-label">
+                                    <strong>پسورد:</strong>
+                                </label>
+                                <input type="password" class="form-control" id="infrastructurePassword" name="password" autocomplete="off" required autofocus>
+                                <div class="form-text text-danger" id="passwordError" style="display: none;">
+                                    <i class="fas fa-times-circle me-1"></i>
+                                    <span id="passwordErrorMessage"></span>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-primary" id="submitPasswordBtn">
+                            <i class="fas fa-sign-in-alt me-1"></i>ورود
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="modal-backdrop fade show"></div>
+        {% endif %}
+
+        {% if not password_required %}
+        <!-- هشدار امنیتی -->
+        <div class="alert alert-danger" role="alert">
+            <h5 class="alert-heading"><i class="fas fa-exclamation-triangle me-2"></i>هشدار امنیتی</h5>
+            <p class="mb-0">
+                این صفحه برای مدیریت زیرساخت سیستم است. تمام عملیات در این صفحه <strong>غیرقابل بازگشت</strong> هستند.
+                لطفاً قبل از انجام هر عملیاتی، از پشتیبان‌گیری داده‌ها اطمینان حاصل کنید.
+            </p>
+        </div>
+        {% endif %}
+
+        {% if not password_required %}
+        <!-- آمار جداول -->
+        <div class="card mb-4">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0"><i class="fas fa-chart-bar me-2"></i>آمار جداول دیتابیس</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-12 mb-3">
+                        <div class="alert alert-primary">
+                            <strong>تعداد کل رکوردها:</strong> <span class="badge bg-primary fs-6">{{ total_records|default:0 }}</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover">
+                        <thead>
+                            <tr>
+                                <th style="width: 50px;">
+                                    <input type="checkbox" id="selectAllTables" title="انتخاب همه">
+                                </th>
+                                <th>نام جدول</th>
+                                <th>تعداد رکورد</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for table_name, count in table_counts.items %}
+                            <tr>
+                                <td>
+                                    {% if table_name in protected_tables %}
+                                        <input type="checkbox" class="table-checkbox" name="selected_tables" value="{{ table_name }}" disabled title="این جدول محافظت شده است">
+                                    {% else %}
+                                        <input type="checkbox" class="table-checkbox" name="selected_tables" value="{{ table_name }}" {% if count == 0 %}disabled{% endif %}>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <strong>{{ table_name }}</strong>
+                                    {% if table_name in protected_tables %}
+                                        <span class="badge bg-warning text-dark ms-2" title="این جدول محافظت شده است و نمی‌تواند حذف شود">
+                                            <i class="fas fa-shield-alt me-1"></i>محافظت شده
+                                        </span>
+                                    {% elif table_name|slice:":8" == "Mediator" %}
+                                        <span class="badge bg-info text-white ms-2" title="جدول Mediator">
+                                            <i class="fas fa-database me-1"></i>Mediator
+                                        </span>
+                                    {% elif table_name == "service_vendor" %}
+                                        <span class="badge bg-success text-white ms-2" title="جدول Vendor سرویس">
+                                            <i class="fas fa-building me-1"></i>Vendor
+                                        </span>
+                                    {% elif table_name == "service_owner" %}
+                                        <span class="badge bg-primary text-white ms-2" title="جدول مالکان سرویس">
+                                            <i class="fas fa-users me-1"></i>Owner
+                                        </span>
+                                    {% elif table_name == "service_catalog" %}
+                                        <span class="badge bg-secondary text-white ms-2" title="جدول کاتالوگ سرویس">
+                                            <i class="fas fa-book me-1"></i>Catalog
+                                        </span>
+                                    {% elif table_name == "user_roles" or table_name == "user_managers" %}
+                                        <span class="badge bg-dark text-white ms-2" title="جدول مدیریت کاربران">
+                                            <i class="fas fa-user-cog me-1"></i>User Management
+                                        </span>
+                                    {% elif table_name == "TriggerConfig" %}
+                                        <span class="badge bg-danger text-white ms-2" title="جدول تنظیمات Trigger">
+                                            <i class="fas fa-bolt me-1"></i>Trigger Config
+                                        </span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span class="badge {% if count > 0 %}bg-success{% else %}bg-secondary{% endif %}">
+                                        {{ count|default:0 }}
+                                    </span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if not password_required %}
+        <!-- عملیات خطرناک -->
+        <div class="card border-danger">
+            <div class="card-header bg-danger text-white">
+                <h5 class="mb-0"><i class="fas fa-exclamation-triangle me-2"></i>عملیات خطرناک</h5>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-warning">
+                    <i class="fas fa-info-circle me-2"></i>
+                    <strong>توجه:</strong> پاک کردن داده‌های جداول انتخاب شده یک عملیات <strong>غیرقابل بازگشت</strong> است.
+                    فقط جداول انتخاب شده حذف خواهند شد.
+                </div>
+                
+                <button type="button" class="btn btn-danger btn-lg" id="clearSelectedDataBtn" data-bs-toggle="modal" data-bs-target="#clearAllDataModal" disabled>
+                    <i class="fas fa-trash-alt me-2"></i>پاک کردن جداول انتخاب شده
+                </button>
+                <span class="ms-2 text-muted" id="selectedCount">هیچ جدولی انتخاب نشده است</span>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Modal تأیید پاک کردن داده‌های انتخاب شده -->
+<div class="modal fade" id="clearAllDataModal" tabindex="-1" aria-labelledby="clearAllDataModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title" id="clearAllDataModalLabel">
+                    <i class="fas fa-exclamation-triangle me-2"></i>تأیید پاک کردن داده‌های انتخاب شده
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="post" action="{% url 'clear_all_data' %}" id="clearAllDataForm">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="alert alert-danger" role="alert">
+                        <h6 class="alert-heading"><i class="fas fa-exclamation-circle me-2"></i>هشدار!</h6>
+                        <p class="mb-0">
+                            شما در حال پاک کردن داده‌های <strong>جداول انتخاب شده</strong> هستید.
+                            این عملیات <strong>غیرقابل بازگشت</strong> است و تمام اطلاعات جداول انتخاب شده حذف خواهند شد.
+                        </p>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <p><strong>جداول زیر حذف خواهند شد:</strong></p>
+                        <div id="selectedTablesList" class="list-group" style="max-height: 300px; overflow-y: auto;">
+                            <!-- اینجا با JavaScript پر می‌شود -->
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="confirmText" class="form-label">
+                            برای تأیید، لطفاً عبارت <strong>"DELETE ALL DATA"</strong> را در کادر زیر وارد کنید:
+                        </label>
+                        <input type="text" class="form-control" id="confirmText" name="confirm_text" placeholder="DELETE ALL DATA" autocomplete="off" required>
+                        <div class="form-text text-danger">
+                            <i class="fas fa-info-circle me-1"></i>
+                            این فیلد باید دقیقاً با عبارت بالا مطابقت داشته باشد.
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times me-1"></i>انصراف
+                    </button>
+                    <button type="submit" class="btn btn-danger" id="confirmClearBtn" disabled>
+                        <i class="fas fa-trash-alt me-1"></i>پاک کردن داده‌های انتخاب شده
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    const CONFIRM_TEXT = 'DELETE ALL DATA';
+    
+    // اطمینان از اینکه متغیرها به درستی تعریف شده‌اند
+    let tableCounts = {};
+    let protectedTables = [];
+    
+    try {
+        tableCounts = {{ table_counts_json|safe }} || {};
+    } catch (e) {
+        console.error('Error parsing table_counts_json:', e);
+        tableCounts = {};
+    }
+    
+    try {
+        protectedTables = {{ protected_tables_json|safe }} || [];
+    } catch (e) {
+        console.error('Error parsing protected_tables_json:', e);
+        protectedTables = [];
+    }
+    
+    {% if password_required %}
+    // مدیریت ورود پسورد
+    $('#submitPasswordBtn').on('click', function() {
+        const password = $('#infrastructurePassword').val();
+        const $btn = $(this);
+        const $errorDiv = $('#passwordError');
+        const $errorMessage = $('#passwordErrorMessage');
+        
+        if (!password) {
+            $errorMessage.text('لطفاً پسورد را وارد کنید');
+            $errorDiv.show();
+            return;
+        }
+        
+        $btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin me-1"></i>در حال بررسی...');
+        
+        $.ajax({
+            url: '{% url "verify_infrastructure_password" %}',
+            method: 'POST',
+            data: {
+                password: password,
+                csrfmiddlewaretoken: $('[name=csrfmiddlewaretoken]').val()
+            },
+            success: function(response) {
+                if (response.success) {
+                    // رفرش صفحه
+                    location.reload();
+                } else {
+                    $errorMessage.text(response.message || 'پسورد اشتباه است');
+                    $errorDiv.show();
+                    $btn.prop('disabled', false).html('<i class="fas fa-sign-in-alt me-1"></i>ورود');
+                    $('#infrastructurePassword').val('').focus();
+                }
+            },
+            error: function(xhr, status, error) {
+                console.error('AJAX Error:', status, error, xhr.responseText);
+                let errorMsg = 'خطا در ارتباط با سرور';
+                if (xhr.responseJSON && xhr.responseJSON.message) {
+                    errorMsg = xhr.responseJSON.message;
+                }
+                $errorMessage.text(errorMsg);
+                $errorDiv.show();
+                $btn.prop('disabled', false).html('<i class="fas fa-sign-in-alt me-1"></i>ورود');
+            }
+        });
+    });
+    
+    // ارسال با Enter
+    $('#infrastructurePassword').on('keypress', function(e) {
+        if (e.which === 13) {
+            $('#submitPasswordBtn').click();
+        }
+    });
+    {% endif %}
+    
+    // مدیریت انتخاب همه جداول - فقط اگر عنصر وجود داشته باشد
+    const $selectAllTables = $('#selectAllTables');
+    if ($selectAllTables.length > 0) {
+        $selectAllTables.on('change', function() {
+            const isChecked = $(this).prop('checked');
+            $('.table-checkbox:not(:disabled)').prop('checked', isChecked);
+            updateSelectedCount();
+            updateClearButton();
+        });
+    }
+    
+    // مدیریت انتخاب جداول - فقط اگر عناصر وجود داشته باشند
+    const $tableCheckboxes = $('.table-checkbox');
+    if ($tableCheckboxes.length > 0) {
+        $tableCheckboxes.on('change', function() {
+            updateSelectedCount();
+            updateClearButton();
+            updateSelectAllCheckbox();
+        });
+    }
+    
+    // به‌روزرسانی تعداد انتخاب شده
+    function updateSelectedCount() {
+        const $selectedCount = $('#selectedCount');
+        if ($selectedCount.length === 0) return;
+        
+        const selectedCount = $('.table-checkbox:checked').length;
+        if (selectedCount > 0) {
+            $selectedCount.text(`${selectedCount} جدول انتخاب شده است`);
+        } else {
+            $selectedCount.text('هیچ جدولی انتخاب نشده است');
+        }
+    }
+    
+    // به‌روزرسانی دکمه پاک کردن
+    function updateClearButton() {
+        const $clearBtn = $('#clearSelectedDataBtn');
+        if ($clearBtn.length === 0) return;
+        
+        const selectedCount = $('.table-checkbox:checked').length;
+        $clearBtn.prop('disabled', selectedCount === 0);
+    }
+    
+    // به‌روزرسانی checkbox انتخاب همه
+    function updateSelectAllCheckbox() {
+        const $selectAll = $('#selectAllTables');
+        if ($selectAll.length === 0) return;
+        
+        const totalCheckboxes = $('.table-checkbox:not(:disabled)').length;
+        const checkedCheckboxes = $('.table-checkbox:checked').length;
+        $selectAll.prop('checked', totalCheckboxes > 0 && totalCheckboxes === checkedCheckboxes);
+    }
+    
+    // به‌روزرسانی لیست جداول انتخاب شده در modal - فقط اگر modal وجود داشته باشد
+    const $clearAllDataModal = $('#clearAllDataModal');
+    if ($clearAllDataModal.length > 0) {
+        $clearAllDataModal.on('show.bs.modal', function() {
+            const selectedTables = [];
+            $('.table-checkbox:checked').each(function() {
+                const tableName = $(this).val();
+                // بررسی اینکه آیا جدول محافظت شده است
+                if (protectedTables && Array.isArray(protectedTables) && protectedTables.includes(tableName)) {
+                    return; // از این جدول صرف نظر کن
+                }
+                const count = (tableCounts && typeof tableCounts === 'object' && tableCounts[tableName]) ? tableCounts[tableName] : 0;
+                selectedTables.push({name: tableName, count: count});
+            });
+            
+            const $list = $('#selectedTablesList');
+            if ($list.length === 0) return;
+            
+            $list.empty();
+            
+            if (selectedTables.length === 0) {
+                $list.append('<div class="alert alert-warning">هیچ جدولی انتخاب نشده است</div>');
+            } else {
+                selectedTables.forEach(function(table) {
+                    if (table.count > 0) {
+                        $list.append(`
+                            <div class="list-group-item d-flex justify-content-between align-items-center">
+                                ${table.name}
+                                <span class="badge bg-danger rounded-pill">${table.count} رکورد</span>
+                            </div>
+                        `);
+                    }
+                });
+            }
+        });
+    }
+    
+    // بررسی تطابق متن تأیید - فقط اگر عنصر وجود داشته باشد
+    const $confirmText = $('#confirmText');
+    if ($confirmText.length > 0) {
+        $confirmText.on('input', function() {
+            const inputText = $(this).val().trim();
+            const $confirmBtn = $('#confirmClearBtn');
+            if ($confirmBtn.length === 0) return;
+            
+            if (inputText === CONFIRM_TEXT) {
+                $confirmBtn.prop('disabled', false).removeClass('btn-secondary').addClass('btn-danger');
+            } else {
+                $confirmBtn.prop('disabled', true).removeClass('btn-danger').addClass('btn-secondary');
+            }
+        });
+    }
+    
+    // پاک کردن فیلد تأیید هنگام بستن modal - فقط اگر modal وجود داشته باشد
+    if ($clearAllDataModal.length > 0) {
+        $clearAllDataModal.on('hidden.bs.modal', function() {
+            const $confirmText = $('#confirmText');
+            const $confirmBtn = $('#confirmClearBtn');
+            if ($confirmText.length > 0) {
+                $confirmText.val('');
+            }
+            if ($confirmBtn.length > 0) {
+                $confirmBtn.prop('disabled', true).removeClass('btn-danger').addClass('btn-secondary');
+            }
+        });
+    }
+    
+    // ارسال فرم پاک کردن داده‌ها - فقط اگر فرم وجود داشته باشد
+    const $clearAllDataForm = $('#clearAllDataForm');
+    if ($clearAllDataForm.length > 0) {
+        $clearAllDataForm.on('submit', function(e) {
+            e.preventDefault(); // جلوگیری از ارسال عادی فرم
+            
+            const confirmText = $('#confirmText').val().trim();
+            const selectedTables = [];
+            
+            $('.table-checkbox:checked').each(function() {
+                const tableName = $(this).val();
+                // بررسی اینکه آیا جدول محافظت شده است
+                if (protectedTables && Array.isArray(protectedTables) && protectedTables.includes(tableName)) {
+                    alert('خطا: جداول محافظت شده نمی‌توانند حذف شوند');
+                    return false;
+                }
+                selectedTables.push(tableName);
+            });
+        
+        if (selectedTables.length === 0) {
+            alert('لطفاً حداقل یک جدول را انتخاب کنید');
+            return false;
+        }
+        
+        if (confirmText !== CONFIRM_TEXT) {
+            alert('لطفاً عبارت تأیید را به درستی وارد کنید.');
+            $('#confirmText').focus();
+            return false;
+        }
+        
+        // نمایش لودینگ
+        const $btn = $('#confirmClearBtn');
+        $btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin me-1"></i>در حال پاک کردن...');
+        
+        // ارسال AJAX
+        $.ajax({
+            url: '{% url "clear_all_data" %}',
+            method: 'POST',
+            data: {
+                selected_tables: selectedTables,
+                confirm_text: confirmText,
+                csrfmiddlewaretoken: $('[name=csrfmiddlewaretoken]').val()
+            },
+            success: function(response) {
+                if (response.success) {
+                    // نمایش پیام موفقیت
+                    alert(response.message);
+                    // بستن modal
+                    $('#clearAllDataModal').modal('hide');
+                    // رفرش صفحه
+                    setTimeout(function() {
+                        location.reload();
+                    }, 1000);
+                } else {
+                    alert('خطا: ' + response.message);
+                    $btn.prop('disabled', false).html('<i class="fas fa-trash-alt me-1"></i>پاک کردن داده‌های انتخاب شده');
+                }
+            },
+            error: function(xhr) {
+                let errorMessage = 'خطا در ارتباط با سرور';
+                if (xhr.responseJSON && xhr.responseJSON.message) {
+                    errorMessage = xhr.responseJSON.message;
+                } else if (xhr.responseText) {
+                    try {
+                        const response = JSON.parse(xhr.responseText);
+                        if (response.message) {
+                            errorMessage = response.message;
+                        }
+                    } catch (e) {
+                        errorMessage = `خطا: ${xhr.status} ${xhr.statusText}`;
+                    }
+                } else {
+                    errorMessage = `خطا: ${xhr.status} ${xhr.statusText || 'خطای نامشخص'}`;
+                }
+                alert('خطا: ' + (errorMessage || 'خطای نامشخص'));
+                $btn.prop('disabled', false).html('<i class="fas fa-trash-alt me-1"></i>پاک کردن داده‌های انتخاب شده');
+            }
+        });
+        
+        return false;
+        });
+    }
+    
+    // جلوگیری از ارسال فرم با Enter (فقط اگر دکمه غیرفعال باشد) - فقط اگر عنصر وجود داشته باشد
+    if ($confirmText.length > 0) {
+        $confirmText.on('keypress', function(e) {
+            if (e.which === 13) {
+                e.preventDefault();
+                const $confirmBtn = $('#confirmClearBtn');
+                if ($confirmBtn.length > 0 && $confirmBtn.prop('disabled') === false) {
+                    if ($clearAllDataForm.length > 0) {
+                        $clearAllDataForm.submit();
+                    }
+                } else {
+                    alert('لطفاً ابتدا عبارت تأیید را به درستی وارد کنید.');
+                }
+            }
+        });
+    }
+    
+    // مقداردهی اولیه - فقط اگر عناصر وجود داشته باشند
+    if ($('.table-checkbox').length > 0) {
+        updateSelectedCount();
+        updateClearButton();
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,33 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!--
+  IIS Site "mcatalog" / ServiceManager
+  Binding: http *:8081
+  Physical path: can be empty folder e.g. C:\NewProject\ServiceManager\iis-app-8081
+                 OR this file's folder under ops\iis\app-site
+
+  Traffic: Client :8081 -> IIS ARR -> http://127.0.0.1:8090/app/...
+  Start Django with:  .\ops\scripts\start_app_backend.ps1
+  (Waitress listens 127.0.0.1:8090 — NOT start_waitress alone without this proxy)
+-->
+<configuration>
+  <system.webServer>
+    <rewrite>
+      <rules>
+        <clear />
+        <rule name="Root_To_App" stopProcessing="true">
+          <match url="^$" />
+          <action type="Rewrite" url="http://127.0.0.1:8090/app/services/" appendQueryString="true" />
+        </rule>
+        <rule name="App_Root" stopProcessing="true">
+          <match url="^app/?$" />
+          <action type="Rewrite" url="http://127.0.0.1:8090/app/services/" appendQueryString="true" />
+        </rule>
+        <rule name="App_Proxy" stopProcessing="true">
+          <match url="^(.*)" />
+          <action type="Rewrite" url="http://127.0.0.1:8090/{R:1}" appendQueryString="true" />
+        </rule>
+      </rules>
+    </rewrite>
+    <httpErrors existingResponse="PassThrough" />
+  </system.webServer>
+</configuration>

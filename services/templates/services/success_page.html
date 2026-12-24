@@ -1,0 +1,52 @@
+<!-- services/templates/services/success_page.html -->
+{% extends 'services/base.html' %}
+{% load shamsi_date %}
+
+{% block title %}Primary Service با موفقیت ثبت شد{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card border-success">
+            <div class="card-header bg-success text-white text-center">
+                <h3><i class="fas fa-check-circle fa-2x mb-3"></i><br>Primary Service با موفقیت تکمیل شد!</h3>
+            </div>
+            <div class="card-body text-center">
+                <h4 class="text-success mb-4">{{ message }}</h4>
+                
+                <div class="alert alert-success">
+                    <h5>Service Information:</h5>
+                    <table class="table table-borderless">
+                        <tr>
+                            <th>Final Service Code:</th>
+                            <td><span class="badge bg-dark fs-6">{{ code_proj.final_code }}</span></td>
+                        </tr>
+                        <tr>
+                            <th>Primary Service:</th>
+                            <td>{{ code_proj.service.service_name }}</td>
+                        </tr>
+                        <tr>
+                            <th>Sub Service:</th>
+                            <td>{{ code_proj.subservice.subservice_name }}</td>
+                        </tr>
+                        <tr>
+                            <th>Micro Service:</th>
+                            <td>{% if code_proj.microservice %}{{ code_proj.microservice.microservice_name }}{% else %}پیش‌فرض{% endif %}</td>
+                        </tr>
+                        <tr>
+                            <th>تاریخ ثبت:</th>
+                            <td>{{ code_proj.created_at|shamsi_date:"%Y/%m/%d %H:%M" }}</td>
+                        </tr>
+                    </table>
+                </div>
+                
+                <div class="mt-4">
+                    <a href="{% url 'service_form' %}" class="btn btn-primary btn-lg me-3">
+                        <i class="fas fa-plus me-2"></i>Primary Service جدید
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

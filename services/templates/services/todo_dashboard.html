@@ -1,0 +1,494 @@
+{% extends 'services/base.html' %}
+{% load static %}
+
+{% block title %}Todo Admin Reports{% endblock %}
+
+{% block extra_css %}
+<style>
+  .td-wrap {
+    --td-accent: #0f766e;
+    background: linear-gradient(160deg, #f0fdfa, #f8fafc 50%, #eef2ff);
+    margin: -0.5rem -0.75rem 0;
+    padding: 1.25rem 1.5rem 2rem;
+    min-height: calc(100vh - 140px);
+  }
+  .td-hero {
+    border-radius: 18px; color: #fff; padding: 1.25rem 1.5rem; margin-bottom: 1rem;
+    background: linear-gradient(120deg, #134e4a, #0f766e 55%, #0369a1);
+    box-shadow: 0 16px 36px rgba(15,118,110,.2);
+  }
+  .td-hero h2 { margin: 0 0 .35rem; font-size: 1.45rem; font-weight: 700; }
+  .td-hero p { margin: 0; opacity: .9; font-size: .9rem; }
+  .td-stats { display: grid; grid-template-columns: repeat(6, 1fr); gap: .75rem; margin-bottom: 1rem; }
+  .td-stat {
+    background: #fff; border-radius: 16px; padding: .9rem 1rem; border: 1px solid #dbe4ee;
+  }
+  .td-stat .lbl { font-size: .75rem; color: #94a3b8; }
+  .td-stat .val { font-size: 1.25rem; font-weight: 700; color: #0f172a; font-variant-numeric: tabular-nums; }
+  .td-filters {
+    display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-bottom: .75rem;
+  }
+  .td-filters select, .td-filters .btn, .td-filters input[type="date"] {
+    border-radius: 12px; border: 1px solid #e2e8f0; padding: .4rem .75rem; background: #fff; font-size: .85rem;
+  }
+  .td-filters input[type="date"] { min-width: 9.5rem; color: #0f172a; }
+  .td-filters .btn-primary { background: var(--td-accent); border-color: var(--td-accent); color: #fff; }
+  .td-filters .date-sep { color: #94a3b8; font-size: .8rem; }
+  .td-cats {
+    display: flex; flex-wrap: wrap; gap: .45rem; margin-bottom: 1rem;
+  }
+  .td-cat {
+    border: 1px solid #cfe8e4; background: #fff; color: #134e4a;
+    border-radius: 999px; padding: .38rem .85rem; font-size: .8rem; font-weight: 700;
+    cursor: pointer; text-decoration: none; transition: background .15s, color .15s, border-color .15s;
+  }
+  .td-cat:hover { background: #ecfdf5; color: #0f766e; text-decoration: none; }
+  .td-cat.active {
+    background: #0f766e; border-color: #0f766e; color: #fff;
+  }
+  .td-report-panel { display: none; }
+  .td-report-panel.active { display: block; }
+  .td-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem; }
+  .td-report-panel.active.td-grid { display: grid; }
+  .td-report-panel.active.td-panel { display: block; }
+  .td-panel {
+    background: #fff; border-radius: 16px; border: 1px solid #dbe4ee; overflow: hidden;
+  }
+  .td-panel h3 {
+    margin: 0; padding: .85rem 1rem; font-size: .95rem; font-weight: 700; color: #134e4a;
+    border-bottom: 1px solid #eef2f7; background: #f8fffd;
+  }
+  .td-panel table { width: 100%; margin: 0; }
+  .td-panel th, .td-panel td { padding: .65rem 1rem; font-size: .85rem; border-bottom: 1px solid #f8fafc; }
+  .td-panel th { color: #64748b; font-weight: 600; font-size: .75rem; text-transform: uppercase; }
+  .td-panel td.time { font-variant-numeric: tabular-nums; font-weight: 600; color: #0f766e; }
+  .td-bar-wrap { height: 6px; background: #ccfbf1; border-radius: 999px; overflow: hidden; margin-top: .35rem; }
+  .td-bar { height: 100%; background: linear-gradient(90deg, #0f766e, #0369a1); border-radius: 999px; }
+  .td-bar.warn { background: linear-gradient(90deg, #f59e0b, #ef4444); }
+  .td-full { grid-column: 1 / -1; }
+  .td-denied {
+    background:#fff; border:1px solid #fecaca; color:#991b1b; border-radius:16px; padding:2rem; text-align:center;
+  }
+  .td-office {
+    border: 1px solid #e2e8f0; border-radius: 14px; margin: .75rem 1rem 1rem; overflow: hidden;
+  }
+  .td-office > header {
+    background: #f0fdfa; padding: .65rem 1rem; font-weight: 700; color: #134e4a;
+    display: flex; justify-content: space-between; gap: .5rem; flex-wrap: wrap;
+  }
+  .td-section {
+    border-top: 1px solid #eef2f7; padding: .65rem 1rem .85rem;
+  }
+  .td-section h4 {
+    margin: 0 0 .45rem; font-size: .88rem; color: #0f766e; font-weight: 700;
+  }
+  .td-pill {
+    display: inline-flex; align-items: center; gap: .25rem; border-radius: 999px;
+    padding: .15rem .55rem; font-size: .72rem; font-weight: 700;
+  }
+  .td-pill.overdue { background: #fee2e2; color: #991b1b; }
+  .td-pill.critical { background: #ffedd5; color: #9a3412; }
+  .td-pill.ok { background: #dcfce7; color: #166534; }
+  .td-delay-card {
+    border: 1px solid #fecaca; background: linear-gradient(135deg, #fff, #fff7f7);
+    border-radius: 12px; padding: .75rem .9rem; margin-bottom: .55rem;
+  }
+  .td-delay-card .ttl { font-weight: 700; color: #0f172a; font-size: .88rem; }
+  .td-delay-card .meta { font-size: .75rem; color: #64748b; margin-top: .2rem; }
+  .td-delay-meter {
+    height: 8px; background: #fee2e2; border-radius: 999px; overflow: hidden; margin-top: .45rem;
+  }
+  .td-delay-meter > span {
+    display: block; height: 100%; background: linear-gradient(90deg, #f97316, #dc2626);
+  }
+  @media (max-width: 900px) {
+    .td-grid, .td-stats { grid-template-columns: 1fr; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="td-wrap" dir="ltr" lang="en">
+  {% if access_denied %}
+  <div class="td-denied">
+    <h3>Admin reports only</h3>
+    <p class="mb-3">This dashboard is available to PMO reviewers and Todo List admins configured in Work Group management.</p>
+    <a href="{% url 'todo_list' %}" class="btn btn-outline-secondary">← Back to ICS_PMO</a>
+  </div>
+  {% else %}
+  <div class="td-hero">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+      <div>
+        <h2>Todo Admin Reports</h2>
+        <p>
+          Task time, org SumUp, delay visuals, visits and approve/reject audit.
+          {% if org_report_role == 'supervisor' %}Scope: your section experts.{% elif org_report_role == 'unit_manager' %}Scope: your offices (hierarchy).{% endif %}
+        </p>
+      </div>
+      <div class="d-flex gap-2">
+        <a id="tdExportLink" href="{% url 'todo_dashboard_export' %}?period={{ filter_period|default:'all' }}{% if filter_user_id %}&user_id={{ filter_user_id }}{% endif %}{% if filter_date_from %}&date_from={{ filter_date_from }}{% endif %}{% if filter_date_to %}&date_to={{ filter_date_to }}{% endif %}" class="btn btn-light btn-sm">Export Excel</a>
+        <a href="{% url 'todo_list' %}" class="btn btn-outline-light btn-sm">← ICS_PMO</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="td-stats">
+    <div class="td-stat"><div class="lbl">Tasks</div><div class="val">{{ stats.tasks }}</div></div>
+    <div class="td-stat"><div class="lbl">Completed</div><div class="val">{{ stats.completed }}</div></div>
+    <div class="td-stat"><div class="lbl">Overdue</div><div class="val" style="color:#b91c1c">{{ stats.overdue|default:0 }}</div></div>
+    <div class="td-stat"><div class="lbl">Critical (&le;5h)</div><div class="val" style="color:#c2410c">{{ stats.critical|default:0 }}</div></div>
+    <div class="td-stat"><div class="lbl">Final time</div><div class="val">{{ stats.total_final_time }}</div></div>
+    <div class="td-stat"><div class="lbl">Ticket visits</div><div class="val">{{ stats.visits|default:0 }}</div></div>
+  </div>
+
+  <form class="td-filters" id="tdFilterForm" method="get">
+    <input type="hidden" name="report" id="tdReportInput" value="{{ filter_report|default:'hierarchy' }}">
+    <select name="period" id="tdPeriodSelect" aria-label="Period">
+      <option value="week" {% if filter_period == 'week' %}selected{% endif %}>This week</option>
+      <option value="month" {% if filter_period == 'month' %}selected{% endif %}>This month</option>
+      <option value="year" {% if filter_period == 'year' %}selected{% endif %}>This year</option>
+      <option value="all" {% if filter_period == 'all' or not filter_period %}selected{% endif %}>All time</option>
+      <option value="custom" {% if filter_period == 'custom' %}selected{% endif %}>Custom range</option>
+    </select>
+    <label class="date-sep" for="tdDateFrom">From</label>
+    <input type="date" name="date_from" id="tdDateFrom" value="{{ filter_date_from|default:'' }}" aria-label="Date from">
+    <label class="date-sep" for="tdDateTo">To</label>
+    <input type="date" name="date_to" id="tdDateTo" value="{{ filter_date_to|default:'' }}" aria-label="Date to">
+    <select name="user_id" aria-label="Person">
+      <option value="">All people in scope</option>
+      {% for a in assignees %}
+      <option value="{{ a.id }}" {% if filter_user_id|stringformat:'s' == a.id|stringformat:'s' %}selected{% endif %}>{{ a.label }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="btn btn-primary">Apply filters</button>
+    {% if period_label %}
+    <span class="small text-muted ms-1">{{ period_label }}</span>
+    {% endif %}
+  </form>
+
+  <nav class="td-cats" id="tdReportCats" aria-label="Report categories">
+    <button type="button" class="td-cat" data-report="hierarchy">Hierarchy / SumUp</button>
+    <button type="button" class="td-cat" data-report="delays">Delay board</button>
+    <button type="button" class="td-cat" data-report="groups">By work group</button>
+    <button type="button" class="td-cat" data-report="people">By person</button>
+    <button type="button" class="td-cat" data-report="completed">Completed</button>
+    <button type="button" class="td-cat" data-report="daily">Daily logs</button>
+    <button type="button" class="td-cat" data-report="approvals">Approvals</button>
+    <button type="button" class="td-cat" data-report="visits">Visits</button>
+  </nav>
+
+  <div class="td-report-panel" data-report-panel="hierarchy">
+    <div class="td-panel td-full">
+      <h3>
+        {% if org_report_role == 'supervisor' %}
+          Section workload + delays (your experts)
+        {% else %}
+          Organization hierarchy (اداره → بخش → افراد) + SumUp
+        {% endif %}
+      </h3>
+      <div id="orgHierarchyBody"></div>
+    </div>
+  </div>
+
+  <div class="td-report-panel" data-report-panel="delays">
+    <div class="td-panel td-full">
+      <h3>Delay board (visual)</h3>
+      <div id="delayBoardBody" class="p-3"></div>
+    </div>
+  </div>
+
+  <div class="td-report-panel" data-report-panel="groups">
+    <div class="td-panel td-full">
+      <h3>By work group</h3>
+      <div class="table-responsive">
+        <table>
+          <thead><tr><th>Work group</th><th>Tasks</th><th>Done</th><th>Overdue</th><th>Time</th></tr></thead>
+          <tbody id="groupBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="td-report-panel" data-report-panel="people">
+    <div class="td-panel td-full">
+      <h3>By person</h3>
+      <div class="table-responsive">
+        <table>
+          <thead><tr><th>Person</th><th>Tasks</th><th>Done</th><th>Overdue</th><th>Time</th></tr></thead>
+          <tbody id="userBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="td-report-panel" data-report-panel="completed">
+    <div class="td-panel td-full">
+      <h3>Completed tasks (finalized time)</h3>
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th><th>Task</th><th>Project</th><th>Work group</th>
+              <th>Assignee</th><th>Final time</th><th>Delivery hour</th>
+            </tr>
+          </thead>
+          <tbody id="completedBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="td-report-panel" data-report-panel="daily">
+    <div class="td-panel td-full">
+      <h3>Daily work logs</h3>
+      <div class="table-responsive">
+        <table>
+          <thead><tr><th>Date</th><th>User</th><th>Activity</th><th>Duration</th></tr></thead>
+          <tbody id="dailyBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="td-report-panel" data-report-panel="approvals">
+    <div class="td-panel td-full">
+      <h3>Approve / Reject audit</h3>
+      <div class="table-responsive">
+        <table>
+          <thead><tr><th>When</th><th>Action</th><th>Task</th><th>By</th><th>Comment</th></tr></thead>
+          <tbody id="approvalBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="td-report-panel" data-report-panel="visits">
+    <div class="td-grid">
+      <div class="td-panel">
+        <h3>Visits by person</h3>
+        <div class="table-responsive">
+          <table>
+            <thead><tr><th>Person</th><th>Visits</th></tr></thead>
+            <tbody id="visitUserBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="td-panel td-full">
+        <h3>Activity / Visit log (visits, comments, work logs)</h3>
+        <div class="table-responsive">
+          <table>
+            <thead><tr><th>When</th><th>User</th><th>Task</th><th>Project</th><th>Type</th><th>Detail</th></tr></thead>
+            <tbody id="visitBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% if not access_denied %}
+<script>
+(function() {
+  const groups = {{ group_rows_json|safe }};
+  const users = {{ user_rows_json|safe }};
+  const completed = {{ completed_json|safe }};
+  const daily = {{ daily_logs_json|safe }};
+  const approvals = {{ approval_logs_json|safe }};
+  const visits = {{ visit_logs_json|safe }};
+  const visitUsers = {{ visit_user_rows_json|safe }};
+  const offices = {{ org_hierarchy_json|default:"[]"|safe }};
+  const delayTasks = {{ delay_tasks_json|default:"[]"|safe }};
+  const activeReport = "{{ filter_report|default:'hierarchy'|escapejs }}" || 'hierarchy';
+  const maxG = Math.max(1, ...groups.map(g => g.seconds || 0));
+  const maxU = Math.max(1, ...users.map(u => u.seconds || 0));
+  const maxDelay = Math.max(1, ...delayTasks.map(d => d.delay_seconds || 0));
+
+  function esc(s) {
+    return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  function showReport(key) {
+    const report = key || 'hierarchy';
+    document.querySelectorAll('.td-cat').forEach(btn => {
+      btn.classList.toggle('active', btn.getAttribute('data-report') === report);
+    });
+    document.querySelectorAll('.td-report-panel').forEach(panel => {
+      panel.classList.toggle('active', panel.getAttribute('data-report-panel') === report);
+    });
+    const hidden = document.getElementById('tdReportInput');
+    if (hidden) hidden.value = report;
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set('report', report);
+      window.history.replaceState({}, '', url.toString());
+    } catch (e) { /* ignore */ }
+  }
+
+  document.querySelectorAll('.td-cat').forEach(btn => {
+    btn.addEventListener('click', () => showReport(btn.getAttribute('data-report')));
+  });
+  showReport(activeReport);
+
+  const periodSelect = document.getElementById('tdPeriodSelect');
+  const dateFrom = document.getElementById('tdDateFrom');
+  const dateTo = document.getElementById('tdDateTo');
+  function markCustomIfDates() {
+    if (!periodSelect) return;
+    if ((dateFrom && dateFrom.value) || (dateTo && dateTo.value)) {
+      periodSelect.value = 'custom';
+    }
+  }
+  if (dateFrom) dateFrom.addEventListener('change', markCustomIfDates);
+  if (dateTo) dateTo.addEventListener('change', markCustomIfDates);
+  if (periodSelect) {
+    periodSelect.addEventListener('change', () => {
+      if (periodSelect.value !== 'custom') {
+        if (dateFrom) dateFrom.value = '';
+        if (dateTo) dateTo.value = '';
+      }
+    });
+  }
+
+  const orgBody = document.getElementById('orgHierarchyBody');
+  if (!offices.length) {
+    orgBody.innerHTML = '<div class="text-muted text-center py-4 px-3">No org tree yet. Todo Admin can configure اداره/بخش in <strong>Org / Management</strong>.</div>';
+  } else {
+    orgBody.innerHTML = offices.map(o => `
+      <div class="td-office">
+        <header>
+          <span>${esc(o.name)}</span>
+          <span class="small">
+            Tasks ${o.sumup?.tasks||0}
+            · Completed ${o.sumup?.done||0}
+            · Overdue <strong style="color:#b91c1c">${o.sumup?.overdue||0}</strong>
+            · ${esc(o.sumup?.time||'00:00:00')}
+          </span>
+        </header>
+        ${(o.sections||[]).map(s => `
+          <div class="td-section">
+            <h4>
+              ${esc(s.name)}
+              <span class="td-pill ${ (s.sumup?.overdue||0) > 0 ? 'overdue' : 'ok' }">
+                SumUp tasks ${s.sumup?.tasks||0} · completed ${s.sumup?.done||0} · overdue ${s.sumup?.overdue||0}
+              </span>
+              <span class="small text-muted ms-1">سرپرست: ${esc(s.supervisor_label||'—')}</span>
+            </h4>
+            <div class="table-responsive">
+              <table>
+                <thead><tr><th>Person</th><th>Role</th><th>Tasks</th><th>Completed</th><th>Open</th><th>Overdue</th><th>Critical</th><th>Delay</th><th>Time</th></tr></thead>
+                <tbody>
+                  ${(s.people||[]).map(p => `
+                    <tr>
+                      <td>${esc(p.name)}</td>
+                      <td>${esc(p.role)}</td>
+                      <td>${p.tasks}</td>
+                      <td style="color:${p.done?'#166534':'inherit'};font-weight:${p.done?'700':'400'}">${p.done||0}</td>
+                      <td>${p.open}</td>
+                      <td style="color:${p.overdue?'#b91c1c':'inherit'};font-weight:${p.overdue?'700':'400'}">${p.overdue}</td>
+                      <td>${p.critical}</td>
+                      <td class="time">${esc(p.delay_label||'—')}</td>
+                      <td class="time">${esc(p.time)}</td>
+                    </tr>
+                  `).join('') || '<tr><td colspan="9" class="text-muted text-center">No members</td></tr>'}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `).join('') || '<div class="p-3 text-muted">No sections</div>'}
+      </div>
+    `).join('');
+  }
+
+  document.getElementById('delayBoardBody').innerHTML = delayTasks.length ? delayTasks.map(d => `
+    <div class="td-delay-card">
+      <div class="ttl">#${d.todo_id} ${esc(d.title)}</div>
+      <div class="meta">
+        ${esc(d.office||'')} / ${esc(d.section||'')} · ${esc(d.person||'')}
+        · delay <strong style="color:#b91c1c">${esc(d.delay_label)}</strong>
+        · deadline ${esc((d.deadline_at||'').replace('T',' ').slice(0,16) || '—')}
+      </div>
+      <div class="td-delay-meter"><span style="width:${Math.round(100*(d.delay_seconds||0)/maxDelay)}%"></span></div>
+    </div>
+  `).join('') : '<div class="text-muted text-center py-3">No delayed tasks in this scope/period.</div>';
+
+  document.getElementById('groupBody').innerHTML = groups.map(g => `
+    <tr>
+      <td>
+        <div>${esc(g.name)}</div>
+        <div class="td-bar-wrap"><div class="td-bar" style="width:${Math.round(100*(g.seconds||0)/maxG)}%"></div></div>
+      </td>
+      <td>${g.tasks}</td>
+      <td>${g.done}</td>
+      <td style="color:${g.overdue?'#b91c1c':'inherit'}">${g.overdue||0}</td>
+      <td class="time">${esc(g.time)}</td>
+    </tr>
+  `).join('') || '<tr><td colspan="5" class="text-muted text-center py-3">No data</td></tr>';
+
+  document.getElementById('userBody').innerHTML = users.map(u => `
+    <tr>
+      <td>
+        <div>${esc(u.name)}</div>
+        <div class="td-bar-wrap"><div class="td-bar ${(u.overdue||0)>0?'warn':''}" style="width:${Math.round(100*(u.seconds||0)/maxU)}%"></div></div>
+      </td>
+      <td>${u.tasks}</td>
+      <td>${u.done}</td>
+      <td style="color:${u.overdue?'#b91c1c':'inherit'}">${u.overdue||0}</td>
+      <td class="time">${esc(u.time)}</td>
+    </tr>
+  `).join('') || '<tr><td colspan="5" class="text-muted text-center py-3">No data</td></tr>';
+
+  document.getElementById('completedBody').innerHTML = completed.map(t => `
+    <tr>
+      <td>${t.id}</td>
+      <td>${esc(t.title)}</td>
+      <td>${esc(t.project_name || '—')}</td>
+      <td>${esc(t.work_group_name || '—')}</td>
+      <td>${esc(t.assignee_labels || t.assigned_to || 'Unassigned')}</td>
+      <td class="time">${esc(t.report_time || t.live_time)}</td>
+      <td>${esc(t.delivery_hour || '—')}</td>
+    </tr>
+  `).join('') || '<tr><td colspan="7" class="text-muted text-center py-3">No completed tasks yet</td></tr>';
+
+  document.getElementById('dailyBody').innerHTML = daily.map(l => `
+    <tr>
+      <td>${esc(l.work_date)}</td>
+      <td>${esc(l.user)}</td>
+      <td>${esc(l.title)}</td>
+      <td class="time">${esc(l.duration_value)} ${esc(l.duration_unit_label)}</td>
+    </tr>
+  `).join('') || '<tr><td colspan="4" class="text-muted text-center py-3">No daily logs</td></tr>';
+
+  document.getElementById('approvalBody').innerHTML = approvals.map(a => `
+    <tr>
+      <td class="small">${esc((a.created_at||'').replace('T',' ').slice(0,16))}</td>
+      <td><strong class="${a.action==='reject'?'text-danger':'text-success'}">${esc(a.action_label)}</strong></td>
+      <td>${esc(a.todo_title)}</td>
+      <td>${esc(a.actor)}</td>
+      <td class="small">${esc(a.comment || '—')}</td>
+    </tr>
+  `).join('') || '<tr><td colspan="5" class="text-muted text-center py-3">No approvals yet</td></tr>';
+
+  document.getElementById('visitUserBody').innerHTML = visitUsers.map(u => `
+    <tr>
+      <td>${esc(u.name)}</td>
+      <td class="time">${u.visits}</td>
+    </tr>
+  `).join('') || '<tr><td colspan="2" class="text-muted text-center py-3">No visits yet</td></tr>';
+
+  document.getElementById('visitBody').innerHTML = visits.map(v => `
+    <tr>
+      <td class="small">${esc((v.visited_at||'').replace('T',' ').slice(0,16))}</td>
+      <td>${esc(v.user)}</td>
+      <td>#${v.todo_id} ${esc(v.todo_title)}</td>
+      <td>${esc(v.project_name || '—')}</td>
+      <td class="small"><strong>${esc(v.source_label || v.source)}</strong></td>
+      <td class="small">${esc(v.detail || '—')}</td>
+    </tr>
+  `).join('') || '<tr><td colspan="6" class="text-muted text-center py-3">No activity logged yet</td></tr>';
+})();
+</script>
+{% endif %}
+{% endblock %}

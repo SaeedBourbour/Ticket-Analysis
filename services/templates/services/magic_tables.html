@@ -1,0 +1,501 @@
+{% extends 'services/base.html' %}
+{% load static %}
+
+{% block title %}جداول MagicData{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+            <h2 class="mb-0"><i class="fas fa-database me-2"></i>جداول MagicData</h2>
+            <div class="d-flex gap-2 flex-wrap">
+                <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#addDbSourceModal">
+                    <i class="fas fa-server me-1"></i>افزودن منبع دیتابیس
+                </button>
+                <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addTableModal">
+                    <i class="fas fa-plus me-1"></i>افزودن جدول
+                </button>
+            </div>
+        </div>
+        <p class="text-muted">
+            جداول را از هر دیتابیس SQL Server که در <code>settings</code> تعریف شده یا به‌صورت سفارشی ثبت کرده‌اید انتخاب کنید.
+            ستون‌های <code>IP_Address</code> هنگام نمایش در تحویل سرویس فقط شامل IPv4 هستند.
+        </p>
+
+        {% if database_choices %}
+        <div class="card mb-3">
+            <div class="card-body py-2">
+                <span class="text-muted small me-2">منابع اتصال:</span>
+                {% for db in database_choices %}
+                <span class="badge bg-light text-dark border me-1">{{ db.label }} <code class="text-muted">{{ db.alias }}</code></span>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="card">
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>دیتابیس</th>
+                                <th>منبع sync</th>
+                                <th>نام جدول</th>
+                                <th>نوع تحویل</th>
+                                <th>عنوان نمایشی</th>
+                                <th>فیلدها</th>
+                                <th>تاریخ</th>
+                                <th>عملیات</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for t in tables %}
+                            <tr>
+                                <td>{{ forloop.counter }}</td>
+                                <td><span class="badge bg-secondary">{{ t.db_label }}</span><br><small class="text-muted"><code>{{ t.db_alias }}</code></small></td>
+                                <td>{% if t.source_db_alias %}<code>{{ t.source_db_alias }}</code>{% else %}—{% endif %}</td>
+                                <td><code>{{ t.table_name }}</code></td>
+                                <td>{% if t.delivery_type_key %}<code>{{ t.delivery_type_key }}</code>{% else %}<span class="text-muted">خودکار</span>{% endif %}</td>
+                                <td>{{ t.display_name|default:"—" }}</td>
+                                <td><span class="badge bg-info">{{ t.fields.count }} فیلد</span></td>
+                                <td>{{ t.created_at|date:"Y/m/d H:i" }}</td>
+                                <td>
+                                    <a href="{% url 'magicdata_table_fields' t.id %}" class="btn btn-sm btn-outline-primary">
+                                        <i class="fas fa-list me-1"></i>فیلدها
+                                    </a>
+                                    <a href="{% url 'magicdata_table_delete' t.id %}" class="btn btn-sm btn-outline-danger" onclick="return confirm('از حذف این جدول از لیست اطمینان دارید؟');">
+                                        <i class="fas fa-trash"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="9" class="text-center text-muted py-4">هنوز جدولی اضافه نشده است.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        {% if custom_sources %}
+        <div class="card mt-3">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span>منابع دیتابیس سفارشی و همگام‌سازی</span>
+                <span class="small text-muted">داده‌های جدید از منبع به دیتابیس محلی <code>magicdata</code> کپی می‌شوند</span>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>شناسه</th>
+                                <th>عنوان</th>
+                                <th>اتصال</th>
+                                <th>جداول ثبت‌شده</th>
+                                <th>همگام‌سازی</th>
+                                <th>آخرین اجرا</th>
+                                <th>عملیات</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for s in custom_sources %}
+                            <tr data-source-id="{{ s.id }}">
+                                <td><code>{{ s.alias }}</code></td>
+                                <td>{{ s.display_name }}</td>
+                                <td class="small">{{ s.host }}{% if s.port %}:{{ s.port }}{% endif %} / {{ s.db_name }}</td>
+                                <td><span class="badge bg-info">{{ s.registered_table_count }} جدول</span></td>
+                                <td>
+                                    {% if s.is_active %}<span class="badge bg-success">فعال</span>{% else %}<span class="badge bg-secondary">غیرفعال</span>{% endif %}
+                                    {% if s.sync_enabled and s.sync_schedule_mode != 'manual' %}
+                                    <span class="badge bg-primary ms-1">{{ s.get_sync_schedule_mode_display }}</span>
+                                    {% endif %}
+                                </td>
+                                <td class="small">
+                                    {% if s.last_sync_at %}
+                                    {{ s.last_sync_at|date:"Y-m-d H:i" }}
+                                    {% if s.last_sync_status == 'success' %}<span class="badge bg-success ms-1">موفق</span>
+                                    {% elif s.last_sync_status == 'partial' %}<span class="badge bg-warning text-dark ms-1">جزئی</span>
+                                    {% elif s.last_sync_status == 'error' %}<span class="badge bg-danger ms-1">خطا</span>
+                                    {% endif %}
+                                    {% if s.last_sync_rows_inserted %}<br><span class="text-muted">{{ s.last_sync_rows_inserted }} ردیف جدید</span>{% endif %}
+                                    {% else %}—{% endif %}
+                                </td>
+                                <td class="text-nowrap">
+                                    <button type="button" class="btn btn-sm btn-outline-primary btn-sync-settings" data-source-id="{{ s.id }}"
+                                        data-alias="{{ s.alias }}"
+                                        data-sync-enabled="{{ s.sync_enabled|yesno:'1,0' }}"
+                                        data-schedule="{{ s.sync_schedule_mode }}"
+                                        data-interval="{{ s.sync_interval_minutes }}"
+                                        data-target="{{ s.sync_target_db_alias }}"
+                                        data-key-column="{{ s.sync_key_column }}">
+                                        <i class="fas fa-cog me-1"></i>تنظیمات
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-success btn-sync-run" data-source-id="{{ s.id }}">
+                                        <i class="fas fa-sync me-1"></i>اکنون
+                                    </button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Modal افزودن منبع دیتابیس -->
+<div class="modal fade" id="addDbSourceModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">افزودن منبع دیتابیس</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                {% csrf_token %}
+                <p class="text-muted small">اتصال‌های <code>settings.DATABASES</code> خودکار نمایش داده می‌شوند. این فرم برای دیتابیس‌های اضافی است.</p>
+                <div class="mb-2">
+                    <label class="form-label">شناسه اتصال (انگلیسی) *</label>
+                    <input type="text" class="form-control" id="dbSourceAlias" placeholder="مثال: warehouse_db">
+                </div>
+                <div class="mb-2">
+                    <label class="form-label">عنوان نمایشی *</label>
+                    <input type="text" class="form-control" id="dbSourceDisplayName" placeholder="انبار داده">
+                </div>
+                <div class="row">
+                    <div class="col-md-8 mb-2">
+                        <label class="form-label">هاست *</label>
+                        <input type="text" class="form-control" id="dbSourceHost">
+                    </div>
+                    <div class="col-md-4 mb-2">
+                        <label class="form-label">پورت</label>
+                        <input type="text" class="form-control" id="dbSourcePort">
+                    </div>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label">نام دیتابیس *</label>
+                    <input type="text" class="form-control" id="dbSourceDbName">
+                </div>
+                <div class="mb-2">
+                    <label class="form-label">کاربر *</label>
+                    <input type="text" class="form-control" id="dbSourceUser">
+                </div>
+                <div class="mb-2">
+                    <label class="form-label">رمز عبور *</label>
+                    <input type="password" class="form-control" id="dbSourcePassword">
+                </div>
+                <div id="addDbSourceError" class="alert alert-danger py-2" style="display:none;"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">انصراف</button>
+                <button type="button" class="btn btn-primary" id="addDbSourceSubmit">ذخیره</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal افزودن جدول -->
+<div class="modal fade" id="addTableModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">افزودن جدول از دیتابیس</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                {% csrf_token %}
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label">منبع دیتابیس *</label>
+                        <select class="form-select" id="addTableDbAlias">
+                            <option value="">— انتخاب دیتابیس —</option>
+                            {% for db in database_choices %}
+                            <option value="{{ db.alias }}">{{ db.label }} ({{ db.alias }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Schema</label>
+                        <input type="text" class="form-control" id="addTableSchema" value="dbo">
+                    </div>
+                    <div class="col-md-3 d-flex align-items-end">
+                        <button type="button" class="btn btn-outline-primary w-100" id="btnLoadDbTables" disabled>بارگذاری جداول</button>
+                    </div>
+                </div>
+                <div id="addTableLoading" class="text-center py-3" style="display: none;">
+                    <div class="spinner-border text-primary"></div>
+                    <p class="mt-2 mb-0">در حال بارگذاری جداول...</p>
+                </div>
+                <div id="addTableError" class="alert alert-danger" style="display: none;"></div>
+                <div id="addTableFormWrap" style="display: none;">
+                    <div class="mb-2">
+                        <label class="form-label">جدول *</label>
+                        <select class="form-select" id="addTableSelect">
+                            <option value="">— انتخاب جدول —</option>
+                        </select>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label">عنوان نمایشی (اختیاری)</label>
+                        <input type="text" class="form-control" id="addTableDisplayName">
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label">نوع آیتم تحویل (اختیاری)</label>
+                        <select class="form-select" id="addTableDeliveryType">
+                            <option value="">— تشخیص خودکار —</option>
+                            {% for val, label in delivery_item_types %}
+                            <option value="{{ val }}">{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">انصراف</button>
+                <button type="button" class="btn btn-primary" id="addTableSubmit" disabled>افزودن</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal تنظیمات همگام‌سازی -->
+<div class="modal fade" id="syncSettingsModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">تنظیمات همگام‌سازی — <code id="syncModalAlias"></code></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                {% csrf_token %}
+                <input type="hidden" id="syncSourceId">
+                <p class="text-muted small">ردیف‌های جدید (بر اساس کلید اصلی یا <code>ID_Main</code>) از منبع به دیتابیس <code>magicdata</code> کپی می‌شوند. فقط جداولی که در لیست بالا ثبت کرده‌اید همگام می‌شوند.</p>
+                <div class="form-check mb-3">
+                    <input class="form-check-input" type="checkbox" id="syncEnabled" value="1">
+                    <label class="form-check-label" for="syncEnabled">اجرای خودکار فعال</label>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">زمان‌بندی</label>
+                    <select class="form-select" id="syncScheduleMode">
+                        {% for val, label in sync_schedule_choices %}
+                        <option value="{{ val }}">{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="mb-3" id="syncIntervalWrap" style="display:none;">
+                    <label class="form-label">فاصله سفارشی (دقیقه، حداقل ۵)</label>
+                    <input type="number" class="form-control" id="syncIntervalMinutes" min="5" value="60">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">دیتابیس مقصد (alias)</label>
+                    <input type="text" class="form-control" id="syncTargetDb" value="magicdata">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">ستون کلید (اختیاری)</label>
+                    <input type="text" class="form-control" id="syncKeyColumn" placeholder="ID_Main — خالی = تشخیص خودکار">
+                </div>
+                <div id="syncSettingsError" class="alert alert-danger py-2" style="display:none;"></div>
+                <div id="syncSettingsSuccess" class="alert alert-success py-2" style="display:none;"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">بستن</button>
+                <button type="button" class="btn btn-primary" id="syncSettingsSave">ذخیره تنظیمات</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+(function() {
+    function csrfToken() {
+        var el = document.querySelector('[name=csrfmiddlewaretoken]');
+        return el ? el.value : '';
+    }
+
+    // --- افزودن منبع دیتابیس ---
+    document.getElementById('addDbSourceSubmit').addEventListener('click', function() {
+        var err = document.getElementById('addDbSourceError');
+        err.style.display = 'none';
+        var fd = new FormData();
+        fd.append('alias', document.getElementById('dbSourceAlias').value.trim());
+        fd.append('display_name', document.getElementById('dbSourceDisplayName').value.trim());
+        fd.append('host', document.getElementById('dbSourceHost').value.trim());
+        fd.append('port', document.getElementById('dbSourcePort').value.trim());
+        fd.append('db_name', document.getElementById('dbSourceDbName').value.trim());
+        fd.append('db_user', document.getElementById('dbSourceUser').value.trim());
+        fd.append('db_password', document.getElementById('dbSourcePassword').value);
+        fd.append('csrfmiddlewaretoken', csrfToken());
+        fetch('{% url "ajax_add_magicdata_database_source" %}', { method: 'POST', body: fd })
+            .then(function(r) { return r.json(); })
+            .then(function(data) {
+                if (data.success) window.location.reload();
+                else { err.textContent = data.message || 'خطا'; err.style.display = 'block'; }
+            })
+            .catch(function() { err.textContent = 'خطا در ارتباط با سرور'; err.style.display = 'block'; });
+    });
+
+    // --- افزودن جدول ---
+    var modal = document.getElementById('addTableModal');
+    var dbAlias = document.getElementById('addTableDbAlias');
+    var schemaInp = document.getElementById('addTableSchema');
+    var btnLoad = document.getElementById('btnLoadDbTables');
+    var loading = document.getElementById('addTableLoading');
+    var errorDiv = document.getElementById('addTableError');
+    var formWrap = document.getElementById('addTableFormWrap');
+    var select = document.getElementById('addTableSelect');
+    var submitBtn = document.getElementById('addTableSubmit');
+
+    function showError(msg) {
+        errorDiv.textContent = msg || 'خطا در بارگذاری.';
+        errorDiv.style.display = 'block';
+        formWrap.style.display = 'none';
+    }
+    function hideError() { errorDiv.style.display = 'none'; }
+
+    dbAlias.addEventListener('change', function() {
+        btnLoad.disabled = !this.value;
+        formWrap.style.display = 'none';
+        submitBtn.disabled = true;
+        select.innerHTML = '<option value="">— انتخاب جدول —</option>';
+    });
+
+    btnLoad.addEventListener('click', function() {
+        var alias = dbAlias.value;
+        var schema = (schemaInp.value || 'dbo').trim();
+        if (!alias) return;
+        loading.style.display = 'block';
+        formWrap.style.display = 'none';
+        hideError();
+        submitBtn.disabled = true;
+        select.innerHTML = '<option value="">— انتخاب جدول —</option>';
+        var url = '{% url "ajax_get_magicdata_tables_list" %}?db_alias=' + encodeURIComponent(alias) + '&schema=' + encodeURIComponent(schema);
+        fetch(url)
+            .then(function(r) { return r.json(); })
+            .then(function(data) {
+                loading.style.display = 'none';
+                if (data.success && data.tables && data.tables.length) {
+                    data.tables.forEach(function(name) {
+                        var opt = document.createElement('option');
+                        opt.value = name;
+                        opt.textContent = name;
+                        select.appendChild(opt);
+                    });
+                    formWrap.style.display = 'block';
+                } else {
+                    showError(data.message || 'جدولی یافت نشد.');
+                }
+            })
+            .catch(function(err) {
+                loading.style.display = 'none';
+                showError('خطای شبکه: ' + err.message);
+            });
+    });
+
+    select.addEventListener('change', function() { submitBtn.disabled = !this.value; });
+
+    submitBtn.addEventListener('click', function() {
+        var fd = new FormData();
+        fd.append('table_name', select.value);
+        fd.append('db_alias', dbAlias.value);
+        fd.append('schema_name', schemaInp.value || 'dbo');
+        fd.append('display_name', document.getElementById('addTableDisplayName').value.trim());
+        fd.append('delivery_type_key', document.getElementById('addTableDeliveryType').value);
+        fd.append('csrfmiddlewaretoken', csrfToken());
+        submitBtn.disabled = true;
+        fetch('{% url "ajax_add_magicdata_table" %}', { method: 'POST', body: fd })
+            .then(function(r) { return r.json(); })
+            .then(function(data) {
+                if (data.success) window.location.reload();
+                else { alert(data.message || 'خطا'); submitBtn.disabled = false; }
+            })
+            .catch(function() { alert('خطا در ارتباط با سرور'); submitBtn.disabled = false; });
+    });
+
+    modal.addEventListener('show.bs.modal', function() {
+        formWrap.style.display = 'none';
+        hideError();
+        loading.style.display = 'none';
+        select.innerHTML = '<option value="">— انتخاب جدول —</option>';
+        submitBtn.disabled = true;
+        btnLoad.disabled = !dbAlias.value;
+    });
+
+    // --- همگام‌سازی منابع ---
+    var syncModal = document.getElementById('syncSettingsModal');
+    var syncSchedule = document.getElementById('syncScheduleMode');
+    var syncIntervalWrap = document.getElementById('syncIntervalWrap');
+
+    function toggleIntervalField() {
+        syncIntervalWrap.style.display = syncSchedule.value === 'custom' ? 'block' : 'none';
+    }
+    syncSchedule.addEventListener('change', toggleIntervalField);
+
+    document.querySelectorAll('.btn-sync-settings').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            document.getElementById('syncSourceId').value = btn.getAttribute('data-source-id');
+            document.getElementById('syncModalAlias').textContent = btn.getAttribute('data-alias');
+            document.getElementById('syncEnabled').checked = btn.getAttribute('data-sync-enabled') === '1';
+            syncSchedule.value = btn.getAttribute('data-schedule') || 'manual';
+            document.getElementById('syncIntervalMinutes').value = btn.getAttribute('data-interval') || '60';
+            document.getElementById('syncTargetDb').value = btn.getAttribute('data-target') || 'magicdata';
+            document.getElementById('syncKeyColumn').value = btn.getAttribute('data-key-column') || '';
+            document.getElementById('syncSettingsError').style.display = 'none';
+            document.getElementById('syncSettingsSuccess').style.display = 'none';
+            toggleIntervalField();
+            bootstrap.Modal.getOrCreateInstance(syncModal).show();
+        });
+    });
+
+    document.getElementById('syncSettingsSave').addEventListener('click', function() {
+        var err = document.getElementById('syncSettingsError');
+        var ok = document.getElementById('syncSettingsSuccess');
+        err.style.display = 'none';
+        ok.style.display = 'none';
+        var fd = new FormData();
+        fd.append('source_id', document.getElementById('syncSourceId').value);
+        if (document.getElementById('syncEnabled').checked) fd.append('sync_enabled', '1');
+        fd.append('sync_schedule_mode', syncSchedule.value);
+        fd.append('sync_interval_minutes', document.getElementById('syncIntervalMinutes').value);
+        fd.append('sync_target_db_alias', document.getElementById('syncTargetDb').value.trim());
+        fd.append('sync_key_column', document.getElementById('syncKeyColumn').value.trim());
+        fd.append('csrfmiddlewaretoken', csrfToken());
+        fetch('{% url "ajax_save_magicdata_sync_settings" %}', { method: 'POST', body: fd })
+            .then(function(r) { return r.json(); })
+            .then(function(data) {
+                if (data.success) {
+                    ok.textContent = data.message || 'ذخیره شد';
+                    ok.style.display = 'block';
+                    setTimeout(function() { window.location.reload(); }, 800);
+                } else {
+                    err.textContent = data.message || 'خطا';
+                    err.style.display = 'block';
+                }
+            })
+            .catch(function() { err.textContent = 'خطا در ارتباط با سرور'; err.style.display = 'block'; });
+    });
+
+    document.querySelectorAll('.btn-sync-run').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            if (!confirm('همگام‌سازی اکنون اجرا شود؟')) return;
+            btn.disabled = true;
+            var fd = new FormData();
+            fd.append('source_id', btn.getAttribute('data-source-id'));
+            fd.append('csrfmiddlewaretoken', csrfToken());
+            fetch('{% url "ajax_run_magicdata_sync" %}', { method: 'POST', body: fd })
+                .then(function(r) { return r.json(); })
+                .then(function(data) {
+                    alert(data.message || (data.success ? 'موفق' : 'خطا'));
+                    if (data.success) window.location.reload();
+                    else btn.disabled = false;
+                })
+                .catch(function() { alert('خطا در ارتباط با سرور'); btn.disabled = false; });
+        });
+    });
+})();
+</script>
+{% endblock %}

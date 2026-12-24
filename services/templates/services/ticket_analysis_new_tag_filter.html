@@ -1,0 +1,49 @@
+{% comment %}Shared Tag filter strip for Ticket Analysis New (Actions & Logs / Workflow).
+   Expects: filter_prefix (e.g. tanActions / tanWorkflow){% endcomment %}
+{% with p=filter_prefix %}
+<div class="tan-tag-filters" id="{{ p }}TagFilters" data-tag-filter-prefix="{{ p }}">
+    {% comment %}<p class="small text-muted mb-2 mb-md-2">Select major, minor, and/or comment, then click <strong>Add tag</strong>. Multiple filters use <strong>AND</strong> matching.</p>{% endcomment %}
+    <div class="tan-tag-filter-line">
+        <div class="tan-tag-filter-field">
+            <label class="form-label" for="{{ p }}TagMajor">Major tag</label>
+            <select class="form-select form-select-sm tan-list-tag-major" id="{{ p }}TagMajor">
+                <option value="">All major tags</option>
+            </select>
+        </div>
+        <div class="tan-tag-filter-field">
+            <label class="form-label" for="{{ p }}TagMinor">Minor tag</label>
+            <select class="form-select form-select-sm tan-list-tag-minor" id="{{ p }}TagMinor" disabled>
+                <option value="">All minor tags</option>
+            </select>
+        </div>
+        <div class="tan-tag-filter-field">
+            <label class="form-label" for="{{ p }}TagComment">Tag comment</label>
+            <select class="form-select form-select-sm tan-list-tag-comment" id="{{ p }}TagComment">
+                <option value="">All comments</option>
+            </select>
+        </div>
+        <div class="tan-tag-filter-actions">
+            {% if p != 'tanQa' %}
+            <button type="button" class="btn btn-success btn-sm tan-list-tag-add" id="{{ p }}TagAdd" title="Add selected tag to filter">
+                <i class="fas fa-plus me-1"></i>Add tag
+            </button>
+            {% endif %}
+            {% if p == 'tanWorkflow' or p == 'tanActions' or p == 'tanQa' %}
+            <button type="button" class="btn tan-indigo-page-button" id="{{ p }}ApplyFilter">Apply filters</button>
+            <button type="button" class="btn tan-indigo-page-button" id="{{ p }}ClearFilter">Reset</button>
+            {% endif %}
+            {% if p != 'tanQa' %}
+            <button type="button" class="btn btn-outline-secondary btn-sm tan-list-tag-clear" id="{{ p }}TagClear" title="Clear all tag filters" aria-label="Clear all tag filters" disabled>
+                <i class="fas fa-times"></i>
+            </button>
+            {% endif %}
+        </div>
+    </div>
+    {% if p != 'tanQa' %}
+    <div class="tan-tag-filters__active d-none" id="{{ p }}TagActiveWrap" aria-live="polite">
+        <span class="text-muted small me-1">Active filters:</span>
+        <div class="d-flex flex-wrap gap-1" id="{{ p }}TagActiveChips"></div>
+    </div>
+    {% endif %}
+</div>
+{% endwith %}

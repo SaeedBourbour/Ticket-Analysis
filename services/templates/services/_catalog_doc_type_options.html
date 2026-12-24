@@ -1,0 +1,15 @@
+<option value="">Select document type</option>
+{% if catalog_document_types %}
+{% for t in catalog_document_types %}
+<option value="{{ t }}" {% if selected == t %}selected{% endif %}>{{ t }}</option>
+{% endfor %}
+{% else %}
+<option value="HLD" {% if selected == 'HLD' %}selected{% endif %}>HLD</option>
+<option value="LLD" {% if selected == 'LLD' %}selected{% endif %}>LLD</option>
+<option value="Disaster MNGMNT" {% if selected == 'Disaster MNGMNT' %}selected{% endif %}>Disaster MNGMNT</option>
+<option value="Topology" {% if selected == 'Topology' %}selected{% endif %}>Topology</option>
+<option value="Deployment Diagram" {% if selected == 'Deployment Diagram' %}selected{% endif %}>Deployment Diagram</option>
+{% endif %}
+{% if selected and selected != 'HLD' and selected != 'LLD' and selected != 'Disaster MNGMNT' and selected != 'Topology' and selected != 'Deployment Diagram' %}
+<option value="{{ selected }}" selected>{{ selected }}</option>
+{% endif %}

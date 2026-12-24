@@ -1,0 +1,460 @@
+{% extends 'services/base.html' %}
+{% load shamsi_date static dict_filters %}
+
+{% block title %}مدیریت کاربران{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'services/css/admin_mgmt.css' %}?v=20261004">
+{% endblock %}
+
+{% block content %}
+<div class="mgmt-page">
+    {% include 'services/admin_mgmt_nav.html' %}
+
+    <header class="mgmt-page__header">
+        <div>
+            <h1 class="mgmt-page__title"><i class="fas fa-users me-2 text-primary"></i>مدیریت کاربران</h1>
+            <p class="mgmt-page__subtitle">ایجاد کاربر باید روی درختواره سازمانی باشد؛ سطح گره کنترل دسترسی Service List / Catalog را تعیین می‌کند.</p>
+        </div>
+        <div class="mgmt-page__actions">
+            <button type="button" class="btn btn-primary" id="addUserBtn" data-bs-toggle="modal" data-bs-target="#addUserModal">
+                <i class="fas fa-user-plus me-1"></i>کاربر جدید
+            </button>
+        </div>
+    </header>
+
+    {% if page_load_error %}
+    <div class="alert alert-danger" role="alert">
+        <strong>خطا در بارگذاری داده‌ها:</strong> {{ page_load_error }}
+    </div>
+    {% endif %}
+
+    <div class="card mgmt-page__card">
+        <div class="card-body p-0">
+                <div class="table-responsive">
+                <table class="table table-striped table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>نام کاربری</th>
+                                <th>نام و نام خانوادگی</th>
+                                <th>ایمیل</th>
+                                <th>درختواره / سطح</th>
+                                <th>نوع کاربر</th>
+                                <th>مدیران</th>
+                                <th>تاریخ عضویت</th>
+                                <th class="text-end">عملیات</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for user_data in users_data %}
+                            <tr>
+                                <td><strong>{{ user_data.user.username }}</strong></td>
+                                <td>{{ user_data.user.get_full_name|default:"-" }}</td>
+                                <td>{{ user_data.user.email|default:"-" }}</td>
+                                <td>
+                                    {% if user_data.org_labels %}
+                                        {% for label in user_data.org_labels %}
+                                            <div class="small mb-1">{{ label }}</div>
+                                        {% endfor %}
+                                        {% if user_data.org_role_label %}
+                                            <span class="badge bg-info">{{ user_data.org_role_label }}</span>
+                                        {% endif %}
+                                    {% else %}
+                                        <span class="text-danger small">متصل نشده</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if user_data.user.is_superuser %}
+                                        <span class="badge bg-danger">Super Admin</span>
+                                    {% elif user_data.role_type == 'admin' %}
+                                        <span class="badge bg-warning">کاربر ادمین</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">کاربر عادی</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if user_data.role_type == 'normal' %}
+                                        {% if user_data.managers %}
+                                            {% for manager in user_data.managers %}
+                                                <span class="badge {% if manager.is_main_manager %}bg-primary{% else %}bg-info{% endif %} me-1" 
+                                                      title="{% if manager.is_main_manager %}مدیر اصلی{% else %}مدیر{% endif %}">
+                                                    {{ manager.full_name }}
+                                                    {% if manager.is_main_manager %}<i class="fas fa-star ms-1"></i>{% endif %}
+                                                </span>
+                                            {% endfor %}
+                                        {% else %}
+                                            <span class="text-muted">تعیین نشده</span>
+                                        {% endif %}
+                                    {% else %}
+                                        <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ user_data.user.date_joined|shamsi_date:"%Y/%m/%d" }}</td>
+                                <td>
+                                    {% if user_data.user != request.user %}
+                                        <!-- همه کاربران به جز خود کاربر قابل ویرایش هستند -->
+                                        <button class="btn btn-sm btn-outline-primary edit-user-btn" 
+                                                title="ویرایش" 
+                                                data-user-id="{{ user_data.user.id }}">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                        {% if user_data.role_type == 'normal' %}
+                                            <button class="btn btn-sm btn-outline-warning assign-manager-btn" 
+                                                    title="تعیین مدیر" 
+                                                    data-user-id="{{ user_data.user.id }}"
+                                                    data-username="{{ user_data.user.username }}">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                        {% endif %}
+                                        <button class="btn btn-sm btn-outline-danger delete-user-btn" 
+                                                title="حذف" 
+                                                data-user-id="{{ user_data.user.id }}"
+                                                data-username="{{ user_data.user.username }}">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    {% else %}
+                                        <!-- کاربر نمی‌تواند خودش را ویرایش کند -->
+                                        <button class="btn btn-sm btn-outline-secondary" 
+                                                title="شما نمی‌توانید خودتان را ویرایش کنید" 
+                                                disabled>
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="8" class="text-center">کاربری یافت نشد</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal افزودن کاربر -->
+<div class="modal fade" id="addUserModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title"><i class="fas fa-user-plus me-2"></i>افزودن کاربر جدید</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addUserForm">
+                    {% csrf_token %}
+                    <input type="hidden" name="department_node_id" id="add_department_node_id" value="">
+                    <input type="hidden" name="create_new_node" id="add_create_new_node" value="">
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">نحوه تعریف</label>
+                        <div class="d-flex flex-wrap gap-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="placement_mode" id="mode_from_tree" value="from_tree" checked>
+                                <label class="form-check-label" for="mode_from_tree">از درختواره (جستجوی افراد موجود)</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="placement_mode" id="mode_new_on_tree" value="new_on_tree">
+                                <label class="form-check-label" for="mode_new_on_tree">کاربر جدید + افزودن/اتصال به درختواره</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- مسیر ۱: جستجو در درختواره -->
+                    <div id="add-mode-from-tree" class="border rounded p-3 mb-3 bg-light">
+                        <label class="form-label">جستجوی نام در درختواره <span class="text-danger">*</span></label>
+                        <input type="search" class="form-control mb-2" id="tree_people_search" placeholder="نام، username یا مسیر واحد..." autocomplete="off">
+                        <select class="form-select" id="tree_people_select" size="6">
+                            <option value="">— نتایج جستجو اینجا می‌آید —</option>
+                        </select>
+                        <small class="form-text text-muted">بعد از انتخاب، نام کاربری پر می‌شود؛ رمز عبور و گروه کاری را بدهید.</small>
+                        <div id="tree_person_picked" class="small mt-2 text-primary" style="display:none;"></div>
+                    </div>
+
+                    <!-- مسیر ۲: کاربر جدید روی درخت -->
+                    <div id="add-mode-new-on-tree" class="border rounded p-3 mb-3" style="display:none;">
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="checkbox" id="add_create_node_chk">
+                            <label class="form-check-label" for="add_create_node_chk">ساخت گره جدید در درختواره برای این نفر</label>
+                        </div>
+                        <div id="add-attach-existing-wrap">
+                            <label class="form-label">اتصال به گره موجود <span class="text-danger">*</span></label>
+                            <input type="search" class="form-control mb-1" id="tree_nodes_search" placeholder="جستجوی مسیر واحد..." autocomplete="off">
+                            <select class="form-select" id="tree_nodes_select" size="5">
+                                <option value="">— انتخاب گره —</option>
+                            </select>
+                        </div>
+                        <div id="add-create-node-wrap" style="display:none;">
+                            <div class="row">
+                                <div class="col-md-8 mb-2">
+                                    <label class="form-label">والد در درختواره</label>
+                                    <select class="form-select" name="parent_node_id" id="add_parent_node_id">
+                                        <option value="">— ریشه (بدون والد) —</option>
+                                        {% for n in department_nodes_flat %}
+                                        <option value="{{ n.id }}">{{ n.path }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="col-md-4 mb-2">
+                                    <label class="form-label">کد واحد</label>
+                                    <input type="text" class="form-control" name="new_unit_code" id="add_new_unit_code" placeholder="اختیاری">
+                                </div>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label">نام واحد / جایگاه جدید <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" name="new_unit_name" id="add_new_unit_name" placeholder="مثلاً کارشناس ICS / واحد X">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">نام کاربری <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="username" id="add_username" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">رمز عبور <span class="text-danger">*</span></label>
+                            <input type="password" class="form-control" name="password" required>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">نام</label>
+                            <input type="text" class="form-control" name="first_name" id="add_first_name">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">نام خانوادگی</label>
+                            <input type="text" class="form-control" name="last_name" id="add_last_name">
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">ایمیل</label>
+                            <input type="email" class="form-control" name="email" id="add_email">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">نوع کاربر <span class="text-danger">*</span></label>
+                            <select class="form-select" name="user_role_type" id="user_role_type" required>
+                                <option value="normal">کاربر عادی</option>
+                                <option value="admin">کاربر ادمین</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">سمت سازمانی (سطح دسترسی درخت)</label>
+                            <select class="form-select" name="org_role" id="add_org_role">
+                                <option value="">— انتخاب —</option>
+                                {% for val, label in department_role_choices %}
+                                <option value="{{ val }}">{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3 d-flex align-items-end">
+                            <div class="form-check mb-2">
+                                <input class="form-check-input" type="checkbox" name="is_staff" id="is_staff">
+                                <label class="form-check-label" for="is_staff">دسترسی مدیریت (ادمین)</label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">گروه‌های کاری (دسترسی صفحات / Catalog)</label>
+                        <div class="border rounded p-2" style="max-height:160px;overflow:auto;">
+                            {% for wg in work_groups %}
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="work_group_ids" value="{{ wg.group_id }}" id="add_wg_{{ wg.group_id }}">
+                                <label class="form-check-label" for="add_wg_{{ wg.group_id }}">{{ wg.group_name }}</label>
+                            </div>
+                            {% empty %}
+                            <span class="text-muted small">گروه کاری فعالی نیست</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">انصراف</button>
+                <button type="button" class="btn btn-primary" id="saveUserBtn">ایجاد کاربر</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal ویرایش کاربر -->
+<div class="modal fade" id="editUserModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-warning text-white">
+                <h5 class="modal-title"><i class="fas fa-edit me-2"></i>ویرایش کاربر</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="editUserForm">
+                    {% csrf_token %}
+                    <input type="hidden" name="user_id" id="edit_user_id">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">نام کاربری</label>
+                            <input type="text" class="form-control" name="username" id="edit_username">
+                            <small class="form-text text-muted">می‌توانید نام کاربری را تغییر دهید</small>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">رمز عبور جدید</label>
+                            <input type="password" class="form-control" name="password" id="edit_password"
+                                   placeholder="خالی بگذارید اگر نمی‌خواهید تغییر دهید">
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">نام</label>
+                            <input type="text" class="form-control" name="first_name" id="edit_first_name">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">نام خانوادگی</label>
+                            <input type="text" class="form-control" name="last_name" id="edit_last_name">
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">ایمیل</label>
+                            <input type="email" class="form-control" name="email" id="edit_email">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">نوع کاربر <span class="text-danger">*</span></label>
+                            <select class="form-select" name="user_role_type" id="edit_user_role_type" required>
+                                <option value="normal">کاربر عادی</option>
+                                <option value="admin">کاربر ادمین</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-12 mb-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="is_staff" id="edit_is_staff">
+                                <label class="form-check-label" for="edit_is_staff">دسترسی مدیریت (برای کاربران ادمین)</label>
+                            </div>
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="row">
+                        <div class="col-md-8 mb-3">
+                            <label class="form-label">جایگاه در درختواره سازمانی <span class="text-danger">*</span></label>
+                            <select class="form-select" name="department_node_id" id="edit_department_node_id" required>
+                                <option value="">— انتخاب گره —</option>
+                                {% for n in department_nodes_flat %}
+                                <option value="{{ n.id }}" data-role="{{ n.role }}">{{ n.path }}{% if n.role_label %} ({{ n.role_label }}){% endif %}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">سمت سازمانی</label>
+                            <select class="form-select" name="org_role" id="edit_org_role">
+                                <option value="">— از گره —</option>
+                                {% for val, label in department_role_choices %}
+                                <option value="{{ val }}">{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">گروه‌های کاری (دسترسی صفحات)</label>
+                        <div class="border rounded p-2" style="max-height:160px;overflow:auto;">
+                            {% for wg in work_groups %}
+                            <div class="form-check">
+                                <input class="form-check-input edit-wg-check" type="checkbox" name="work_group_ids" value="{{ wg.group_id }}" id="edit_wg_{{ wg.group_id }}">
+                                <label class="form-check-label" for="edit_wg_{{ wg.group_id }}">{{ wg.group_name }}</label>
+                            </div>
+                            {% empty %}
+                            <span class="text-muted small">گروه کاری فعالی نیست</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">انصراف</button>
+                <button type="button" class="btn btn-warning" id="updateUserBtn">ویرایش کاربر</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal تعیین مدیر -->
+<div class="modal fade" id="assignManagerModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-warning text-white">
+                <h5 class="modal-title"><i class="fas fa-edit me-2"></i>تعیین مدیر برای کاربر</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="assignManagerForm">
+                    {% csrf_token %}
+                    <input type="hidden" name="user_id" id="assign_manager_user_id">
+                    <div class="mb-3">
+                        <label class="form-label">کاربر: <strong id="assign_manager_username"></strong></label>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">انتخاب مدیران <span class="text-danger">*</span></label>
+                        <div class="border rounded p-3" style="max-height: 300px; overflow-y: auto;">
+                            {% for admin in admin_users %}
+                            <div class="form-check mb-2">
+                                <input class="form-check-input manager-checkbox" type="checkbox" 
+                                       name="manager_ids[]" value="{{ admin.id }}" 
+                                       id="manager_{{ admin.id }}">
+                                <label class="form-check-label" for="manager_{{ admin.id }}">
+                                    {{ admin.get_full_name|default:admin.username }}
+                                    {% if admin.is_superuser %}<span class="badge bg-danger ms-2">Super Admin</span>{% endif %}
+                                </label>
+                            </div>
+                            {% empty %}
+                            <div class="alert alert-warning mb-0">
+                                <i class="fas fa-exclamation-triangle me-2"></i>هیچ مدیری یافت نشد. لطفاً ابتدا کاربران ادمین ایجاد کنید.
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">مدیر اصلی</label>
+                        <select class="form-select" name="main_manager_id" id="main_manager_id">
+                            <option value="">انتخاب کنید...</option>
+                        </select>
+                        <small class="form-text text-muted">مدیر اصلی از بین مدیران انتخاب شده خواهد بود</small>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">انصراف</button>
+                <button type="button" class="btn btn-warning" id="saveManagersBtn">ذخیره مدیران</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal تأیید حذف -->
+<div class="modal fade" id="deleteUserModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title"><i class="fas fa-exclamation-triangle me-2"></i>تأیید حذف</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>آیا مطمئن هستید که می‌خواهید کاربر "<strong id="deleteUsername"></strong>" را حذف کنید؟</p><p class="text-danger small">این عمل قابل بازگشت نیست!</p>
+                <input type="hidden" id="deleteUserId">
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">انصراف</button>
+                <button type="button" class="btn btn-danger" id="confirmDeleteBtn">حذف کاربر</button>
+            </div>
+        </div>
+    </div>
+</div>
+{{ manage_users_client_config|json_script:"manage-users-config" }}
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'services/js/manage_users.js' %}?v=20261125b"></script>
+{% endblock %}

@@ -1,0 +1,80 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual Environment
+venv/
+ENV/
+env/
+WF/
+
+# Django
+*.log
+local_settings.py
+db.sqlite3
+db.sqlite3-journal
+/media/
+/staticfiles/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs
+logs/
+*.log
+
+# Environment and secrets
+.env
+.env.local
+*.pem
+
+# Runtime and operational data
+services/SDM_Data/
+var/
+media/
+logs/
+offline_packages/
+staticfiles/
+*.bak
+_tmp_*
+tmp_*
+
+# Landing Page
+landing-page/node_modules/
+landing-page/.next/
+landing-page/.next-standalone/
+landing-page/offline-package/
+landing-page/installer-cache/
+landing-page/prisma/*.db
+landing-page/prisma/*.db-journal
+landing-page/.env
+
+# Tools
+tools/nssm.exe

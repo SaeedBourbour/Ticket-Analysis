@@ -1,0 +1,554 @@
+{% extends 'services/base.html' %}
+{% load static %}
+
+{% block title %}New Service{% endblock %}
+
+{% block extra_css %}
+<style>
+.service-form-page .field-card {
+    background: var(--aura-surface-0, #fff);
+    border: 1px solid var(--aura-surface-200, #e2e8f0);
+    border-radius: var(--aura-border-radius, 6px);
+    padding: 1.25rem 1.5rem;
+}
+.service-form-page .field-card.primary { border-right: 4px solid #001e2c; }
+.service-form-page .field-card.sub { border-right: 4px solid #005983; }
+.service-form-page .field-card.micro { border-right: 4px solid #33baef; }
+.service-form-page .field-card.name { border-right: 4px solid #f97316; }
+.service-form-page .field-card.sdm { border-right: 4px solid var(--aura-primary-color, #0095da); }
+.service-form-page .field-card.irm { border-right: 4px solid var(--aura-secondary-color, #f97316); }
+
+.service-form-page .field-label {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    font-weight: 600;
+    font-size: 0.85rem;
+    color: var(--aura-surface-700, #334155);
+    margin-bottom: 0.5rem;
+}
+
+.service-form-page .desc-box {
+    margin-top: 0.75rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--aura-surface-200, #e2e8f0);
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+.service-form-page .desc-box .form-label {
+    font-size: 0.8rem;
+    color: var(--aura-surface-600, #475569);
+    margin-bottom: 0;
+}
+.service-form-page .desc-box textarea {
+    font-size: 0.9rem;
+    min-height: 70px;
+    resize: none;
+    background: var(--aura-surface-50, #f8fafc);
+}
+
+.service-form-page .select-plus-row {
+    display: flex;
+    gap: 0.4rem;
+    align-items: stretch;
+}
+.service-form-page .select-plus-row .form-select { flex: 1; }
+
+.service-form-page .checkbox-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.service-form-page .row.g-4 { align-items: stretch; }
+.service-form-page .col-lg-6.order-1.order-lg-2 { display: flex; }
+
+/* Tree graph card - same shape language as the services list cards */
+.service-form-page .tree-graph-card {
+    background: var(--aura-surface-0, #fff);
+    border: 1px solid var(--aura-surface-200, #e2e8f0);
+    border-radius: var(--aura-border-radius, 6px);
+    overflow: hidden;
+    min-height: 420px;
+    height: 100%;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+}
+.service-form-page .tree-graph-card .card-header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: linear-gradient(135deg, var(--aura-primary-color, #0095da), var(--aura-blue-700, #005983));
+    color: #fff;
+    font-weight: 600;
+    padding: 0.6rem 1rem;
+    border: none;
+    flex-shrink: 0;
+}
+.service-form-page .tree-graph-card #networkTreeContainer {
+    flex: 1;
+    min-height: 340px;
+    width: 100%;
+    position: relative;
+    overflow: hidden;
+}
+.service-form-page .tree-graph-card #networkTreeContainer > div {
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 340px !important;
+}
+.service-form-page .tree-graph-placeholder {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    padding: 1rem;
+    text-align: center;
+}
+.service-form-page .tree-graph-card #networkTreeContainer canvas { display: block; }
+
+.service-form-page .tree-graph-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    padding: 0.5rem 1rem;
+    border-top: 1px solid var(--aura-surface-200, #e2e8f0);
+    background: var(--aura-surface-50, #f8fafc);
+    font-size: 0.8rem;
+}
+.service-form-page .tree-graph-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+.service-form-page .tree-graph-legend .dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+}
+.service-form-page .tree-graph-legend .dot-primary { background: #001e2c; }
+.service-form-page .tree-graph-legend .dot-sub { background: #005983; }
+.service-form-page .tree-graph-legend .dot-micro { background: #33baef; }
+.service-form-page .tree-graph-legend .dot-service-name {
+    background: #f97316;
+    border: 2px solid #c2410c;
+    border-radius: 3px;
+}
+.service-form-page .tree-graph-legend .legend-toggle {
+    margin-left: auto;
+    gap: 0.35rem;
+    font-weight: 600;
+}
+
+.service-form-page .help-card {
+    /* background: var(--aura-blue-50, #e6f6fd); */
+    background: rgb(204, 209, 227) ;
+    border: 1px solid rgb(204, 209, 227) ;
+    border-radius: var(--aura-border-radius, 6px);
+    padding: 1rem 1.25rem;
+    font-size: 0.85rem;
+    color: var(--aura-surface-700, #334155);
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+.service-form-page .help-card strong {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="service-form-page m-2 rounded-3 border border-1 d-flex flex-column gap-2">
+    <!-- Page header -->
+    <div class="page-header-strip d-flex justify-content-between align-items-center p-3 rounded-top-3">
+        <h3 class="d-flex align-items-baseline gap-2 m-0">
+            <i class="fas fa-plus-circle" style="color: var(--aura-primary-color,);"></i><span>New Service</span>
+        </h3>
+    </div>
+
+    <div class="d-flex flex-column gap-3 px-3 pb-3">
+        <p class="text-muted mb-0">Choose from the lists already defined in the system. Each level's description appears in the box below it. The service tree is shown on the left.</p>
+
+        {% csrf_token %}
+        <div class="row g-4">
+            <!-- Tree graph column -->
+            <div class="col-lg-6 order-1 order-lg-2">
+                <div class="tree-graph-card card">
+                    <div class="card-header"><i class="fas fa-project-diagram"></i><span>Service Tree Visualization</span></div>
+                    <div id="networkTreeContainer">
+                        <div id="treeGraphPlaceholder" class="tree-graph-placeholder">
+                            <i class="fas fa-sitemap fa-3x text-muted"></i>
+                            <p class="text-muted mb-0">Select a <strong>Primary Service</strong> to see the tree.</p>
+                        </div>
+                    </div>
+                    <div class="tree-graph-legend">
+                        <span><span class="dot dot-primary"></span> Primary</span>
+                        <span><span class="dot dot-sub"></span> Sub</span>
+                        <span><span class="dot dot-micro"></span> Micro</span>
+                        <span><span class="dot dot-service-name"></span> ServiceName + code</span>
+                        <label class="legend-toggle mb-0">
+                            <input type="checkbox" id="showServiceNamesToggle" checked>
+                            Show ServiceNames
+                        </label>
+                    </div>
+                    <div class="tree-node-bar">
+                        <div class="tree-node-bar-hint" id="treeNodeHint">
+                            <i class="fas fa-hand-pointer"></i>
+                            Click a Primary, Sub, or Micro node to edit or delete it
+                        </div>
+                        <div id="treeNodeActions" class="tree-node-bar-selected" style="display:none;">
+                            <span class="tree-node-pill" id="treeNodePill">Primary</span>
+                            <span class="tree-node-bar-label" id="treeNodeActionLabel"></span>
+                            <div class="tree-node-bar-btns">
+                                <button type="button" class="btn-tree-ico edit" id="treeNodeBtnEdit" title="Edit"><i class="fas fa-pen"></i><span>Edit</span></button>
+                                <button type="button" class="btn-tree-ico del" id="treeNodeBtnDelete" title="Delete"><i class="fas fa-trash"></i><span>Delete</span></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!-- Form column -->
+            <div class="col-lg-6 order-2 order-lg-1">
+                <form method="post" action="{% url 'confirm_service' %}" id="serviceForm" class="d-flex flex-column gap-3">
+                    {% csrf_token %}
+
+                    <div class="field-card primary">
+                        <label class="field-label" for="service_select">
+                            <i class="fas fa-server"></i><span>Primary Service <span class="text-danger">*</span></span>
+                        </label>
+                        <div class="select-plus-row">
+                        <select class="form-select" id="service_select" name="service_id" required>
+                            <option value="">Select...</option>
+                            {% for service in services %}
+                                <option value="{{ service.service_id }}">{{ service.service_name }}</option>
+                            {% endfor %}
+                        </select>
+                            {% if can_edit_primary %}<button type="button" class="btn-tree-ico edit btn-tree-edit" data-level="primary" title="Edit Primary" disabled><i class="fas fa-pen"></i></button>{% endif %}
+                            {% if can_delete_primary %}<button type="button" class="btn-tree-ico del btn-tree-del" data-level="primary" title="Delete Primary" disabled><i class="fas fa-trash"></i></button>{% endif %}
+                        </div>
+                        <div class="desc-box">
+                            <label class="form-label">Primary Service description</label>
+                            <textarea class="form-control" id="service_description" rows="2" readonly placeholder="—"></textarea>
+                        </div>
+                    </div>
+
+                    <div class="field-card sub">
+                        <label class="field-label" for="subservice_select">
+                            <i class="fas fa-sitemap"></i><span>Sub Service <span class="text-danger">*</span></span>
+                        </label>
+                        <div class="select-plus-row">
+                        <select class="form-select" id="subservice_select" name="subservice_id" required disabled>
+                            <option value="">Select a Primary Service first...</option>
+                        </select>
+                            {% if can_edit_sub %}<button type="button" class="btn-tree-ico edit btn-tree-edit" data-level="sub" title="Edit Sub" disabled><i class="fas fa-pen"></i></button>{% endif %}
+                            {% if can_delete_sub %}<button type="button" class="btn-tree-ico del btn-tree-del" data-level="sub" title="Delete Sub" disabled><i class="fas fa-trash"></i></button>{% endif %}
+                        </div>
+                        <div class="desc-box">
+                            <label class="form-label">Sub Service description</label>
+                            <textarea class="form-control" id="subservice_description" rows="2" readonly placeholder="—"></textarea>
+                        </div>
+                    </div>
+
+                    <div class="field-card micro">
+                        <label class="field-label" for="microservice_select">
+                            <i class="fas fa-layer-group"></i><span>Micro Service (optional)</span>
+                        </label>
+                        <div class="select-plus-row">
+                        <select class="form-select" id="microservice_select" name="microservice_id" disabled>
+                            <option value="">No Micro Service (default)</option>
+                        </select>
+                            {% if can_edit_micro %}<button type="button" class="btn-tree-ico edit btn-tree-edit" data-level="micro" title="Edit Micro" disabled><i class="fas fa-pen"></i></button>{% endif %}
+                            {% if can_delete_micro %}<button type="button" class="btn-tree-ico del btn-tree-del" data-level="micro" title="Delete Micro" disabled><i class="fas fa-trash"></i></button>{% endif %}
+                        </div>
+                        <div class="desc-box">
+                            <label class="form-label">Micro Service description</label>
+                            <textarea class="form-control" id="microservice_description" rows="2" readonly placeholder="—"></textarea>
+                        </div>
+                    </div>
+
+                    <div class="field-card name">
+                        <label class="field-label">
+                            <i class="fas fa-tag"></i><span>ServiceName <span class="text-danger">*</span></span>
+                        </label>
+                        <div class="checkbox-row">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="include_primary_service" name="include_primary_service">
+                                <label class="form-check-label" for="include_primary_service">Primary</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="include_sub_service" name="include_sub_service">
+                                <label class="form-check-label" for="include_sub_service">Sub</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="include_micro_service" name="include_micro_service">
+                                <label class="form-check-label" for="include_micro_service">Micro</label>
+                            </div>
+                        </div>
+                        <input type="text" class="form-control mt-2" id="service_name_display" name="service_name" placeholder="Select or type a ServiceName manually" required>
+                        <input type="hidden" id="service_name_hidden" name="service_name_hidden">
+                    </div>
+
+                    <div class="field-card sdm">
+                        <label class="field-label" for="sdm_service_name">
+                            <i class="fas fa-search"></i><span>SDM ServiceName</span>
+                        </label>
+                        <input type="text" class="form-control" id="sdm_service_name" name="sdm_service_name" placeholder="SDM ServiceName" maxlength="510" autocomplete="off">
+                    </div>
+
+                    <div class="field-card irm">
+                        <label class="field-label" for="irm_service_name">
+                            <i class="fas fa-search"></i><span>Resource ServiceName</span>
+                        </label>
+                        <input type="text" class="form-control" id="irm_service_name" name="irm_service_name" placeholder="Resource ServiceName" maxlength="510" autocomplete="off">
+                    </div>
+
+                    <div class="field-card" id="nextCodeCard" style="display:none;">
+                        <label class="field-label">
+                            <i class="fas fa-hashtag"></i><span>Next service code</span>
+                        </label>
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <span class="badge bg-dark fs-6" id="next_final_code">—</span>
+                            <small class="text-muted mb-0">Extra services under the same Sub get <code>01</code>, <code>02</code>, … (still 9 digits).</small>
+                        </div>
+                    </div>
+
+                    <button type="submit" style="border-radius: 8px; background-color: #364685 ; color: #e6f6fd; border: 0;" class="py-2 btn-primary btn-lg w-100 d-flex align-items-baseline justify-content-center gap-2">
+                        <span>Submit</span><i class="fas fa-check"></i>
+                    </button>
+                </form>
+
+                <div class="help-card mt-3">
+                    <strong><i class="fas fa-info-circle"></i><span>Guide</span></strong>
+                    <ul class="mb-0 ps-3">
+                        <li>Only choose from the dropdowns — each level's description appears in the box below it.</li>
+                        <li>Use the checkboxes to compose the ServiceName from its parts, or type it manually.</li>
+                        <li>The service tree on the left appears once a Primary Service is selected.</li>
+                        <li>Each extra service under the same Sub uses the next free Micro sequence (00–99).</li>
+                    </ul>
+                </div>
+            </div>
+
+
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'services/js/vis-network.min.js' %}"></script>
+<script>
+$(document).ready(function() {
+    var serviceId = null, subserviceId = null, microserviceId = null;
+    var csrfToken = $('[name=csrfmiddlewaretoken]').val();
+
+    // --- Tree graph ---
+    var treeNetwork = null;
+    var lastTreePayload = null;
+    var lastTreeSid = null;
+    var lastTreeSubId = null;
+    var treePlaceholderHtml = '<div id="treeGraphPlaceholder" class="tree-graph-placeholder"><i class="fas fa-sitemap fa-3x text-muted"></i><p class="text-muted mb-0">Select a <strong>Primary Service</strong> to see the tree.</p></div>';
+    function showTreePlaceholder() {
+        var container = document.getElementById('networkTreeContainer');
+        if (!container) return;
+        if (treeNetwork) { treeNetwork.destroy(); treeNetwork = null; }
+        lastTreePayload = null;
+        container.innerHTML = treePlaceholderHtml;
+    }
+    function renderTreeFromPayload(res) {
+        var container = document.getElementById('networkTreeContainer');
+        if (!container || typeof vis === 'undefined' || !vis.DataSet || !vis.Network) return;
+        var showSn = $('#showServiceNamesToggle').is(':checked');
+        var filteredNodes = (res.nodes || []).filter(function(n) {
+            var kind = n.kind || n.level;
+            return showSn || kind !== 'service_name';
+        });
+        var idSet = {};
+        filteredNodes.forEach(function(n) { idSet[n.id] = true; });
+        var filteredEdges = (res.edges || []).filter(function(e) {
+            return idSet[e.from] && idSet[e.to];
+        });
+        if (treeNetwork) treeNetwork.destroy();
+        container.innerHTML = '';
+        var nodes = new vis.DataSet(filteredNodes.map(function(n) {
+            return {
+                id: n.id,
+                label: n.label,
+                title: n.title || n.label,
+                color: n.color || {},
+                font: n.font || { size: 16, color: '#1e293b', face: 'Tahoma', multi: true },
+                shape: n.shape || 'box',
+                margin: n.margin || 12,
+                size: n.size || 32,
+                level: (typeof n.level === 'number') ? n.level : undefined
+            };
+        }));
+        var edges = new vis.DataSet(filteredEdges.map(function(e) { return { from: e.from, to: e.to }; }));
+        var options = {
+            nodes: { borderWidth: 2, shadow: true, font: { strokeWidth: 0, multi: true } },
+            edges: { width: 2.5, smooth: { type: 'cubicBezier', roundness: 0.4 }, color: { color: '#64748b' }, arrows: { to: { enabled: true, scaleFactor: 0.7 } } },
+            physics: { enabled: true, hierarchicalRepulsion: { nodeDistance: 200 }, solver: 'hierarchicalRepulsion', stabilization: { iterations: 250, fit: true } },
+            layout: { hierarchical: { enabled: true, direction: 'UD', sortMethod: 'directed', levelSeparation: 140, nodeSpacing: 150, treeSpacing: 180, blockShifting: true, edgeMinimization: true, parentCentralization: true } },
+            interaction: { dragNodes: true, dragView: true, zoomView: true, hover: true, tooltipDelay: 200 }
+        };
+        treeNetwork = new vis.Network(container, { nodes: nodes, edges: edges }, options);
+        if (window.TreeLevelAdmin) window.TreeLevelAdmin.bindNetwork(treeNetwork);
+        treeNetwork.on('stabilizationIterationsDone', function() { treeNetwork.fit({ animation: { duration: 400 }, padding: 36 }); });
+    }
+    function refreshTreeGraph(sid, subserviceId) {
+        var container = document.getElementById('networkTreeContainer');
+        if (!container || typeof vis === 'undefined' || !vis.DataSet || !vis.Network) return;
+        if (!sid) { showTreePlaceholder(); return; }
+        lastTreeSid = sid;
+        lastTreeSubId = subserviceId || null;
+        var params = { service_id: sid };
+        if (subserviceId) params.subservice_id = subserviceId;
+        $.get('{% url "get_service_tree_graph" %}', params)
+            .done(function(res) {
+                if (!res.success || !res.nodes || res.nodes.length === 0) {
+                    lastTreePayload = null;
+                    if (!res.nodes || res.nodes.length === 0)
+                        container.innerHTML = '<div class="tree-graph-placeholder"><p class="text-muted mb-0">' + (res.message || '—') + '</p></div>';
+                    else showTreePlaceholder();
+                    if (treeNetwork) treeNetwork.destroy();
+                    return;
+                }
+                lastTreePayload = res;
+                renderTreeFromPayload(res);
+            })
+            .fail(showTreePlaceholder);
+    }
+    $('#showServiceNamesToggle').on('change', function() {
+        if (lastTreePayload) renderTreeFromPayload(lastTreePayload);
+    });
+
+    // --- Description loading (display only) ---
+    function loadDescription(type, id, textareaId) {
+        if (!id) { $('#' + textareaId).val(''); return; }
+        $.get('{% url "get_tree_description" %}', { type: type, id: id })
+            .done(function(data) { if (data.success) $('#' + textareaId).val(data.description || ''); })
+            .fail(function() { $('#' + textareaId).val(''); });
+    }
+
+    function refreshNextFinalCode() {
+        var sid = $('#service_select').val(), ssid = $('#subservice_select').val(), mid = $('#microservice_select').val();
+        if (!sid || !ssid) {
+            $('#nextCodeCard').hide();
+            return;
+        }
+        $.get('{% url "preview_next_final_code" %}', { service_id: sid, subservice_id: ssid, microservice_id: mid || '' })
+            .done(function(res) {
+                if (res.success && res.final_code) {
+                    $('#next_final_code').text(res.final_code);
+                    $('#nextCodeCard').show();
+                } else {
+                    $('#next_final_code').text(res.message || '—');
+                    $('#nextCodeCard').show();
+                }
+            })
+            .fail(function() { $('#nextCodeCard').hide(); });
+    }
+
+    $('#service_select').change(function() {
+        serviceId = $(this).val() || null;
+        loadDescription('service', serviceId, 'service_description');
+        refreshTreeGraph(serviceId, null);
+        if (serviceId) {
+            $.get('{% url "get_subservices" %}', { service_id: serviceId })
+                .done(function(data) {
+                    var $s = $('#subservice_select').empty().append('<option value="">Select...</option>');
+                    (data.subservices || []).forEach(function(ss) { $s.append('<option value="' + ss.subservice_id + '">' + ss.subservice_name + '</option>'); });
+                    $s.prop('disabled', false);
+                })
+                .fail(function() { $('#subservice_select').empty().append('<option value="">Error loading</option>').prop('disabled', false); });
+            subserviceId = null; microserviceId = null;
+            $('#subservice_description, #microservice_description').val('');
+            $('#microservice_select').empty().append('<option value="">No Micro Service (default)</option>').prop('disabled', true);
+        } else {
+            $('#subservice_select').empty().append('<option value="">Select a Primary Service first...</option>').prop('disabled', true);
+            $('#subservice_description').val('');
+            $('#microservice_select').empty().append('<option value="">No Micro Service (default)</option>').prop('disabled', true);
+            $('#microservice_description').val('');
+        }
+        updateServiceName();
+        refreshNextFinalCode();
+    });
+
+    $('#subservice_select').change(function() {
+        subserviceId = $(this).val() || null;
+        loadDescription('subservice', subserviceId, 'subservice_description');
+        refreshTreeGraph(serviceId, subserviceId);
+        if (subserviceId) {
+            $.get('{% url "get_microservices" %}', { subservice_id: subserviceId })
+                .done(function(data) {
+                    var $m = $('#microservice_select').empty().append('<option value="">No Micro Service (default)</option>');
+                    (data.microservices || []).forEach(function(ms) {
+                        var name = ms.microservice_name || 'Default';
+                        $m.append('<option value="' + ms.microservice_id + '">' + name + '</option>');
+                    });
+                    $m.prop('disabled', false);
+                    refreshNextFinalCode();
+                })
+                .fail(function() { $('#microservice_select').prop('disabled', false); });
+            microserviceId = null;
+            $('#microservice_description').val('');
+        } else {
+            $('#microservice_select').empty().append('<option value="">No Micro Service (default)</option>').prop('disabled', true);
+            $('#microservice_description').val('');
+        }
+        updateServiceName();
+        refreshNextFinalCode();
+    });
+
+    $('#microservice_select').change(function() {
+        microserviceId = $(this).val() || null;
+        loadDescription('microservice', microserviceId, 'microservice_description');
+        updateServiceName();
+        refreshNextFinalCode();
+    });
+
+    var isManualTyping = false;
+    function updateServiceName() {
+        if (isManualTyping) return;
+        var parts = [];
+        var p = $('#service_select option:selected').text(), s = $('#subservice_select option:selected').text(), m = $('#microservice_select option:selected').text();
+        if ($('#include_primary_service').is(':checked') && p && p !== 'Select...') parts.push(p);
+        if ($('#include_sub_service').is(':checked') && s && s !== 'Select...' && s !== 'Select a Primary Service first...') parts.push(s);
+        if ($('#include_micro_service').is(':checked') && m && m !== 'No Micro Service (default)') parts.push(m);
+        var name = parts.join(' ');
+        if (parts.length > 0) { $('#service_name_display').val(name); $('#service_name_hidden').val(name); }
+        else if (!isManualTyping) { $('#service_name_display').val(''); $('#service_name_hidden').val(''); }
+    }
+    $('#include_primary_service, #include_sub_service, #include_micro_service').change(function() { isManualTyping = false; updateServiceName(); });
+    $('#service_name_display').on('input', function() { isManualTyping = true; $('#service_name_hidden').val($(this).val()); });
+    $('#service_name_display').on('blur', function() { if ($(this).val().trim() !== '') isManualTyping = true; });
+
+    $('#serviceForm').submit(function(e) {
+        var sid = $('#service_select').val(), ssid = $('#subservice_select').val(), name = $('#service_name_display').val().trim();
+        if (!sid || !ssid) {
+            e.preventDefault();
+            if (typeof showAlert === 'function') showAlert('Please select a Primary Service and a Sub Service', 'warning');
+            return false;
+        }
+        if (!name) {
+            e.preventDefault();
+            if (typeof showAlert === 'function') showAlert('Please enter a ServiceName', 'warning');
+            $('#service_name_display').focus();
+            return false;
+        }
+        $('#microservice_select').prop('disabled', false);
+        $('#service_name_hidden').val(name);
+        $(this).find('button[type="submit"]').prop('disabled', true).html('<i class="fas fa-spinner fa-spin me-2"></i>Processing...');
+    });
+});
+</script>
+{% include 'services/partials/tree_level_admin.html' %}
+{% endblock %}

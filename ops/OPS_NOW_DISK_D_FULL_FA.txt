@@ -1,0 +1,70 @@
+================================================================================
+وضعیت فعلی ops (2026-11-17): D: < 10MB + SFTP stuck + BI rebuild سنگین
+================================================================================
+
+تشخیص از لاگ/تصویر:
+  - Recent runs: running با 0 فایل/ردیف + چند failed با پیام
+    «If WF transaction log is full, run BACKUP LOG + shrink first»
+  - rebuild_bi_pbi_qa_desc.ps1 وارد --bi-only شده و روی
+    SELECT INTO tan_bi_ticket_steps_2025_2026 گیر کرده (۳۰–۱۸۰+ دقیقه)
+    → این کار WF_log را باد می‌کند و D: را می‌کشد.
+
+
+گام ۱ — فوری متوقف کن
+--------------------------------------------------------------------------------
+  - اگر rebuild هنوز در حال اجراست: Ctrl+C در همان پنجره PowerShell
+  - Task Manager: هر python مربوط به refresh_tan_dashboard_data / sync_ticket… را End Task کن
+  - Waitress را اگر هنگ است Restart کن
+
+
+گام ۲ — آزاد کردن D: (اصلی‌ترین کار)
+--------------------------------------------------------------------------------
+مسیر backup در UI شما درست است (روی F: نه D:):
+  F:\Backup\WF\WF_log_maintenance.trn
+
+از APP host:
+
+  cd C:\NewProject\ServiceManager\ServiceManager
+
+  # تشخیص اندازه لاگ:
+  .\ops\scripts\fix_wf_log_1tb.ps1
+
+  # اجرای BACKUP LOG + shrink (مسیر روی SQL host 82 باید فضای آزاد داشته باشد):
+  .\ops\scripts\fix_wf_log_1tb.ps1 -Execute -BackupPath "F:\Backup\WF\WF_log_emergency.trn" -TargetMb 2048
+
+  # یا از همان صفحه SFTP Management دکمه قرمز:
+  #   Run BACKUP + shrink   (با همان Backup path روی F:)
+
+اگر BACKUP به‌خاطر فضای F: شکست خورد (آخرین راه):
+  .\ops\scripts\run_wf_log_emergency_simple.ps1 -TargetMb 2048
+  سپس فوراً FULL backup دیتابیس روی درایوی با فضای آزاد.
+
+
+گام ۳ — پاک کردن import گیرکرده روی صفحه SFTP
+--------------------------------------------------------------------------------
+  python manage.py clear_tan_stuck_import --force
+
+  یا در UI: Clear history (و در صورت نیاز force stuck)
+
+بعد از shrink موفق، Status باید از running/failed اسپم خارج شود.
+
+
+گام ۴ — چه چیزی را فعلاً اجرا نکن
+--------------------------------------------------------------------------------
+  ❌ rebuild_bi_pbi_qa_desc.ps1 تا وقتی D: چند GB آزاد نشده
+  ❌ مخصوصاً --bi-only / -WithBiRematerialize
+  ❌ Full SFTP sync پشت‌سرهم
+
+  ✅ بعد از آزاد شدن دیسک:
+     .\ops\scripts\rebuild_bi_pbi_qa_desc.ps1
+     (نسخه جدید دیگر به‌صورت خودکار --bi-only را اجرا نمی‌کند)
+
+
+گام ۵ — ترتیب سالم بعد از آزاد شدن دیسک
+--------------------------------------------------------------------------------
+  1) clear_tan_stuck_import --force
+  2) sync_ticket_analysis_new_sftp --full   (یک‌بار، وقتی دیسک آزاد است)
+  3) refresh_tan_dashboard_data            (بدون --bi-only)
+  4) فقط در صورت نیاز واقعی و فضای کافی:
+     rebuild_bi_pbi_qa_desc.ps1 -WithBiRematerialize
+================================================================================

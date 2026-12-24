@@ -1,0 +1,57 @@
+{% extends 'services/base.html' %}
+
+{% block title %}Log Work Activity{% endblock %}
+
+{% block extra_css %}
+<style>
+    .lwa-page {
+        min-height: calc(100vh - 56px);
+        background: #f8fafc;
+        padding: 2rem 0 3rem;
+    }
+    .lwa-card {
+        max-width: 640px;
+        margin: 0 auto;
+        background: #fff;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        padding: 2.5rem 2rem;
+        text-align: center;
+        box-shadow: 0 4px 24px rgba(15, 23, 42, 0.06);
+    }
+    .lwa-icon {
+        width: 72px;
+        height: 72px;
+        margin: 0 auto 1.25rem;
+        border-radius: 18px;
+        background: linear-gradient(135deg, #ede9fe, #ddd6fe);
+        color: #364685;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.75rem;
+    }
+    .lwa-title { font-size: 1.5rem; font-weight: 700; margin-bottom: 0.5rem; }
+    .lwa-desc { color: #64748b; margin-bottom: 1.5rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="lwa-page">
+    <div class="container">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <a href="{% url 'managerial_dashboards_hub' %}" class="text-muted text-decoration-none">
+                <i class="fas fa-arrow-left me-1"></i>Back to Managerial Dashboards
+            </a>
+            <a href="{% url 'export_log_work_activity_excel' %}" class="btn btn-outline-success btn-sm">
+                <i class="fas fa-file-excel me-1"></i>Export Excel
+            </a>
+        </div>
+        <div class="lwa-card">
+            <div class="lwa-icon"><i class="fas fa-clipboard-list" aria-hidden="true"></i></div>
+            <h1 class="lwa-title">Log Work Activity</h1>
+            <p class="lwa-desc">This dashboard is under development. Work logging metrics and filters will be available here soon.</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

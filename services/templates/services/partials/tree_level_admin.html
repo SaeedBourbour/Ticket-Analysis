@@ -1,0 +1,490 @@
+{% comment %}Shared Edit/Delete UI for Primary, Sub, Micro{% endcomment %}
+<style>
+.btn-tree-ico {
+    width: 42px;
+    min-width: 42px;
+    height: auto;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    font-size: 0.9rem;
+    padding: 0 0.35rem;
+    border: 1px solid transparent;
+    background: #fff;
+    cursor: pointer;
+    transition: background-color .15s ease, border-color .15s ease, color .15s ease, opacity .15s ease;
+}
+.btn-tree-ico span { font-weight: 600; font-size: 0.8rem; }
+.btn-tree-ico.edit { border-color: #263367; color: #263367; }
+.btn-tree-ico.edit:hover:not(:disabled) { background: #263367; color: #fff; }
+.btn-tree-ico.del { border-color: #dc3545; color: #dc3545; }
+.btn-tree-ico.del:hover:not(:disabled) { background: #dc3545; color: #fff; }
+.btn-tree-ico.add { border: 1px dashed #cbd5e1; color: #475569; }
+.btn-tree-ico.add:hover:not(:disabled) { border-style: solid; border-color: #263367; color: #263367; background: #eef0f6; }
+.btn-tree-ico:disabled { opacity: .4; cursor: not-allowed; }
+.tree-node-bar-btns .btn-tree-ico { width: auto; min-width: 0; padding: 0.4rem 0.75rem; }
+
+.tree-node-bar {
+    border-top: 1px solid #e2e8f0;
+    background: #f8fafc;
+    min-height: 52px;
+}
+.tree-node-bar-hint {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.7rem 1rem;
+    color: #64748b;
+    font-size: 0.82rem;
+}
+.tree-node-bar-selected {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.55rem 1rem;
+    flex-wrap: wrap;
+}
+.tree-node-pill {
+    display: inline-flex;
+    align-items: center;
+    border-radius: 999px;
+    padding: 0.15rem 0.65rem;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: .02em;
+    text-transform: uppercase;
+    color: #fff;
+    background: #263367;
+}
+.tree-node-pill.is-sub { background: #f97316; }
+.tree-node-pill.is-micro { background: #475569; }
+.tree-node-bar-label { font-weight: 600; color: #0f172a; font-size: 0.88rem; flex: 1; min-width: 120px; }
+.tree-node-bar-btns { display: flex; gap: 0.4rem; margin-inline-start: auto; }
+
+.tree-admin-modal .modal-content { border: none; border-radius: 12px; overflow: hidden; box-shadow: 0 24px 60px rgba(15,23,42,.22); }
+.tree-admin-modal .modal-header {
+    background: #263367;
+    color: #fff;
+    border: none;
+    padding: 1rem 1.25rem;
+}
+.tree-admin-modal.tree-admin-danger .modal-header { background: #9f1239; }
+.tree-admin-modal .modal-title { display: flex; align-items: center; gap: 0.55rem; font-size: 1.05rem; }
+.tree-admin-modal .btn-close { filter: invert(1); opacity: .85; }
+.tree-admin-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    background: #eef0f6;
+    border-radius: 8px;
+    padding: 0.65rem 0.85rem;
+    margin-bottom: 1rem;
+    font-size: 0.85rem;
+}
+.tree-admin-code {
+    font-family: ui-monospace, Consolas, monospace;
+    font-weight: 700;
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 0.1rem 0.45rem;
+    color: #263367;
+}
+.tree-admin-preview {
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    background: #f8fafc;
+    padding: 0.75rem 0.9rem;
+    font-size: 0.82rem;
+    display: none;
+}
+.tree-admin-preview table { margin: 0.4rem 0 0; width: 100%; }
+.tree-admin-preview td { padding: 0.2rem 0; font-family: ui-monospace, Consolas, monospace; }
+.tree-admin-confirm {
+    border: 1px solid #cceefb;
+    background: #e6f6fd;
+    border-radius: 8px;
+    padding: 0.75rem 0.9rem;
+    margin-top: 1rem;
+}
+.tree-admin-warn {
+    border: 1px solid #fecaca;
+    background: #fef2f2;
+    color: #7f1d1d;
+    border-radius: 8px;
+    padding: 0.75rem 0.9rem;
+    margin-bottom: 1rem;
+    font-size: 0.88rem;
+}
+.tree-admin-typebox {
+    text-align: center;
+    font-size: 1.35rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    font-family: ui-monospace, Consolas, monospace;
+    color: #263367;
+}
+#treeEditSave, #treeDeleteSave { min-width: 7.5rem; }
+#treeEditSave:disabled, #treeDeleteSave:disabled { opacity: .45; }
+</style>
+
+<div class="modal fade tree-admin-modal" id="treeEditModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="treeEditTitle"><i class="fas fa-pen"></i><span>Edit</span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="treeEditLevel">
+                <input type="hidden" id="treeEditId">
+                <div class="tree-admin-meta">
+                    <span class="tree-node-pill" id="treeEditPill">Primary</span>
+                    <span>Current code</span>
+                    <span class="tree-admin-code" id="treeEditCode">—</span>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold" for="treeEditName">Display name</label>
+                    <input type="text" class="form-control" id="treeEditName" maxlength="255" placeholder="Name">
+                </div>
+                <div class="mb-3" id="treeEditPrimaryWrap" style="display:none;">
+                    <label class="form-label fw-semibold" for="treeEditPrimary">Parent Primary Service</label>
+                    <select class="form-select" id="treeEditPrimary"></select>
+                    <div class="form-text">The 4-digit Sub code does not change. Related 9-digit service codes get the new Primary prefix.</div>
+                </div>
+                <div class="mb-3" id="treeEditSubWrap" style="display:none;">
+                    <label class="form-label fw-semibold" for="treeEditParentPrimary">Parent Primary (for choosing Sub)</label>
+                    <select class="form-select mb-2" id="treeEditParentPrimary"></select>
+                    <label class="form-label fw-semibold" for="treeEditSub">Move to Sub Service</label>
+                    <select class="form-select" id="treeEditSub"></select>
+                    <div class="form-text">A new Micro code is allocated under the target Sub. The old Micro code stays reserved.</div>
+                </div>
+                <div id="treeEditPreview" class="tree-admin-preview"></div>
+                <div class="tree-admin-confirm">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="treeEditConfirm">
+                        <label class="form-check-label" for="treeEditConfirm">I have reviewed the impact and confirm this change.</label>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn" id="treeEditSave" style="background:#263367;color:#fff;" disabled>Save changes</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade tree-admin-modal tree-admin-danger" id="treeDeleteModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="treeDeleteTitle"><i class="fas fa-trash"></i><span>Delete</span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="treeDeleteLevel">
+                <input type="hidden" id="treeDeleteId">
+                <div class="tree-admin-warn">
+                    <strong id="treeDeleteMessage">This item will be removed from the tree.</strong>
+                    <div class="mt-1">The code stays reserved and will not be reused. Linked service instances are also removed from the list.</div>
+                </div>
+                <label class="form-label fw-semibold">Type this code to confirm</label>
+                <div class="tree-admin-typebox mb-2" id="treeDeleteExpected">—</div>
+                <input type="text" class="form-control text-center" id="treeDeleteTyped" autocomplete="off" placeholder="Type the code here">
+                <div class="form-check mt-3">
+                    <input class="form-check-input" type="checkbox" id="treeDeleteConfirm">
+                    <label class="form-check-label" for="treeDeleteConfirm">I understand this cannot be undone from the tree.</label>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-danger" id="treeDeleteSave" disabled>Delete</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+window.TreeLevelAdmin = (function() {
+    var csrf = document.querySelector('[name=csrfmiddlewaretoken]') ? document.querySelector('[name=csrfmiddlewaretoken]').value : '';
+    var urls = {
+        preview: '{% url "tree_level_preview" %}',
+        edit: '{% url "tree_level_edit" %}',
+        remove: '{% url "tree_level_delete" %}',
+        subservices: '{% url "get_subservices" %}'
+    };
+    var flags = {
+        edit_primary: {{ can_edit_primary|yesno:"true,false" }},
+        delete_primary: {{ can_delete_primary|yesno:"true,false" }},
+        edit_sub: {{ can_edit_sub|yesno:"true,false" }},
+        delete_sub: {{ can_delete_sub|yesno:"true,false" }},
+        edit_micro: {{ can_edit_micro|yesno:"true,false" }},
+        delete_micro: {{ can_delete_micro|yesno:"true,false" }}
+    };
+    var primaries = [
+        {% for service in services %}
+        {id: '{{ service.service_id }}', name: '{{ service.service_name|escapejs }}'}{% if not forloop.last %},{% endif %}
+        {% endfor %}
+    ];
+    var pendingNode = null;
+
+    function alertMsg(msg, type) {
+        if (typeof showAlert === 'function') showAlert(msg, type || 'info');
+        else window.alert(msg);
+    }
+    function fillPrimarySelect($el, selected) {
+        $el = $el && $el.length ? $el : $('#treeEditPrimary');
+        $el.empty();
+        primaries.forEach(function(p) {
+            $el.append($('<option/>').val(p.id).text(p.id + ' — ' + p.name));
+        });
+        if (selected) $el.val(String(selected));
+    }
+    function setPill($el, level) {
+        $el.removeClass('is-sub is-micro').text(level === 'sub' ? 'Sub' : level === 'micro' ? 'Micro' : 'Primary');
+        if (level === 'sub') $el.addClass('is-sub');
+        if (level === 'micro') $el.addClass('is-micro');
+    }
+    function syncFieldButtons() {
+        var map = {primary: '#service_select', sub: '#subservice_select', micro: '#microservice_select'};
+        Object.keys(map).forEach(function(level) {
+            var has = !!$(map[level]).val();
+            $('.btn-tree-edit[data-level="' + level + '"], .btn-tree-del[data-level="' + level + '"]').prop('disabled', !has);
+        });
+    }
+    function syncEditSave() {
+        $('#treeEditSave').prop('disabled', !$('#treeEditConfirm').is(':checked'));
+    }
+    function syncDeleteSave() {
+        var ok = $('#treeDeleteConfirm').is(':checked') &&
+            ($('#treeDeleteTyped').val() || '').trim() === ($('#treeDeleteId').val() || '').trim();
+        $('#treeDeleteSave').prop('disabled', !ok);
+    }
+    function previewHtml(res, fallback) {
+        var html = '<div>' + fallback + '</div>';
+        if (res.mappings && res.mappings.length) {
+            html += '<table><tbody>';
+            res.mappings.forEach(function(m) {
+                html += '<tr><td>' + m.old + '</td><td style="width:2rem;text-align:center;color:#64748b;">→</td><td>' + m.new + '</td></tr>';
+            });
+            html += '</tbody></table>';
+        }
+        return html;
+    }
+    function loadSubsForPrimary(pid, selectedSub) {
+        var $s = $('#treeEditSub').empty().append('<option value="">Loading...</option>');
+        if (!pid) {
+            $s.empty().append('<option value="">Select a Primary first</option>');
+            return;
+        }
+        $.get(urls.subservices, {service_id: pid}).done(function(data) {
+            $s.empty();
+            (data.subservices || []).forEach(function(ss) {
+                $s.append($('<option/>').val(ss.subservice_id).text(ss.subservice_id + ' — ' + ss.subservice_name));
+            });
+            if (selectedSub) $s.val(String(selectedSub));
+            refreshPreview();
+        });
+    }
+    function refreshPreview() {
+        var level = $('#treeEditLevel').val();
+        var id = $('#treeEditId').val();
+        if (level === 'sub') {
+            $.get(urls.preview, {level: 'sub', id: id, new_primary_id: $('#treeEditPrimary').val()}).done(function(res) {
+                if (!res.success) { $('#treeEditPreview').show().text(res.message || 'Preview failed'); return; }
+                $('#treeEditPreview').show().html(previewHtml(res, 'Sub code stays <strong>' + id + '</strong>.' + (res.mappings && res.mappings.length ? '' : ' No related service instances.')));
+            });
+        } else if (level === 'micro') {
+            var sid = $('#treeEditSub').val();
+            if (!sid) return;
+            $.get(urls.preview, {level: 'micro', id: id, new_sub_id: sid}).done(function(res) {
+                if (!res.success) { $('#treeEditPreview').show().text(res.message || 'Preview failed'); return; }
+                $('#treeEditPreview').show().html(previewHtml(res, 'New Micro id: <strong>' + res.new_microservice_id + '</strong> (MM=' + res.sequence + '). Old Micro id stays reserved.'));
+            });
+        } else {
+            $('#treeEditPreview').hide();
+        }
+    }
+    function openEdit(level, id, name, extra) {
+        extra = extra || {};
+        if (level === 'primary' && !flags.edit_primary) return alertMsg('No permission to edit Primary Service', 'warning');
+        if (level === 'sub' && !flags.edit_sub) return alertMsg('No permission to edit Sub Service', 'warning');
+        if (level === 'micro' && !flags.edit_micro) return alertMsg('No permission to edit Micro Service', 'warning');
+        $('#treeEditLevel').val(level);
+        $('#treeEditId').val(id);
+        $('#treeEditCode').text(id);
+        $('#treeEditName').val(name || '');
+        $('#treeEditConfirm').prop('checked', false);
+        syncEditSave();
+        setPill($('#treeEditPill'), level);
+        $('#treeEditPrimaryWrap, #treeEditSubWrap, #treeEditPreview').hide();
+        $('#treeEditTitle').html('<i class="fas fa-pen"></i><span>Edit ' + (level === 'primary' ? 'Primary' : level === 'sub' ? 'Sub' : 'Micro') + ' Service</span>');
+        if (level === 'sub') {
+            $('#treeEditPrimaryWrap').show();
+            fillPrimarySelect($('#treeEditPrimary'), extra.primaryId);
+            refreshPreview();
+        }
+        if (level === 'micro') {
+            $('#treeEditSubWrap').show();
+            fillPrimarySelect($('#treeEditParentPrimary'), extra.primaryId);
+            loadSubsForPrimary(extra.primaryId, extra.subId);
+        }
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('treeEditModal')).show();
+    }
+    function openDelete(level, id, name) {
+        if (level === 'primary' && !flags.delete_primary) return alertMsg('No permission to delete Primary Service', 'warning');
+        if (level === 'sub' && !flags.delete_sub) return alertMsg('No permission to delete Sub Service', 'warning');
+        if (level === 'micro' && !flags.delete_micro) return alertMsg('No permission to delete Micro Service', 'warning');
+        $('#treeDeleteLevel').val(level);
+        $('#treeDeleteId').val(id);
+        $('#treeDeleteExpected').text(id);
+        $('#treeDeleteTyped').val('');
+        $('#treeDeleteConfirm').prop('checked', false);
+        syncDeleteSave();
+        $('#treeDeleteTitle').html('<i class="fas fa-trash"></i><span>Delete ' + (level === 'primary' ? 'Primary' : level === 'sub' ? 'Sub' : 'Micro') + '</span>');
+        $('#treeDeleteMessage').text((name || 'This item') + ' will be removed from the tree.');
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('treeDeleteModal')).show();
+    }
+    function selectedLevel($btn) {
+        var level = $btn.attr('data-level') || $btn.data('level');
+        var map = {primary: '#service_select', sub: '#subservice_select', micro: '#microservice_select'};
+        var $sel = $(map[level]);
+        var id = $sel.val();
+        if (!id) {
+            alertMsg('Select an item first', 'warning');
+            return null;
+        }
+        return {
+            level: level,
+            id: id,
+            name: ($sel.find('option:selected').text() || '').trim(),
+            primaryId: $('#service_select').val(),
+            subId: $('#subservice_select').val()
+        };
+    }
+    function bindNetwork(network) {
+        if (!network || !network.on) return;
+        network.on('click', function(params) {
+            var hint = document.getElementById('treeNodeHint');
+            var bar = document.getElementById('treeNodeActions');
+            if (!params.nodes || !params.nodes.length) {
+                if (bar) bar.style.display = 'none';
+                if (hint) hint.style.display = 'flex';
+                return;
+            }
+            var nid = String(params.nodes[0]);
+            var level, id;
+            if (nid.indexOf('ss-') === 0) { level = 'sub'; id = nid.slice(3); }
+            else if (nid.indexOf('ms-') === 0) { level = 'micro'; id = nid.slice(3); }
+            else if (nid.indexOf('s-') === 0 && nid.indexOf('sn-') !== 0) { level = 'primary'; id = nid.slice(2); }
+            else {
+                if (bar) bar.style.display = 'none';
+                if (hint) hint.style.display = 'flex';
+                return;
+            }
+            var name = '';
+            try {
+                var n = network.body.data.nodes.get(nid);
+                name = n && n.label ? String(n.label).split('\n')[0] : '';
+            } catch (e) {}
+            pendingNode = {level: level, id: id, name: name};
+            if (bar) {
+                var canEdit = !!flags['edit_' + level];
+                var canDel = !!flags['delete_' + level];
+                setPill($('#treeNodePill'), level);
+                document.getElementById('treeNodeActionLabel').textContent = name + '  ·  ' + id;
+                document.getElementById('treeNodeBtnEdit').style.display = canEdit ? '' : 'none';
+                document.getElementById('treeNodeBtnDelete').style.display = canDel ? '' : 'none';
+                if (hint) hint.style.display = 'none';
+                bar.style.display = (canEdit || canDel) ? 'flex' : 'none';
+                if (!canEdit && !canDel && hint) hint.style.display = 'flex';
+            }
+        });
+    }
+
+    $(document).on('change', '#treeEditPrimary', function() {
+        if ($('#treeEditLevel').val() === 'sub') refreshPreview();
+    });
+    $(document).on('change', '#treeEditParentPrimary', function() {
+        if ($('#treeEditLevel').val() === 'micro') loadSubsForPrimary($(this).val(), null);
+    });
+    $(document).on('change', '#treeEditSub', refreshPreview);
+    $(document).on('change', '#treeEditConfirm', syncEditSave);
+    $(document).on('change input', '#treeDeleteConfirm, #treeDeleteTyped', syncDeleteSave);
+    $(document).on('change', '#service_select, #subservice_select, #microservice_select', syncFieldButtons);
+    syncFieldButtons();
+    $(document).on('click', '#treeEditSave', function() {
+        if (!$('#treeEditConfirm').is(':checked')) return alertMsg('Please confirm the change.', 'warning');
+        var level = $('#treeEditLevel').val();
+        var data = {
+            csrfmiddlewaretoken: csrf,
+            confirm: 'yes',
+            level: level,
+            id: $('#treeEditId').val(),
+            name: $('#treeEditName').val()
+        };
+        if (level === 'sub') data.new_primary_id = $('#treeEditPrimary').val();
+        if (level === 'micro') data.new_sub_id = $('#treeEditSub').val();
+        $.post(urls.edit, data).done(function(res) {
+            if (!res.success) return alertMsg(res.message || 'Save failed', 'danger');
+            alertMsg(res.message || 'Saved', 'success');
+            var modal = bootstrap.Modal.getInstance(document.getElementById('treeEditModal'));
+            if (modal) modal.hide();
+            window.location.reload();
+        }).fail(function() { alertMsg('Server error', 'danger'); });
+    });
+    $(document).on('click', '#treeDeleteSave', function() {
+        if (!$('#treeDeleteConfirm').is(':checked')) return alertMsg('Please confirm deletion.', 'warning');
+        $.post(urls.remove, {
+            csrfmiddlewaretoken: csrf,
+            confirm: 'yes',
+            level: $('#treeDeleteLevel').val(),
+            id: $('#treeDeleteId').val(),
+            confirm_code: $('#treeDeleteTyped').val()
+        }).done(function(res) {
+            if (!res.success) return alertMsg(res.message || 'Delete failed', 'danger');
+            alertMsg(res.message || 'Deleted', 'success');
+            var modal = bootstrap.Modal.getInstance(document.getElementById('treeDeleteModal'));
+            if (modal) modal.hide();
+            window.location.reload();
+        }).fail(function() { alertMsg('Server error', 'danger'); });
+    });
+    $(document).on('click', '.btn-tree-edit', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        var sel = selectedLevel($(this));
+        if (!sel) return;
+        openEdit(sel.level, sel.id, sel.name, {primaryId: sel.primaryId, subId: sel.subId});
+    });
+    $(document).on('click', '.btn-tree-del', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        var sel = selectedLevel($(this));
+        if (!sel) return;
+        openDelete(sel.level, sel.id, sel.name);
+    });
+    $(document).on('click', '#treeNodeBtnEdit', function(e) {
+        e.preventDefault();
+        if (!pendingNode) return;
+        openEdit(pendingNode.level, pendingNode.id, pendingNode.name, {
+            primaryId: $('#service_select').val(),
+            subId: $('#subservice_select').val()
+        });
+    });
+    $(document).on('click', '#treeNodeBtnDelete', function(e) {
+        e.preventDefault();
+        if (!pendingNode) return;
+        openDelete(pendingNode.level, pendingNode.id, pendingNode.name);
+    });
+
+    return {
+        flags: flags,
+        openEdit: openEdit,
+        openDelete: openDelete,
+        bindNetwork: bindNetwork
+    };
+})();
+</script>

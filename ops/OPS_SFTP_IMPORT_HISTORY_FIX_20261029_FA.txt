@@ -1,0 +1,57 @@
+================================================================================
+  Fix import backfill + SFTP→SDM_Data + historical table counts
+  تاریخ: 2026-10-29
+================================================================================
+
+چه چیزی درست شد
+  1) خطای TypeError در backfill ticket_id (executemany / ? vs %s) رفع شد
+  2) مسیر عادی ops: SFTP (صفحه Ticket Analysis New — SFTP) →
+     دانلود و REPLACE فایل‌ها در services\SDM_Data → upsert tan_sftp_* →
+     رفرش All Tickets / Workflow / QA + ویوهای Power BI FAST
+  3) تاریخچه تعداد رکورد هر CSV/جدول بعد از هر sync موفق در
+     dbo.ticket_analysis_new_table_history ذخیره می‌شود (CSV روی دیسک جایگزین
+     می‌شود؛ تاریخچه در DB می‌ماند)
+
+روی سرور عملیاتی (10.19.159.81)
+--------------------------------------------------------------------------------
+A) فایل‌های کد را merge کنید (از همین پکیج hotfix):
+   services\ticket_analysis_new_import.py
+   services\ticket_analysis_new_management.py
+   services\models.py
+   services\migrations\0101_tan_table_history.py
+   services\templates\services\ticket_analysis_new_sftp_management.html
+   services\ticket_analysis_new_bi_capacity_fast.py   (اگر قبلاً نگرفته‌اید)
+
+B) Migrate:
+   cd C:\NewProject\ServiceManager\ServiceManager
+   ..\WF\Scripts\Activate.ps1
+   python manage.py migrate services 0101_tan_table_history
+
+C) اگر import قبلی failed شده بود:
+   python manage.py clear_tan_stuck_import --force
+
+D) مسیر پیشنهادی بعد از این (آنلاین هر ۵ ساعت):
+   1) در UI: Ticket Analysis New → SFTP Management
+   2) Host/Port/User/Password/Remote path را Save کنید
+   3) sync_interval_minutes = 300 (۵ ساعت) و Sync enabled
+   4) «Force full sync» یک‌بار بزنید (یا Sync now)
+
+   Waitress باید بالا باشد تا scheduler هر ۵ ساعت از SFTP بکشد.
+   فایل‌ها با همان نام در services\SDM_Data overwrite می‌شوند.
+
+E) اگر فقط CSVهای لوکال را دوباره می‌خواهید (بدون SFTP):
+   $env:TAN_SFTP_ALLOW_LOCAL_SOURCE='1'
+   powershell -ExecutionPolicy Bypass -File .\ops\scripts\import_sdm_data_local.ps1
+
+تأیید تاریخچه
+  SELECT TOP 50 * FROM dbo.ticket_analysis_new_table_history WITH (NOLOCK)
+  ORDER BY captured_at DESC, filename;
+
+  یا در همان صفحه SFTP Management بخش «Import history».
+
+Power BI (بعد از sync موفق)
+  dbo.VW_TAN_PBI_WORKFLOW_STEPS_CURRENT
+  dbo.VW_TAN_PBI_DELIVERY_CURRENT
+  dbo.VW_TAN_PBI_CAPACITY_CURRENT
+
+================================================================================

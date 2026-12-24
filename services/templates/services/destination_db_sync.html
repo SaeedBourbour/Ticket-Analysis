@@ -1,0 +1,608 @@
+{% extends 'services/base.html' %}
+{% block title %}Destination DB Sync{% endblock %}
+
+{% block extra_css %}
+<style>
+.dds-page {
+    --dds-primary: #263367;
+    --dds-accent: #f97316;
+    --dds-surface: #f8fafc;
+    --dds-border: #e2e8f0;
+    --dds-muted: #475569;
+}
+.dds-hero {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.25rem;
+}
+.dds-hero h2 {
+    margin: 0;
+    font-size: 1.55rem;
+    font-weight: 700;
+    color: var(--dds-primary);
+    letter-spacing: -0.02em;
+}
+.dds-hero p {
+    margin: 0.35rem 0 0;
+    color: var(--dds-muted);
+    font-size: 0.92rem;
+    max-width: 52rem;
+    line-height: 1.45;
+}
+.dds-hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.4rem 0.75rem;
+    border-radius: 999px;
+    background: #e6f6fd;
+    color: var(--dds-primary);
+    font-size: 0.78rem;
+    font-weight: 650;
+    white-space: nowrap;
+}
+.dds-panel {
+    border: 1px solid var(--dds-border);
+    border-radius: 12px;
+    background: #fff;
+    overflow: hidden;
+    height: 100%;
+    box-shadow: none;
+}
+.dds-panel-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.85rem;
+    padding: 1.05rem 1.2rem;
+    border-bottom: 1px solid var(--dds-border);
+    background: linear-gradient(180deg, #f8fafc 0%, #fff 100%);
+}
+.dds-panel-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    background: #e6f6fd;
+    color: var(--dds-primary);
+}
+.dds-panel-icon.accent {
+    background: #fff7ed;
+    color: var(--dds-accent);
+}
+.dds-panel-head h3 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 650;
+    color: var(--dds-primary);
+}
+.dds-panel-head p {
+    margin: 0.2rem 0 0;
+    font-size: 0.8rem;
+    color: var(--dds-muted);
+    line-height: 1.4;
+}
+.dds-panel-body { padding: 1.15rem 1.2rem 1.25rem; }
+.dds-page .form-label {
+    color: var(--dds-primary);
+    font-weight: 600;
+    font-size: 0.86rem;
+}
+.dds-page .form-control,
+.dds-page .form-select {
+    border-color: var(--dds-border);
+    border-radius: 8px;
+}
+.dds-page .form-control:focus,
+.dds-page .form-select:focus {
+    border-color: #99ddf7;
+    box-shadow: 0 0 0 0.2rem rgba(38, 51, 103, 0.12);
+}
+.dds-hint {
+    display: flex;
+    gap: 0.65rem;
+    align-items: flex-start;
+    padding: 0.75rem 0.9rem;
+    border-radius: 8px;
+    background: #e6f6fd;
+    border: 1px solid #99ddf7;
+    color: #003b57;
+    font-size: 0.84rem;
+    line-height: 1.45;
+    margin-bottom: 1rem;
+}
+.dds-hint i { margin-top: 0.15rem; color: var(--dds-primary); }
+.dds-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+    margin-top: 0.35rem;
+}
+.dds-btn-primary {
+    background: var(--dds-primary) !important;
+    border-color: var(--dds-primary) !important;
+    color: #fff !important;
+    font-weight: 600;
+    border-radius: 8px;
+    padding: 0.45rem 0.95rem;
+}
+.dds-btn-primary:hover { background: #1c274f !important; border-color: #1c274f !important; }
+.dds-btn-run {
+    background: #fff !important;
+    border: 1px solid var(--dds-primary) !important;
+    color: var(--dds-primary) !important;
+    font-weight: 600;
+    border-radius: 8px;
+    padding: 0.45rem 0.95rem;
+}
+.dds-btn-run:hover:not(:disabled) {
+    background: var(--dds-primary) !important;
+    color: #fff !important;
+}
+.dds-btn-run:disabled { opacity: 0.45; cursor: not-allowed; }
+.dds-btn-ghost {
+    background: #fff !important;
+    border: 1px solid #cbd5e1 !important;
+    color: #334155 !important;
+    font-weight: 600;
+    border-radius: 8px;
+    padding: 0.45rem 0.95rem;
+}
+.dds-btn-ghost:hover { background: #f8fafc !important; }
+.dds-mappings-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    margin-bottom: 0.55rem;
+}
+.dds-mapping-row {
+    border: 1px solid var(--dds-border);
+    border-radius: 10px;
+    background: var(--dds-surface);
+    padding: 0.85rem 0.95rem;
+    margin-bottom: 0.65rem;
+}
+.dds-mapping-row-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.65rem;
+}
+.dds-mapping-row-title {
+    font-size: 0.82rem;
+    font-weight: 650;
+    color: var(--dds-primary);
+}
+.dds-table thead th {
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--dds-muted);
+    font-weight: 650;
+    border-bottom-color: var(--dds-border);
+    white-space: nowrap;
+}
+.dds-table td { vertical-align: middle; font-size: 0.9rem; }
+.dds-table code {
+    background: #e6f6fd;
+    color: var(--dds-primary);
+    padding: 0.15rem 0.4rem;
+    border-radius: 4px;
+    font-size: 0.82rem;
+}
+.dds-badge-ok {
+    background: #dcfce7 !important;
+    color: #166534 !important;
+    font-weight: 650;
+}
+.dds-badge-err {
+    background: #fee2e2 !important;
+    color: #991b1b !important;
+    font-weight: 650;
+}
+.dds-empty {
+    text-align: center;
+    color: var(--dds-muted);
+    padding: 2.25rem 1rem;
+}
+.dds-empty i {
+    display: block;
+    font-size: 1.6rem;
+    color: #94a3b8;
+    margin-bottom: 0.5rem;
+}
+#formMessage { border-radius: 8px; }
+@media (max-width: 767px) {
+    .dds-actions .btn { width: 100%; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dds-page">
+    <div class="dds-hero">
+        <div>
+            <h2><i class="fas fa-exchange-alt me-2"></i>Destination DB Sync</h2>
+            <p>
+                Push <strong>CodeProject</strong>, <strong>servicedeliveryId</strong>,
+                <strong>service_delivery_Date</strong>, and <strong>Delivered By</strong>
+                (<code>DeleiverdBy</code> on destination) from Mediator / delivery records
+                into the destination SQL Server tables.
+            </p>
+        </div>
+        <span class="dds-hero-badge"><i class="fas fa-database"></i>Mediator → Destination</span>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-xl-6">
+            <div class="dds-panel">
+                <div class="dds-panel-head">
+                    <span class="dds-panel-icon"><i class="fas fa-sliders-h"></i></span>
+                    <div>
+                        <h3>Configuration</h3>
+                        <p>Connection details, schedule, and table mappings for one sync target.</p>
+                    </div>
+                </div>
+                <div class="dds-panel-body">
+                    <div class="dds-hint">
+                        <i class="fas fa-lightbulb"></i>
+                        <div>
+                            Leave host / user / password empty to reuse the default WF database server credentials.
+                            Password is only overwritten when you enter a new value while editing.
+                        </div>
+                    </div>
+
+                    <form id="syncConfigForm">
+                        {% csrf_token %}
+                        <input type="hidden" name="config_id" id="configId">
+                        <input type="hidden" name="table_mappings_json" id="tableMappingsJson">
+
+                        <div class="mb-3">
+                            <label class="form-label" for="configName">Title</label>
+                            <input class="form-control" name="name" id="configName" required placeholder="e.g. Resource production sync">
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label" for="destDbName">Destination database <span class="text-danger">*</span></label>
+                            <input class="form-control" name="dest_db_name" id="destDbName" required placeholder="Destination DB name">
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label" for="destDbHost">Host (optional)</label>
+                            <input class="form-control" name="dest_db_host" id="destDbHost" placeholder="Blank = same server as WF">
+                        </div>
+
+                        <div class="row mb-3 g-2">
+                            <div class="col-md-4">
+                                <label class="form-label" for="destDbPort">Port</label>
+                                <input class="form-control" name="dest_db_port" id="destDbPort" placeholder="1433">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label" for="destDbUser">User</label>
+                                <input class="form-control" name="dest_db_user" id="destDbUser" placeholder="Optional">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label" for="destDbPassword">Password</label>
+                                <input type="password" class="form-control" name="dest_db_password" id="destDbPassword" placeholder="Optional">
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label" for="scheduleMode">Automatic schedule</label>
+                            <select class="form-select" name="schedule_mode" id="scheduleMode">
+                                {% for val, label in schedule_choices %}
+                                <option value="{{ val }}">{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" name="is_enabled" value="1" id="isEnabled" checked>
+                            <label class="form-check-label" for="isEnabled">Enabled</label>
+                        </div>
+
+                        <div class="mb-3">
+                            <div class="dds-mappings-toolbar">
+                                <label class="form-label mb-0">Table mappings (source → destination)</label>
+                                <button type="button" class="btn btn-sm dds-btn-run" id="btnAddMapping">
+                                    <i class="fas fa-plus me-1"></i>Add table
+                                </button>
+                            </div>
+                            <p class="form-text small text-muted mb-2">
+                                For each row, set the Mediator table in WF and the matching destination table.
+                            </p>
+                            <div id="mappingsContainer"></div>
+                        </div>
+
+                        <div class="dds-actions">
+                            <button type="submit" class="btn dds-btn-primary" id="btnSaveConfig">
+                                <i class="fas fa-save me-1"></i>Save
+                            </button>
+                            <button type="button" class="btn dds-btn-run" id="btnRunSync" disabled>
+                                <i class="fas fa-sync me-1"></i>Run sync
+                            </button>
+                            <button type="button" class="btn dds-btn-ghost" id="btnNewConfig">
+                                <i class="fas fa-file me-1"></i>New
+                            </button>
+                        </div>
+                    </form>
+                    <div id="formMessage" class="mt-3" style="display:none;"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-6">
+            <div class="dds-panel">
+                <div class="dds-panel-head">
+                    <span class="dds-panel-icon accent"><i class="fas fa-list"></i></span>
+                    <div>
+                        <h3>Saved configurations</h3>
+                        <p>Edit an existing sync target or remove ones you no longer need.</p>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0 align-middle dds-table">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Title</th>
+                                <th>Database</th>
+                                <th>Schedule</th>
+                                <th>Last run</th>
+                                <th>Status</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for c in configs %}
+                            <tr>
+                                <td><strong>{{ c.name }}</strong></td>
+                                <td><code>{{ c.dest_db_name }}</code></td>
+                                <td>{{ c.get_schedule_mode_display }}</td>
+                                <td class="small text-muted">
+                                    {% if c.last_run_at %}{{ c.last_run_at|date:"Y-m-d H:i" }}{% else %}—{% endif %}
+                                </td>
+                                <td>
+                                    {% if c.last_run_status == 'success' %}
+                                    <span class="badge dds-badge-ok">Success</span>
+                                    {% elif c.last_run_status == 'error' %}
+                                    <span class="badge dds-badge-err">Error</span>
+                                    {% else %}—{% endif %}
+                                </td>
+                                <td class="text-nowrap text-end">
+                                    <button type="button" class="btn btn-sm btn-outline-primary btn-edit-config"
+                                            data-id="{{ c.pk }}"
+                                            data-url="{% url 'ajax_get_destination_sync_config' c.pk %}">
+                                        <i class="fas fa-edit me-1"></i>Edit
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-outline-danger btn-delete-config"
+                                            data-id="{{ c.pk }}">
+                                        <i class="fas fa-trash me-1"></i>Delete
+                                    </button>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="6">
+                                    <div class="dds-empty">
+                                        <i class="fas fa-inbox"></i>
+                                        No configurations yet. Create one on the left.
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<template id="mappingRowTpl">
+    <div class="dds-mapping-row mapping-row">
+        <div class="dds-mapping-row-head">
+            <strong class="dds-mapping-row-title mapping-row-title">Table</strong>
+            <button type="button" class="btn btn-sm btn-outline-danger btn-remove-mapping" title="Remove">
+                <i class="fas fa-trash"></i>
+            </button>
+        </div>
+        <div class="row g-2">
+            <div class="col-md-6">
+                <label class="form-label small mb-0">Mediator table (WF)</label>
+                <input type="text" class="form-control form-control-sm fld-mediator" placeholder="Mediator_VM_ID">
+            </div>
+            <div class="col-md-6">
+                <label class="form-label small mb-0">Destination table</label>
+                <input type="text" class="form-control form-control-sm fld-dest" placeholder="Virtual_Machines">
+            </div>
+            <div class="col-md-6">
+                <label class="form-label small mb-0">Schema</label>
+                <input type="text" class="form-control form-control-sm fld-schema" value="dbo">
+            </div>
+            <div class="col-md-6">
+                <label class="form-label small mb-0">Key column</label>
+                <input type="text" class="form-control form-control-sm fld-key" value="ID_Main">
+            </div>
+        </div>
+    </div>
+</template>
+{% endblock %}
+
+{% block extra_js %}
+{{ default_mappings|json_script:"default-mappings-data" }}
+<script>
+(function () {
+    var csrf = document.querySelector('[name=csrfmiddlewaretoken]').value;
+    var form = document.getElementById('syncConfigForm');
+    var configIdEl = document.getElementById('configId');
+    var btnRun = document.getElementById('btnRunSync');
+    var msgEl = document.getElementById('formMessage');
+    var container = document.getElementById('mappingsContainer');
+    var hiddenJson = document.getElementById('tableMappingsJson');
+    var tpl = document.getElementById('mappingRowTpl');
+    var defaultMappings = JSON.parse(document.getElementById('default-mappings-data').textContent);
+
+    function showMsg(t, ok) {
+        msgEl.className = 'mt-3 alert alert-' + (ok ? 'success' : 'danger');
+        msgEl.textContent = t;
+        msgEl.style.display = 'block';
+    }
+
+    function addMappingRow(data, idx) {
+        var node = tpl.content.cloneNode(true);
+        var row = node.querySelector('.mapping-row');
+        if (data) {
+            row.querySelector('.fld-mediator').value = data.mediator_table || '';
+            row.querySelector('.fld-dest').value = data.dest_table || '';
+            row.querySelector('.fld-schema').value = data.schema_name || 'dbo';
+            row.querySelector('.fld-key').value = data.key_column || 'ID_Main';
+        }
+        var n = (idx != null ? idx : container.querySelectorAll('.mapping-row').length) + 1;
+        row.querySelector('.mapping-row-title').textContent = 'Table ' + n;
+        row.querySelector('.btn-remove-mapping').addEventListener('click', function () {
+            row.remove();
+            reindexMappingTitles();
+        });
+        container.appendChild(node);
+    }
+
+    function reindexMappingTitles() {
+        container.querySelectorAll('.mapping-row').forEach(function (row, i) {
+            row.querySelector('.mapping-row-title').textContent = 'Table ' + (i + 1);
+        });
+    }
+
+    function loadMappings(list) {
+        container.innerHTML = '';
+        var arr = list && list.length ? list : defaultMappings;
+        arr.forEach(function (m, i) { addMappingRow(m, i); });
+        if (!arr.length) addMappingRow(null, 0);
+    }
+
+    function collectMappings() {
+        var list = [];
+        container.querySelectorAll('.mapping-row').forEach(function (row) {
+            var mediator = (row.querySelector('.fld-mediator').value || '').trim();
+            var dest = (row.querySelector('.fld-dest').value || '').trim();
+            var schema = (row.querySelector('.fld-schema').value || '').trim() || 'dbo';
+            var key = (row.querySelector('.fld-key').value || '').trim() || 'ID_Main';
+            if (!mediator && !dest) return;
+            list.push({
+                mediator_table: mediator,
+                dest_table: dest,
+                schema_name: schema,
+                key_column: key
+            });
+        });
+        return list;
+    }
+
+    document.getElementById('btnAddMapping').addEventListener('click', function () {
+        addMappingRow({ schema_name: 'dbo', key_column: 'ID_Main' });
+        reindexMappingTitles();
+    });
+
+    loadMappings(defaultMappings);
+
+    form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var list = collectMappings();
+        if (!list.length) {
+            showMsg('Add at least one table mapping with both Mediator and destination tables.', false);
+            return;
+        }
+        for (var i = 0; i < list.length; i++) {
+            if (!list[i].mediator_table || !list[i].dest_table) {
+                showMsg('Row ' + (i + 1) + ': Mediator and destination tables are required.', false);
+                return;
+            }
+        }
+        hiddenJson.value = JSON.stringify(list);
+        fetch('{% url "ajax_save_destination_sync_config" %}', {
+            method: 'POST',
+            headers: { 'X-CSRFToken': csrf },
+            body: new FormData(form)
+        })
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+                if (!d.success) { showMsg(d.message, false); return; }
+                configIdEl.value = d.config_id;
+                btnRun.disabled = false;
+                showMsg(d.message, true);
+                setTimeout(function () { location.reload(); }, 800);
+            });
+    });
+
+    btnRun.addEventListener('click', function () {
+        if (!configIdEl.value) return;
+        btnRun.disabled = true;
+        var fd = new FormData();
+        fd.append('config_id', configIdEl.value);
+        fetch('{% url "ajax_run_destination_sync" %}', {
+            method: 'POST',
+            headers: { 'X-CSRFToken': csrf },
+            body: fd
+        })
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+                btnRun.disabled = false;
+                showMsg(d.message, !!d.success);
+                if (d.success) setTimeout(function () { location.reload(); }, 1200);
+            });
+    });
+
+    document.getElementById('btnNewConfig').addEventListener('click', function () {
+        configIdEl.value = '';
+        form.reset();
+        document.getElementById('isEnabled').checked = true;
+        btnRun.disabled = true;
+        msgEl.style.display = 'none';
+        loadMappings(defaultMappings);
+    });
+
+    document.querySelectorAll('.btn-edit-config').forEach(function (b) {
+        b.addEventListener('click', function () {
+            fetch(this.getAttribute('data-url'))
+                .then(function (r) { return r.json(); })
+                .then(function (d) {
+                    if (!d.success) { showMsg(d.message || 'Error loading configuration', false); return; }
+                    var c = d.config;
+                    configIdEl.value = c.id;
+                    document.getElementById('configName').value = c.name;
+                    document.getElementById('destDbName').value = c.dest_db_name;
+                    document.getElementById('destDbHost').value = c.dest_db_host || '';
+                    document.getElementById('destDbPort').value = c.dest_db_port || '';
+                    document.getElementById('destDbUser').value = c.dest_db_user || '';
+                    document.getElementById('destDbPassword').value = c.dest_db_password || '';
+                    document.getElementById('scheduleMode').value = c.schedule_mode;
+                    document.getElementById('isEnabled').checked = !!c.is_enabled;
+                    loadMappings(c.table_mappings || []);
+                    btnRun.disabled = false;
+                    msgEl.style.display = 'none';
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                });
+        });
+    });
+
+    document.querySelectorAll('.btn-delete-config').forEach(function (b) {
+        b.addEventListener('click', function () {
+            if (!confirm('Delete this configuration?')) return;
+            var fd = new FormData();
+            fd.append('config_id', this.getAttribute('data-id'));
+            fetch('{% url "ajax_delete_destination_sync_config" %}', {
+                method: 'POST',
+                headers: { 'X-CSRFToken': csrf },
+                body: fd
+            }).then(function () { location.reload(); });
+        });
+    });
+})();
+</script>
+{% endblock %}

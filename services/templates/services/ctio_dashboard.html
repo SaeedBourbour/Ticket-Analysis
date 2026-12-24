@@ -1,0 +1,1139 @@
+{% extends 'services/base.html' %}
+{% load static %}
+
+{% block title %}CTIO Dashboard{% endblock %}
+
+{% block extra_css %}
+<link href="{% static 'services/css/select2.min.css' %}" rel="stylesheet" />
+<style>
+    :root {
+        --ctio-bg: #f8fafc;
+        --ctio-surface: #ffffff;
+        --ctio-border: rgba(15, 23, 42, 0.08);
+        --ctio-text: #0f172a;
+        --ctio-muted: #64748b;
+        --ctio-accent: #1a73e8;
+        --ctio-accent-soft: #e8f0fe;
+        --ctio-radius: 16px;
+        --ctio-shadow: 0 1px 2px rgba(15,23,42,.04), 0 8px 24px rgba(15,23,42,.06);
+    }
+    .ctio-page {
+        background:
+            radial-gradient(ellipse 90% 50% at 10% -10%, rgba(26, 115, 232, 0.07), transparent),
+            radial-gradient(ellipse 70% 40% at 95% 20%, rgba(20, 184, 166, 0.06), transparent),
+            var(--ctio-bg);
+        min-height: calc(100vh - 120px);
+        padding-bottom: 3rem;
+    }
+    .ctio-topbar {
+        background: var(--ctio-surface);
+        border-bottom: 1px solid var(--ctio-border);
+        padding: 1rem 0;
+        position: sticky;
+        top: 0;
+        z-index: 100;
+        backdrop-filter: blur(8px);
+    }
+    .ctio-topbar__inner {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+    }
+    .ctio-topbar__title {
+        font-size: 1.35rem;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+        margin: 0;
+        color: var(--ctio-text);
+    }
+    .ctio-topbar__meta {
+        font-size: 0.8125rem;
+        color: var(--ctio-muted);
+    }
+    .ctio-body { padding-top: 1.5rem; }
+
+    /* Side-by-side filter row */
+    .ctio-filters-row {
+        display: grid;
+        grid-template-columns: minmax(280px, 0.95fr) minmax(320px, 1.25fr);
+        gap: 1rem;
+        margin-bottom: 1.25rem;
+        align-items: stretch;
+    }
+    @media (max-width: 991px) {
+        .ctio-filters-row { grid-template-columns: 1fr; }
+    }
+
+    .ctio-filter-panel {
+        background: var(--ctio-surface);
+        border: 1px solid var(--ctio-border);
+        border-radius: var(--ctio-radius);
+        box-shadow: var(--ctio-shadow);
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        margin-bottom: 0;
+    }
+    .ctio-filter-panel__head {
+        padding: 0.75rem 1rem;
+        border-bottom: 1px solid var(--ctio-border);
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-weight: 600;
+        font-size: 0.8125rem;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--ctio-text);
+        background: linear-gradient(90deg, var(--ctio-accent-soft), transparent);
+    }
+    .ctio-filter-panel__head i { color: var(--ctio-accent); opacity: 0.85; }
+    .ctio-filter-panel__body {
+        padding: 1rem;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+    }
+
+    .ctio-mode-pills {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.35rem;
+        margin-bottom: 0;
+    }
+    .ctio-mode-pill {
+        border: 1px solid var(--ctio-border);
+        background: #f8fafc;
+        color: var(--ctio-muted);
+        font-size: 0.75rem;
+        font-weight: 500;
+        padding: 0.3rem 0.75rem;
+        border-radius: 999px;
+        cursor: pointer;
+        transition: all 0.15s ease;
+    }
+    .ctio-mode-pill:hover { border-color: #93c5fd; color: var(--ctio-accent); }
+    .ctio-mode-pill.is-active {
+        background: var(--ctio-accent);
+        border-color: var(--ctio-accent);
+        color: #fff;
+        box-shadow: 0 2px 8px rgba(26, 115, 232, 0.25);
+    }
+
+    .ctio-date-controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.65rem;
+        align-items: flex-end;
+    }
+    .ctio-field { min-width: 0; flex: 1 1 120px; }
+    .ctio-field label {
+        display: block;
+        font-size: 0.7rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--ctio-muted);
+        margin-bottom: 0.25rem;
+    }
+    .ctio-field .form-select,
+    .ctio-field .form-control {
+        font-size: 0.8125rem;
+        border-radius: 10px;
+        border-color: var(--ctio-border);
+    }
+
+    .ctio-dim-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 0.65rem;
+    }
+    @media (min-width: 1200px) {
+        .ctio-dim-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+    @media (max-width: 575px) {
+        .ctio-dim-grid { grid-template-columns: 1fr; }
+    }
+    .ctio-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-top: auto;
+        padding-top: 0.5rem;
+    }
+    .ctio-actions .btn { font-size: 0.8125rem; }
+
+    .ctio-kpi-row {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+        gap: 1rem;
+        margin-bottom: 1.25rem;
+    }
+    .ctio-kpi {
+        background: var(--ctio-surface);
+        border: 1px solid var(--ctio-border);
+        border-radius: var(--ctio-radius);
+        padding: 1.1rem 1.2rem;
+        box-shadow: var(--ctio-shadow);
+        transition: transform 0.25s ease, box-shadow 0.25s ease;
+        animation: ctioFadeUp 0.45s ease backwards;
+    }
+    .ctio-kpi:nth-child(1) { animation-delay: 0.05s; }
+    .ctio-kpi:nth-child(2) { animation-delay: 0.1s; }
+    .ctio-kpi:nth-child(3) { animation-delay: 0.15s; }
+    .ctio-kpi:nth-child(4) { animation-delay: 0.2s; }
+    .ctio-kpi:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08), 0 12px 32px rgba(15, 23, 42, 0.06);
+    }
+    .ctio-kpi--primary {
+        background: linear-gradient(135deg, #1a73e8 0%, #4285f4 100%);
+        border: none;
+        color: #fff;
+    }
+    .ctio-kpi__label {
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        opacity: 0.85;
+        margin-bottom: 0.35rem;
+    }
+    .ctio-kpi__value {
+        font-size: 1.85rem;
+        font-weight: 600;
+        letter-spacing: -0.03em;
+        line-height: 1.1;
+    }
+    .ctio-kpi:not(.ctio-kpi--primary) .ctio-kpi__label { color: var(--ctio-muted); }
+    .ctio-kpi:not(.ctio-kpi--primary) .ctio-kpi__value { color: var(--ctio-text); }
+    .ctio-kpi--pmr .ctio-kpi__value { color: #3b82f6; }
+    .ctio-kpi--vmr .ctio-kpi__value { color: #14b8a6; }
+    .ctio-kpi--ocp .ctio-kpi__value { color: #f97316; }
+
+    @keyframes ctioFadeUp {
+        from { opacity: 0; transform: translateY(12px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes ctioPulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.55; }
+    }
+    @keyframes ctioPyramidIn {
+        from { opacity: 0; transform: scale(0.92); }
+        to { opacity: 1; transform: scale(1); }
+    }
+
+    /* Cloud Service Model — reference-style board */
+    .ctio-csm-board {
+        position: relative;
+        padding: 0.75rem 1rem 1rem;
+        min-height: 460px;
+    }
+    .ctio-csm-board__inner {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(320px, 48%) minmax(0, 1fr);
+        gap: 0 1.25rem;
+        align-items: stretch;
+        width: 100%;
+        max-width: none;
+        margin: 0;
+    }
+    @media (max-width: 860px) {
+        .ctio-csm-board__inner {
+            grid-template-columns: 1fr;
+            gap: 1.25rem;
+        }
+        .ctio-csm-board__center { order: -1; }
+        .ctio-csm-board__svg-wrap { max-width: 340px; margin: 0 auto; }
+    }
+    .ctio-csm-board__side {
+        display: grid;
+        grid-template-rows: repeat(3, 1fr);
+    }
+    .ctio-csm-row {
+        display: flex;
+        align-items: center;
+        min-height: 140px;
+        padding: 0.5rem 0;
+        border-bottom: 1px dashed rgba(148, 163, 184, 0.45);
+        animation: ctioFadeUp 0.55s ease backwards;
+    }
+    .ctio-csm-row:nth-child(1) { animation-delay: 0.08s; }
+    .ctio-csm-row:nth-child(2) { animation-delay: 0.16s; }
+    .ctio-csm-row:nth-child(3) { animation-delay: 0.24s; }
+    .ctio-csm-row:last-child { border-bottom: none; }
+    .ctio-csm-board__side--left .ctio-csm-row { justify-content: flex-end; }
+    .ctio-csm-board__side--right .ctio-csm-row { justify-content: flex-start; }
+    .ctio-csm-board__center {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+        min-height: 420px;
+    }
+    .ctio-csm-board__svg-wrap {
+        width: 100%;
+        max-width: min(100%, 520px);
+        aspect-ratio: 200 / 270;
+        animation: ctioPyramidIn 0.7s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+        animation-delay: 0.15s;
+        filter: drop-shadow(0 14px 32px rgba(27, 79, 114, 0.24));
+    }
+    .ctio-csm-board__svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+    }
+    .ctio-csm-band {
+        cursor: default;
+        transition: filter 0.25s ease, opacity 0.25s ease;
+    }
+    .ctio-csm-band.is-clickable { cursor: pointer; }
+    .ctio-csm-band.is-clickable:hover {
+        filter: brightness(1.12);
+    }
+    .ctio-csm-band-label {
+        font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        font-weight: 700;
+        fill: #ffffff;
+        pointer-events: none;
+        letter-spacing: 0.05em;
+    }
+    .ctio-csm-chips {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 0.55rem;
+    }
+    .ctio-csm-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.7rem;
+        padding: 0.55rem 0.85rem 0.55rem 0.55rem;
+        border-radius: 14px;
+        border: 1px solid rgba(226, 232, 240, 0.9);
+        background: #fff;
+        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+        cursor: pointer;
+        transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+        text-align: left;
+    }
+    .ctio-csm-chip:hover {
+        transform: translateX(-3px) translateY(-1px);
+        box-shadow: 0 8px 24px rgba(26, 115, 232, 0.14);
+        border-color: rgba(26, 115, 232, 0.25);
+    }
+    .ctio-csm-chip__icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #fff;
+        font-size: 1.1rem;
+        flex-shrink: 0;
+        background: linear-gradient(145deg, var(--chip-color, #2E86C1), var(--chip-color-dark, #1B4F72));
+        box-shadow: inset 0 1px 0 rgba(255,255,255,0.2);
+    }
+    .ctio-csm-chip__body { display: flex; flex-direction: column; gap: 0.1rem; }
+    .ctio-csm-chip__name {
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: #64748b;
+        letter-spacing: 0.01em;
+    }
+    .ctio-csm-chip__count {
+        font-size: 1.35rem;
+        font-weight: 700;
+        color: #0f172a;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: -0.02em;
+    }
+    .ctio-csm-empty {
+        font-size: 1.25rem;
+        color: #e2e8f0;
+        font-weight: 300;
+        user-select: none;
+    }
+    .ctio-csm-audience {
+        font-size: 1rem;
+        font-weight: 500;
+        color: #334155;
+        line-height: 1.35;
+        margin: 0;
+        padding-left: 0.25rem;
+    }
+    .ctio-csm-audience--saas { color: #5DADE2; }
+    .ctio-csm-audience--paas { color: #2E86C1; }
+    .ctio-csm-audience--iaas { color: #1B4F72; }
+
+    #ctioCloudPyramid.ctio-csm-host {
+        min-height: 480px;
+        padding: 0 0.5rem 0.75rem;
+    }
+    .ctio-chart-card:has(#ctioCloudPyramid) .ctio-chart-card__head {
+        padding-bottom: 0.35rem;
+    }
+
+    .ctio-charts {
+        display: flex;
+        flex-direction: column;
+        gap: 1.25rem;
+        margin-bottom: 1.25rem;
+    }
+    .ctio-chart-card {
+        background: var(--ctio-surface);
+        border: 1px solid var(--ctio-border);
+        border-radius: var(--ctio-radius);
+        box-shadow: var(--ctio-shadow);
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        transition: box-shadow 0.3s ease;
+        animation: ctioFadeUp 0.5s ease backwards;
+    }
+    .ctio-charts .ctio-chart-card:nth-child(1) { animation-delay: 0.12s; }
+    .ctio-charts .ctio-chart-card:nth-child(2) { animation-delay: 0.2s; }
+    .ctio-chart-card:hover {
+        box-shadow: 0 4px 16px rgba(15, 23, 42, 0.07), 0 16px 40px rgba(15, 23, 42, 0.06);
+    }
+    .ctio-chart-card__head {
+        padding: 1rem 1.2rem 0.5rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 0.75rem;
+    }
+    .ctio-chart-card__title {
+        font-size: 1rem;
+        font-weight: 600;
+        margin: 0 0 0.2rem;
+        color: var(--ctio-text);
+    }
+    .ctio-chart-card__desc {
+        font-size: 0.8rem;
+        color: var(--ctio-muted);
+        margin: 0;
+    }
+    .ctio-chart-wrap {
+        flex: 1;
+        min-height: 520px;
+        padding: 0 0.75rem 0.75rem;
+    }
+
+    .ctio-selection-chip {
+        display: none;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.8125rem;
+        padding: 0.35rem 0.65rem;
+        border-radius: 999px;
+        background: var(--ctio-accent-soft);
+        color: #1a56db;
+        font-weight: 500;
+    }
+    .ctio-selection-chip.is-visible { display: inline-flex; }
+
+    .ctio-insights {
+        background: var(--ctio-surface);
+        border: 1px solid var(--ctio-border);
+        border-radius: var(--ctio-radius);
+        box-shadow: var(--ctio-shadow);
+        padding: 1.15rem 1.25rem;
+    }
+    .ctio-insights__title {
+        font-size: 0.9rem;
+        font-weight: 600;
+        margin-bottom: 0.75rem;
+        color: var(--ctio-text);
+    }
+    .ctio-insights ul {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        display: grid;
+        gap: 0.65rem;
+    }
+    .ctio-insight-card {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.65rem;
+        padding: 0.75rem 1rem;
+        background: linear-gradient(135deg, #f8fafc 0%, #fff 100%);
+        border: 1px solid var(--ctio-border);
+        border-radius: 12px;
+        font-size: 0.875rem;
+        color: #334155;
+        line-height: 1.5;
+        animation: ctioFadeUp 0.45s ease backwards;
+    }
+    .ctio-insight-card__icon {
+        color: var(--ctio-accent);
+        margin-top: 0.15rem;
+        flex-shrink: 0;
+        opacity: 0.85;
+    }
+
+    .ctio-loading {
+        position: absolute;
+        inset: 0;
+        background: rgba(255,255,255,0.75);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        z-index: 10;
+        border-radius: var(--ctio-radius);
+    }
+    .ctio-loading.is-active { display: flex; }
+    .ctio-loading.is-active .spinner-border {
+        animation: spinner-border 0.65s linear infinite, ctioPulse 1.2s ease-in-out infinite;
+    }
+    .ctio-chart-card { position: relative; }
+
+    .select2-container--default .select2-selection--multiple {
+        border-radius: 10px;
+        border-color: var(--ctio-border);
+        min-height: 36px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+{{ filter_options|json_script:"ctio-filter-options" }}
+{{ filter_options.tag_majors|json_script:"ctio-tag-majors-data" }}
+
+<div class="ctio-page">
+    <div class="ctio-topbar">
+        <div class="container ctio-topbar__inner">
+            <div>
+                <a href="{% url 'executive_dashboard_hub' %}" class="text-decoration-none text-muted small d-inline-block mb-1">
+                    <i class="fas fa-arrow-left me-1"></i> Dashboard
+                </a>
+                <h1 class="ctio-topbar__title">CTIO Dashboard</h1>
+                <div class="ctio-topbar__meta" id="ctioTopbarMeta">{{ initial_total }} unique ticket(s) · filtered by ticket Create Date</div>
+            </div>
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+            <div class="ctio-selection-chip" id="ctioChartSelectionChip">
+                <span id="ctioChartSelectionText"></span>
+                <button type="button" class="btn btn-sm btn-link p-0 text-primary" id="ctioClearChartSelection" title="Clear chart selection">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <a href="{% url 'export_ctio_dashboard_excel' %}" id="ctioExportExcel" class="btn btn-sm btn-outline-success" title="Download filtered data as Excel">
+                <i class="fas fa-file-excel me-1"></i>Export Excel
+            </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="container ctio-body">
+        <div class="ctio-filters-row">
+        <!-- Date Filter -->
+        <section class="ctio-filter-panel" aria-labelledby="ctioDateFilterTitle">
+            <div class="ctio-filter-panel__head">
+                <i class="fas fa-calendar-alt" aria-hidden="true"></i>
+                <span id="ctioDateFilterTitle">Date Filter · Ticket Create Date</span>
+            </div>
+            <div class="ctio-filter-panel__body">
+                <p class="ctio-filter-hint text-muted small mb-2">Date range uses each ticket&apos;s <strong>Create Date</strong> field.</p>
+                <div class="ctio-mode-pills" role="group" aria-label="Date filter mode" id="ctioDateModePills">
+                    <button type="button" class="ctio-mode-pill is-active" data-mode="year">Year</button>
+                    <button type="button" class="ctio-mode-pill" data-mode="season">Season</button>
+                    <button type="button" class="ctio-mode-pill" data-mode="month">Month</button>
+                    <button type="button" class="ctio-mode-pill" data-mode="week">Week</button>
+                    <button type="button" class="ctio-mode-pill" data-mode="range">Range</button>
+                </div>
+                <div class="ctio-date-controls" id="ctioDateControls">
+                    <div class="ctio-field" data-control="year">
+                        <label for="ctioYear">Year</label>
+                        <select class="form-select form-select-sm" id="ctioYear">
+                            {% for y in filter_options.years %}
+                            <option value="{{ y }}" {% if y|stringformat:"s" == default_year %}selected{% endif %}>{{ y }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="ctio-field d-none" data-control="season">
+                        <label for="ctioSeason">Season</label>
+                        <select class="form-select form-select-sm" id="ctioSeason">
+                            {% for s in filter_options.seasons %}
+                            <option value="{{ s.value }}">{{ s.label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="ctio-field d-none" data-control="month">
+                        <label for="ctioMonth">Month</label>
+                        <select class="form-select form-select-sm" id="ctioMonth">
+                            {% for m in filter_options.months %}
+                            <option value="{{ m.value }}">{{ m.label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="ctio-field d-none" data-control="week">
+                        <label for="ctioWeek">Week</label>
+                        <select class="form-select form-select-sm" id="ctioWeek">
+                            {% for w in filter_options.weeks %}
+                            <option value="{{ w }}">W{{ w }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="ctio-field d-none" data-control="range-from">
+                        <label for="ctioDateFrom">From</label>
+                        <input type="date" class="form-control form-control-sm" id="ctioDateFrom">
+                    </div>
+                    <div class="ctio-field d-none" data-control="range-to">
+                        <label for="ctioDateTo">To</label>
+                        <input type="date" class="form-control form-control-sm" id="ctioDateTo">
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Dimensions -->
+        <section class="ctio-filter-panel" aria-labelledby="ctioDimFilterTitle">
+            <div class="ctio-filter-panel__head">
+                <i class="fas fa-sliders-h" aria-hidden="true"></i>
+                <span id="ctioDimFilterTitle">Dimensions</span>
+            </div>
+            <div class="ctio-filter-panel__body">
+                <div class="ctio-dim-grid">
+                    <div class="ctio-field">
+                        <label for="ctioTicketType">Ticket Type</label>
+                        <select class="form-select form-select-sm ctio-dim-select" id="ctioTicketType" multiple data-placeholder="All types">
+                            {% for t in filter_options.ticket_types %}
+                            <option value="{{ t }}">{{ t }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="ctio-field">
+                        <label for="ctioRequestType">Request Type</label>
+                        <select class="form-select form-select-sm ctio-dim-select" id="ctioRequestType" multiple data-placeholder="All request types">
+                            {% for r in filter_options.request_types %}
+                            <option value="{{ r }}">{{ r }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="ctio-field">
+                        <label for="ctioDomain">Infra Domain</label>
+                        <select class="form-select form-select-sm ctio-dim-select" id="ctioDomain" multiple data-placeholder="All domains">
+                            {% for d in filter_options.domain_categories %}
+                            <option value="{{ d }}">{{ d }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="ctio-field">
+                        <label for="ctioManager">Manager</label>
+                        <select class="form-select form-select-sm ctio-dim-select" id="ctioManager" multiple data-placeholder="All managers">
+                            {% for m in filter_options.managers %}
+                            <option value="{{ m }}">{{ m }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="ctio-field">
+                        <label for="ctioProject">Project Name</label>
+                        <select class="form-select form-select-sm ctio-dim-select" id="ctioProject" multiple data-placeholder="All projects">
+                            {% for p in filter_options.project_names %}
+                            <option value="{{ p }}">{{ p }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="ctio-field">
+                        <label for="ctioTagMajor"><i class="fas fa-tags me-1 text-muted"></i>Major Tag</label>
+                        <select class="form-select form-select-sm" id="ctioTagMajor">
+                            <option value="">All major tags</option>
+                            {% for m in filter_options.tag_majors %}
+                            <option value="{{ m.id }}">{{ m.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="ctio-field">
+                        <label for="ctioTagMinor"><i class="fas fa-tag me-1 text-muted"></i>Minor Tag</label>
+                        <select class="form-select form-select-sm" id="ctioTagMinor" disabled>
+                            <option value="">All minor tags</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="ctio-actions">
+                    <button type="button" class="btn btn-primary btn-sm" id="ctioApplyFilters">
+                        <i class="fas fa-filter me-1"></i> Apply
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" id="ctioResetFilters">Reset</button>
+                </div>
+            </div>
+        </section>
+        </div>
+
+        <!-- KPIs -->
+        <div class="ctio-kpi-row" id="ctioKpiRow">
+            <div class="ctio-kpi ctio-kpi--primary">
+                <div class="ctio-kpi__label">Count of Request</div>
+                <div class="ctio-kpi__value" id="ctioKpiTotal">—</div>
+            </div>
+            <div class="ctio-kpi ctio-kpi--pmr">
+                <div class="ctio-kpi__label">PMR</div>
+                <div class="ctio-kpi__value" id="ctioKpiPmr">—</div>
+            </div>
+            <div class="ctio-kpi ctio-kpi--vmr">
+                <div class="ctio-kpi__label">VMR</div>
+                <div class="ctio-kpi__value" id="ctioKpiVmr">—</div>
+            </div>
+            <div class="ctio-kpi ctio-kpi--ocp">
+                <div class="ctio-kpi__label">OCP</div>
+                <div class="ctio-kpi__value" id="ctioKpiOcp">—</div>
+            </div>
+        </div>
+
+        <!-- Charts -->
+        <div class="ctio-charts">
+            <div class="ctio-chart-card">
+                <div class="ctio-loading" id="ctioSunburstLoading"><div class="spinner-border text-primary"></div></div>
+                <div class="ctio-chart-card__head">
+                    <div>
+                        <h2 class="ctio-chart-card__title">Request Portfolio</h2>
+                        <p class="ctio-chart-card__desc">Ticket Type (PMR / VMR / OCP) → Request Type. Click a segment to filter Count of Request.</p>
+                    </div>
+                </div>
+                <div class="ctio-chart-wrap" id="ctioSunburstChart"></div>
+            </div>
+            <div class="ctio-chart-card">
+                <div class="ctio-loading" id="ctioPyramidLoading"><div class="spinner-border text-primary"></div></div>
+                <div class="ctio-chart-card__head">
+                    <div>
+                        <h2 class="ctio-chart-card__title">Cloud Service Model</h2>
+                        <p class="ctio-chart-card__desc">Infrastructure, platform &amp; software layers — click a metric to drill down.</p>
+                    </div>
+                </div>
+                <div class="ctio-csm-host" id="ctioCloudPyramid"></div>
+            </div>
+        </div>
+
+        <!-- Insights -->
+        <section class="ctio-insights" aria-labelledby="ctioInsightsTitle">
+            <h2 class="ctio-insights__title" id="ctioInsightsTitle"><i class="fas fa-lightbulb me-1 text-warning"></i> Business insights</h2>
+            <ul id="ctioInsightsList"><li>Loading analytics…</li></ul>
+        </section>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'services/js/select2.min.js' %}"></script>
+<script src="{% static 'services/js/echarts.min.js' %}"></script>
+<script>
+$(function() {
+    var dateMode = 'year';
+    var chartTicketType = '';
+    var chartRequestType = '';
+    var sunburstChart = null;
+    var dataUrl = '{% url "ajax_ctio_dashboard_data" %}';
+    var ctioTagMajors = [];
+    try {
+        var ctioTagEl = document.getElementById('ctio-tag-majors-data');
+        if (ctioTagEl && ctioTagEl.textContent) ctioTagMajors = JSON.parse(ctioTagEl.textContent) || [];
+    } catch (e) { ctioTagMajors = []; }
+
+    function rebuildCtioTagMinorSelect(majorId) {
+        var $minor = $('#ctioTagMinor');
+        var saved = $minor.val();
+        $minor.empty().append('<option value="">All minor tags</option>');
+        var major = (ctioTagMajors || []).find(function(m) { return String(m.id) === String(majorId); });
+        if (!major) {
+            $minor.prop('disabled', true);
+            return;
+        }
+        $minor.prop('disabled', false);
+        (major.minors || []).forEach(function(m) {
+            $minor.append($('<option></option>').val(String(m.id)).text(m.name || ''));
+        });
+        if (saved && $minor.find('option[value="' + saved + '"]').length) {
+            $minor.val(saved);
+        }
+    }
+
+    $('#ctioTagMajor').on('change', function() {
+        rebuildCtioTagMinorSelect($(this).val());
+    });
+
+    if (typeof $.fn.select2 !== 'undefined') {
+        $('.ctio-dim-select').select2({
+            width: '100%',
+            placeholder: function() { return $(this).data('placeholder'); },
+            allowClear: true
+        });
+    }
+
+    function setDateMode(mode) {
+        dateMode = mode;
+        $('#ctioDateModePills .ctio-mode-pill').removeClass('is-active');
+        $('#ctioDateModePills .ctio-mode-pill[data-mode="' + mode + '"]').addClass('is-active');
+        $('#ctioDateControls [data-control]').addClass('d-none');
+        if (mode === 'year') {
+            $('[data-control="year"]').removeClass('d-none');
+        } else if (mode === 'season') {
+            $('[data-control="year"], [data-control="season"]').removeClass('d-none');
+        } else if (mode === 'month') {
+            $('[data-control="year"], [data-control="month"]').removeClass('d-none');
+        } else if (mode === 'week') {
+            $('[data-control="year"], [data-control="week"]').removeClass('d-none');
+        } else if (mode === 'range') {
+            $('[data-control="range-from"], [data-control="range-to"]').removeClass('d-none');
+        }
+    }
+
+    $('#ctioDateModePills').on('click', '.ctio-mode-pill', function() {
+        setDateMode($(this).data('mode'));
+    });
+
+    function multiVal(id) {
+        var v = $('#' + id).val();
+        return v ? (Array.isArray(v) ? v : [v]) : [];
+    }
+
+    function buildParams() {
+        var p = { date_mode: dateMode };
+        if (dateMode !== 'range') {
+            p.year = $('#ctioYear').val() || '';
+        }
+        if (dateMode === 'season') p.season = $('#ctioSeason').val();
+        if (dateMode === 'month') p.month = $('#ctioMonth').val();
+        if (dateMode === 'week') p.week = $('#ctioWeek').val();
+        if (dateMode === 'range') {
+            p.date_from = $('#ctioDateFrom').val();
+            p.date_to = $('#ctioDateTo').val();
+        }
+        multiVal('ctioTicketType').forEach(function(v, i) { p['ticket_type'] = p['ticket_type'] || []; if (i === 0) p['ticket_type'] = v; });
+        multiVal('ctioTicketType').forEach(function(v) {
+            if (!p.ticket_type) p.ticket_type = [];
+            if (typeof p.ticket_type === 'string') p.ticket_type = [p.ticket_type];
+        });
+        var tt = multiVal('ctioTicketType');
+        var rt = multiVal('ctioRequestType');
+        var dom = multiVal('ctioDomain');
+        var mgr = multiVal('ctioManager');
+        var prj = multiVal('ctioProject');
+        var qs = new URLSearchParams();
+        qs.set('date_mode', dateMode);
+        if (dateMode !== 'range' && $('#ctioYear').val()) qs.set('year', $('#ctioYear').val());
+        if (dateMode === 'season') qs.set('season', $('#ctioSeason').val());
+        if (dateMode === 'month') qs.set('month', $('#ctioMonth').val());
+        if (dateMode === 'week') qs.set('week', $('#ctioWeek').val());
+        if (dateMode === 'range') {
+            if ($('#ctioDateFrom').val()) qs.set('date_from', $('#ctioDateFrom').val());
+            if ($('#ctioDateTo').val()) qs.set('date_to', $('#ctioDateTo').val());
+        }
+        tt.forEach(function(v) { qs.append('ticket_type', v); });
+        rt.forEach(function(v) { qs.append('request_type', v); });
+        dom.forEach(function(v) { qs.append('domain_category', v); });
+        mgr.forEach(function(v) { qs.append('manager', v); });
+        prj.forEach(function(v) { qs.append('project_name', v); });
+        if ($('#ctioTagMajor').val()) qs.set('tag_major_id', $('#ctioTagMajor').val());
+        if ($('#ctioTagMinor').val()) qs.set('tag_minor_id', $('#ctioTagMinor').val());
+        if (chartTicketType) qs.set('chart_ticket_type', chartTicketType);
+        if (chartRequestType) qs.set('chart_request_type', chartRequestType);
+        return qs.toString();
+    }
+
+    function formatNum(n) {
+        return (n || 0).toLocaleString('en-US');
+    }
+
+    function updateSelectionChip() {
+        var $chip = $('#ctioChartSelectionChip');
+        if (!chartTicketType) {
+            $chip.removeClass('is-visible');
+            return;
+        }
+        var text = chartTicketType;
+        if (chartRequestType) text += ' → ' + chartRequestType;
+        $('#ctioChartSelectionText').text('Chart filter: ' + text);
+        $chip.addClass('is-visible');
+    }
+
+    function animateKpi($el, target) {
+        var end = parseInt(target, 10) || 0;
+        var start = parseInt(($el.text() || '0').replace(/,/g, ''), 10) || 0;
+        if (start === end) {
+            $el.text(formatNum(end));
+            return;
+        }
+        var t0 = performance.now();
+        var dur = 520;
+        function frame(now) {
+            var p = Math.min((now - t0) / dur, 1);
+            var eased = 1 - Math.pow(1 - p, 3);
+            $el.text(formatNum(Math.round(start + (end - start) * eased)));
+            if (p < 1) requestAnimationFrame(frame);
+        }
+        requestAnimationFrame(frame);
+    }
+
+    function renderKpis(kpis) {
+        animateKpi($('#ctioKpiTotal'), kpis.total_requests || 0);
+        animateKpi($('#ctioKpiPmr'), kpis.pmr || 0);
+        animateKpi($('#ctioKpiVmr'), kpis.vmr || 0);
+        animateKpi($('#ctioKpiOcp'), kpis.ocp || 0);
+    }
+
+    function renderInsights(list) {
+        var $ul = $('#ctioInsightsList').empty();
+        (list || []).forEach(function(item, i) {
+            $ul.append(
+                $('<li class="ctio-insight-card"></li>')
+                    .css('animation-delay', (0.08 * i) + 's')
+                    .append($('<i class="fas fa-chart-line ctio-insight-card__icon" aria-hidden="true"></i>'))
+                    .append($('<span></span>').text(item))
+            );
+        });
+        if (!$ul.children().length) {
+            $ul.append('<li class="ctio-insight-card">No insights available.</li>');
+        }
+    }
+
+    function sunburstCenterFontSize(numStr) {
+        var len = (numStr || '').length;
+        if (len <= 3) return 40;
+        if (len <= 5) return 32;
+        if (len <= 7) return 26;
+        return 20;
+    }
+
+    function renderSunburst(tree, total) {
+        var el = document.getElementById('ctioSunburstChart');
+        if (typeof echarts === 'undefined') return;
+        if (!sunburstChart) sunburstChart = echarts.init(el);
+        var totalStr = formatNum(total);
+        var numFont = sunburstCenterFontSize(totalStr);
+        var option = {
+            color: ['#3B82F6', '#14B8A6', '#F97316', '#94A3B8'],
+            tooltip: {
+                trigger: 'item',
+                backgroundColor: 'rgba(15, 23, 42, 0.92)',
+                borderWidth: 0,
+                textStyle: { color: '#f8fafc', fontSize: 13 },
+                formatter: function(p) {
+                    return '<strong>' + p.name + '</strong><br/>' + formatNum(p.value) + ' request(s)';
+                }
+            },
+            graphic: [{
+                type: 'text',
+                left: 'center',
+                top: 'center',
+                style: {
+                    text: '{label|Count of}\n{label|Request}\n{gap| }\n{value|' + totalStr + '}',
+                    rich: {
+                        label: {
+                            fontSize: 11,
+                            fontWeight: 500,
+                            fill: '#94a3b8',
+                            lineHeight: 15,
+                            align: 'center',
+                        },
+                        gap: {
+                            fontSize: 4,
+                            lineHeight: 10,
+                        },
+                        value: {
+                            fontSize: numFont,
+                            fontWeight: 700,
+                            fill: '#0f172a',
+                            lineHeight: numFont + 6,
+                            align: 'center',
+                        },
+                    },
+                    textAlign: 'center',
+                    textVerticalAlign: 'middle',
+                },
+                z: 10,
+            }],
+            series: [{
+                type: 'sunburst',
+                radius: ['34%', '92%'],
+                sort: 'desc',
+                nodeClick: 'rootToNode',
+                animationDuration: 750,
+                animationEasing: 'cubicOut',
+                animationDurationUpdate: 500,
+                emphasis: {
+                    focus: 'ancestor',
+                    itemStyle: { shadowBlur: 16, shadowColor: 'rgba(15,23,42,0.2)' }
+                },
+                data: tree.children || [],
+                itemStyle: {
+                    borderWidth: 2.5,
+                    borderColor: '#ffffff'
+                },
+                label: {
+                    color: '#fff',
+                    fontWeight: 600,
+                    minAngle: 6,
+                    overflow: 'truncate'
+                },
+                levels: [{}, {
+                    r0: '34%',
+                    r: '56%',
+                    label: { rotate: 'tangential', fontSize: 13, fontWeight: 700 }
+                }, {
+                    r0: '56%',
+                    r: '92%',
+                    label: { rotate: 'radial', fontSize: 10, fontWeight: 500 }
+                }]
+            }]
+        };
+        sunburstChart.setOption(option, true);
+        sunburstChart.off('click');
+        sunburstChart.on('click', function(params) {
+            var d = params.data || {};
+            if (!d.ticket_type) return;
+            chartTicketType = d.ticket_type;
+            chartRequestType = d.request_type || '';
+            updateSelectionChip();
+            loadData();
+        });
+    }
+
+    var CSM_COLORS = {
+        saas: { fill: '#5DADE2', dark: '#3498DB' },
+        paas: { fill: '#2E86C1', dark: '#1A5276' },
+        iaas: { fill: '#1B4F72', dark: '#0E2F44' },
+    };
+
+    function renderCloudPyramid(pyramid) {
+        var $root = $('#ctioCloudPyramid').empty();
+        var layers = (pyramid && pyramid.layers) ? pyramid.layers : [];
+        if (!layers.length) {
+            $root.append('<p class="text-muted text-center py-5">No data</p>');
+            return;
+        }
+
+        var $board = $('<div class="ctio-csm-board"></div>');
+        var $inner = $('<div class="ctio-csm-board__inner"></div>');
+        var $left = $('<div class="ctio-csm-board__side ctio-csm-board__side--left"></div>');
+        var $center = $('<div class="ctio-csm-board__center"></div>');
+        var $right = $('<div class="ctio-csm-board__side ctio-csm-board__side--right"></div>');
+
+        layers.forEach(function(layer) {
+            var $rowL = $('<div class="ctio-csm-row"></div>');
+            var $rowR = $('<div class="ctio-csm-row"></div>');
+            var colors = CSM_COLORS[layer.key] || CSM_COLORS.paas;
+
+            if (!layer.metrics || !layer.metrics.length) {
+                $rowL.append('<span class="ctio-csm-empty">—</span>');
+            } else {
+                var $chips = $('<div class="ctio-csm-chips"></div>');
+                layer.metrics.forEach(function(m) {
+                    var icon = m.icon || 'fa-chart-bar';
+                    var $chip = $('<button type="button" class="ctio-csm-chip"></button>')
+                        .attr('data-ticket-type', m.ticket_type || '')
+                        .css({ '--chip-color': colors.fill, '--chip-color-dark': colors.dark });
+                    $chip.append(
+                        $('<span class="ctio-csm-chip__icon"></span>')
+                            .append($('<i class="fas ' + icon + '" aria-hidden="true"></i>'))
+                    );
+                    $chip.append(
+                        $('<span class="ctio-csm-chip__body"></span>')
+                            .append($('<span class="ctio-csm-chip__name">').text(m.label))
+                            .append($('<span class="ctio-csm-chip__count">').text(formatNum(m.value)))
+                    );
+                    $chips.append($chip);
+                });
+                $rowL.append($chips);
+            }
+
+            $rowR.append(
+                $('<p class="ctio-csm-audience ctio-csm-audience--' + layer.key + '"></p>')
+                    .text(layer.audience || layer.title || '')
+            );
+            $left.append($rowL);
+            $right.append($rowR);
+        });
+
+        var svg = ''
+            + '<div class="ctio-csm-board__svg-wrap">'
+            + '<svg class="ctio-csm-board__svg" viewBox="0 0 200 270" role="img" aria-label="Cloud service model pyramid">'
+            + '<defs>'
+            + '<linearGradient id="ctioGradSaas" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#85C1E9"/><stop offset="100%" stop-color="#5DADE2"/></linearGradient>'
+            + '<linearGradient id="ctioGradPaas" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#3498DB"/><stop offset="100%" stop-color="#2E86C1"/></linearGradient>'
+            + '<linearGradient id="ctioGradIaas" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#21618C"/><stop offset="100%" stop-color="#1B4F72"/></linearGradient>'
+            + '</defs>'
+            + '<polygon class="ctio-csm-band" data-layer="iaas" points="43,172 157,172 188,262 12,262" fill="url(#ctioGradIaas)"/>'
+            + '<polygon class="ctio-csm-band is-clickable" data-layer="paas" data-ticket-type="OCP" points="72,90 128,90 157,172 43,172" fill="url(#ctioGradPaas)"/>'
+            + '<polygon class="ctio-csm-band" data-layer="saas" points="100,8 128,90 72,90" fill="url(#ctioGradSaas)"/>'
+            + '<text class="ctio-csm-band-label" x="100" y="56" text-anchor="middle" font-size="16">SaaS</text>'
+            + '<text class="ctio-csm-band-label" x="100" y="133" text-anchor="middle" font-size="18">PaaS</text>'
+            + '<text class="ctio-csm-band-label" x="100" y="220" text-anchor="middle" font-size="18">IaaS</text>'
+            + '</svg></div>';
+        $center.html(svg);
+
+        $inner.append($left).append($center).append($right);
+        $board.append($inner);
+        $root.append($board);
+
+        $root.find('.ctio-csm-chip').on('click', function() {
+            chartTicketType = $(this).data('ticket-type') || '';
+            chartRequestType = '';
+            updateSelectionChip();
+            loadData();
+        });
+        $root.find('.ctio-csm-band.is-clickable').on('click', function() {
+            chartTicketType = $(this).data('ticket-type') || '';
+            chartRequestType = '';
+            updateSelectionChip();
+            loadData();
+        });
+    }
+
+    function updateCtioExportLink() {
+        var base = '{% url "export_ctio_dashboard_excel" %}';
+        $('#ctioExportExcel').attr('href', base + '?' + buildParams());
+    }
+
+    function loadData() {
+        updateCtioExportLink();
+        $('#ctioSunburstLoading, #ctioPyramidLoading').addClass('is-active');
+        $.get(dataUrl + '?' + buildParams()).done(function(data) {
+            if (!data.success) return;
+            renderKpis(data.kpis || {});
+            renderSunburst(data.sunburst || {}, (data.kpis || {}).total_requests || 0);
+            renderCloudPyramid(data.cloud_pyramid || {});
+            renderInsights(data.insights || []);
+            var total = data.total_records != null ? data.total_records : 0;
+            var filtered = data.filtered_count != null ? data.filtered_count : ((data.kpis || {}).total_requests || 0);
+            $('#ctioTopbarMeta').text(
+                formatNum(filtered) + ' shown · ' + formatNum(total) + ' unique ticket(s) · Create Date filter'
+            );
+        }).always(function() {
+            $('#ctioSunburstLoading, #ctioPyramidLoading').removeClass('is-active');
+        });
+    }
+
+    $('#ctioApplyFilters').on('click', loadData);
+    $('#ctioResetFilters').on('click', function() {
+        setDateMode('year');
+        $('.ctio-dim-select').val(null).trigger('change');
+        $('#ctioTagMajor').val('');
+        rebuildCtioTagMinorSelect('');
+        chartTicketType = '';
+        chartRequestType = '';
+        updateSelectionChip();
+        loadData();
+    });
+    $('#ctioClearChartSelection').on('click', function() {
+        chartTicketType = '';
+        chartRequestType = '';
+        updateSelectionChip();
+        loadData();
+    });
+
+    $(window).on('resize', function() {
+        if (sunburstChart) sunburstChart.resize();
+    });
+
+    loadData();
+    updateCtioExportLink();
+});
+</script>
+{% endblock %}

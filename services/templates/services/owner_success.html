@@ -1,0 +1,48 @@
+{% extends 'services/base.html' %}
+{% load static %}
+
+{% block title %}موفقیت{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="alert alert-success">
+            <h4><i class="fas fa-check-circle me-2"></i>{{ message }}</h4>
+        </div>
+        
+        <div class="card">
+            <div class="card-header bg-info text-white">
+                <h5><i class="fas fa-users me-2"></i>مالکان Primary Service ثبت شدند</h5>
+            </div>
+            <div class="card-body">
+                <div class="text-center">
+                    <h5 class="text-success mb-4">✅ عملیات با موفقیت انجام شد!</h5>
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i>
+                        <strong>نکته مهم:</strong> می‌توانید هر زمان که بخواهید از طریق 
+                        "پروژه‌های من" به این Primary Service بازگردید و مالکان را مدیریت کنید.
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-4 mb-2">
+                            <a href="{% url 'service_form' %}" class="btn btn-primary btn-lg w-100">
+                                <i class="fas fa-plus me-2"></i>Primary Service جدید
+                            </a>
+                        </div>
+                        <div class="col-md-4 mb-2">
+                            <a href="{% url 'my_projects' %}" class="btn btn-info btn-lg w-100">
+                                <i class="fas fa-folder-open me-2"></i>پروژه‌های من
+                            </a>
+                        </div>
+                        <div class="col-md-4 mb-2">
+                            <a href="{% url 'service_form' %}" class="btn btn-secondary btn-lg w-100">
+                                <i class="fas fa-home me-2"></i>صفحه اصلی
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

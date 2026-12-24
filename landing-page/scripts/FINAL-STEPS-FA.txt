@@ -1,0 +1,29 @@
+سه موضوع جدا
+=============
+
+۱) ERR_CONNECTION_REFUSED روی ics-reports.mci.ir از کلاینت
+   -> شبکه/DNS/VIP. از کلاینت استفاده کنید:
+      http://infra-ics01/login
+      http://infra-ics01/app/services/
+      http://infra-ics01/reports
+
+۲) Start-Website serviceManager با 0x80070020
+   -> پورت 8081 را پروسه دیگری گرفته (معمولاً Waitress/Python).
+   اگر :8081 گوش می‌دهد، سایت IIS می‌تواند Stopped بماند — مشکلی نیست.
+   چک:
+      powershell -NoProfile -ExecutionPolicy Bypass -File .\WHO-OWNS-8081.ps1
+      powershell -NoProfile -ExecutionPolicy Bypass -File .\SET-MCATALOG-8081.ps1
+
+۳) فایل ADD-AUTH-MODE.sql را کجا بگذارم؟
+   -> داخل پوشه اسکریپت‌ها بماند (کنار SET-MCATALOG-8081.ps1).
+   روی IIS یا wwwroot کپی نکنید.
+   اجرا روی دیتابیس پورتال (ICSPortal روی 10.19.159.82):
+
+      powershell -NoProfile -ExecutionPolicy Bypass -File .\RUN-ADD-AUTH-MODE.ps1
+
+   یا در SSMS: فایل را Open کنید و Execute روی دیتابیس ICSPortal.
+
+
+مسیر Admin (الان SQL شما درست کرده):
+  MCatalog = /app/services/     (ترجیحاً با اسلش آخر)
+  POWER BI = /reports

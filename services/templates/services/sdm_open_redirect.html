@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="utf-8">
+    <title>Opening SDM ticket…</title>
+    <style>
+        body { font-family: Tahoma, sans-serif; padding: 2rem; text-align: center; color: #333; }
+        a { color: #0b5fff; }
+        .hint { color: #666; font-size: 0.9rem; margin-top: 1rem; }
+    </style>
+</head>
+<body>
+    <p>در حال باز کردن تیکت در سامانه SDM…</p>
+    <p><a id="sdmContinue" href="{{ target_url }}" rel="noopener noreferrer">اگر منتقل نشدید اینجا کلیک کنید</a></p>
+    <p class="hint">آدرس باید با <b>sdm.mci.ir</b> شروع شود (نه ics-reports).</p>
+    <script>
+        (function () {
+            var ticketUrl = "{{ target_url|escapejs }}";
+            if (!ticketUrl || ticketUrl.indexOf('https://sdm.mci.ir/') !== 0) {
+                ticketUrl = document.getElementById('sdmContinue').href;
+            }
+            window.location.replace(ticketUrl);
+        })();
+    </script>
+</body>
+</html>

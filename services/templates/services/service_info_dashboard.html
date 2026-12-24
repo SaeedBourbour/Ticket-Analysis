@@ -1,0 +1,1318 @@
+{% extends 'services/base.html' %}
+{% load static %}
+
+{% block title %}Service Info{% endblock %}
+
+{% block extra_css %}
+<style>
+.si-page {
+    border: 1px solid var(--aura-surface-300, #cbd5e1);
+    border-radius: 8px;
+    background: var(--aura-surface-0, #fff);
+    margin: 0.35rem;
+    overflow: hidden;
+}
+.si-page > .page-header-strip {
+    background: var(--aura-surface-100, #f1f5f9);
+    border-bottom: 1px solid var(--aura-surface-300, #cbd5e1);
+    padding: 0.55rem 0.85rem !important;
+    flex-shrink: 0;
+}
+.si-page > .page-header-strip h3 {
+    font-size: 1.05rem !important;
+}
+.si-page > .page-header-strip .small { margin-top: 0 !important; }
+.si-kpis {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.45rem;
+    padding: 0.55rem 0.85rem 0.25rem;
+}
+@media (max-width: 992px) { .si-kpis { grid-template-columns: repeat(2, 1fr); } }
+.si-kpi {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    background: linear-gradient(145deg, #ffffff 0%, #f8fafc 100%);
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 0.45rem 0.65rem;
+    border-left: 3px solid #263367;
+    box-shadow: none;
+    overflow: hidden;
+}
+.si-kpi:hover { transform: none; box-shadow: none; }
+.si-kpi:nth-child(2) { border-left-color: #0d9488; }
+.si-kpi:nth-child(3) { border-left-color: #f97316; }
+.si-kpi:nth-child(4) { border-left-color: #364685; }
+.si-kpi__icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 7px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 0.85rem;
+    color: #fff;
+    background: #263367;
+}
+.si-kpi:nth-child(2) .si-kpi__icon { background: #0d9488; }
+.si-kpi:nth-child(3) .si-kpi__icon { background: #f97316; }
+.si-kpi:nth-child(4) .si-kpi__icon { background: #364685; }
+.si-kpi__meta { min-width: 0; }
+.si-kpi__label {
+    font-size: 0.65rem;
+    color: #64748b;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    margin-bottom: 0;
+}
+.si-kpi__value {
+    font-size: 1.2rem;
+    font-weight: 500;
+    color: #334155;
+    line-height: 1.15;
+    font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+    font-variant-numeric: lining-nums tabular-nums;
+    direction: ltr;
+}
+.si-kpi__hint { display: none; }
+.si-charts {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr 1fr;
+    gap: 0.55rem;
+    padding: 0.45rem 0.85rem 0.4rem;
+}
+@media (max-width: 1200px) { .si-charts { grid-template-columns: 1fr; } }
+.si-chart-card {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    overflow: hidden;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 2px 10px rgba(38, 51, 103, 0.05);
+}
+.si-chart-card__head {
+    padding: 0.45rem 0.75rem 0.25rem;
+    font-weight: 700;
+    font-size: 0.84rem;
+    color: #263367;
+    border-bottom: 1px solid #f1f5f9;
+    background: #f8fafc;
+}
+.si-chart-card__head span {
+    display: block;
+    font-size: 0.68rem;
+    font-weight: 500;
+    color: #64748b;
+    margin-top: 0.1rem;
+}
+.si-chart {
+    flex: 1;
+    height: 190px;
+    min-height: 190px;
+    width: 100%;
+    cursor: pointer;
+    padding: 0.1rem 0.25rem 0.35rem;
+}
+.si-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    padding: 0 0.85rem;
+    min-height: 0;
+}
+.si-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    background: #eef2ff;
+    color: #263367;
+    border: 1px solid #c7d2fe;
+    border-radius: 999px;
+    padding: 0.2rem 0.65rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+.si-chip i { font-size: 0.65rem; }
+.si-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.4rem 0.85rem 0.5rem;
+    background: var(--aura-surface-50, #f8fafc);
+    border-bottom: 1px solid var(--aura-surface-200, #e2e8f0);
+}
+.si-search-wrap {
+    position: relative;
+    flex: 1 1 280px;
+    max-width: 420px;
+}
+.si-search-wrap i {
+    position: absolute;
+    left: 0.75rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #64748b;
+    pointer-events: none;
+}
+.si-search-wrap input {
+    padding-left: 2.15rem;
+    border-radius: 6px;
+    border: 1px solid var(--aura-surface-300, #cbd5e1);
+}
+.si-count { font-size: 0.8rem; color: #64748b; font-weight: 600; margin-inline-start: auto; }
+.si-btn {
+    background: #263367;
+    color: #fff;
+    border: 0;
+    border-radius: 6px;
+    padding: 0.4rem 0.85rem;
+    font-weight: 600;
+    font-size: 0.85rem;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+.si-btn:hover { color: #fff; }
+.si-btn-light { background: #fff; color: #334155; border: 1px solid #cbd5e1; }
+.si-grid-wrap {
+    overflow: auto;
+    background: #fff;
+    min-height: 0;
+    border-top: 1px solid #000;
+}
+.si-table {
+    border-collapse: separate;
+    border-spacing: 0;
+    table-layout: fixed;
+    width: max-content;
+    min-width: 100%;
+    margin: 0;
+    font-family: Calibri, 'Segoe UI', Arial, sans-serif;
+}
+.si-table col.si-col-name { width: 220px; }
+.si-table col.si-col-svc { width: 100px; }
+.si-table col.si-col-wide { width: 160px; }
+.si-table col.si-col-docs { width: 240px; }
+.si-table thead th {
+    position: sticky;
+    z-index: 3;
+    background: #b8cce4;
+    color: #000;
+    font-weight: 700;
+    font-size: 0.88rem;
+    text-align: center;
+    vertical-align: middle;
+    border: 1px solid #000;
+    padding: 0.35rem 0.45rem;
+    box-sizing: border-box;
+}
+.si-table thead tr.si-group-row th { top: 0; z-index: 5; }
+.si-table thead th.si-service-group,
+.si-table thead th.si-infra-group,
+.si-table thead th.si-docs-group {
+    color: #000;
+    font-size: 0.9rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    min-width: 0;
+    max-width: none;
+    z-index: 5;
+    overflow: visible;
+    background: #95b3d7;
+}
+.si-table thead th.si-service-group { background: #95b3d7; }
+.si-table thead th.si-infra-group { background: #8ea9db; }
+.si-table thead th.si-docs-group { background: #a9c4e8; }
+.si-table thead th.si-group-piece {
+    border-left: 0;
+    border-right: 0;
+    padding-left: 0;
+    padding-right: 0;
+}
+.si-table thead th.si-group-piece.is-start {
+    border-left: 1px solid #000;
+    text-align: center;
+}
+.si-table thead th.si-group-piece.is-end {
+    border-right: 1px solid #000;
+}
+.si-table thead th.si-group-piece:not(.is-start):not(.is-end) {
+    border-left: 0;
+    border-right: 0;
+}
+.si-group-caption {
+    display: block;
+    white-space: nowrap;
+    padding: 0 0.4rem;
+    position: relative;
+    z-index: 1;
+}
+.si-table thead th.si-name-head,
+.si-table thead th.si-name-corner,
+.si-table thead tr.si-filter-row th:first-child,
+.si-table tbody td:first-child {
+    position: sticky;
+    left: 0;
+    width: 220px;
+    min-width: 220px;
+    max-width: 220px;
+    box-shadow: 4px 0 0 0 #000;
+    background-clip: padding-box;
+    transform: translate3d(0, 0, 1px);
+    opacity: 0.999;
+}
+.si-table thead th.si-name-head,
+.si-table thead th.si-name-corner {
+    background: #b8cce4;
+}
+.si-table thead th.si-name-head {
+    top: 0;
+    z-index: 40;
+    color: #000;
+    font-size: 0.95rem;
+    font-weight: 700;
+    letter-spacing: 0;
+    text-align: center;
+}
+.si-table thead tr.si-group-row th.si-name-head { z-index: 40; }
+.si-table thead th.si-name-corner {
+    top: var(--si-group-h, 36px);
+    z-index: 40;
+    border-top: 0;
+    padding: 0;
+}
+.si-table thead tr.si-head-row th { top: var(--si-group-h, 36px); z-index: 4; background: #b8cce4; }
+.si-table thead tr.si-head-row th.si-name-corner { z-index: 40; }
+.si-table thead tr.si-filter-row th {
+    top: var(--si-filter-top, 72px);
+    background: #dce6f1;
+    z-index: 4;
+    padding: 0.28rem;
+}
+.si-table thead tr.si-filter-row th:first-child {
+    z-index: 41;
+    background: #dce6f1;
+    text-align: center;
+}
+.si-col-label { display: inline; color: #000; line-height: 1.25; white-space: nowrap; }
+.si-sort {
+    cursor: pointer;
+    user-select: none;
+}
+.si-sort:hover { background: #9eb6d5 !important; }
+.si-name-head.si-sort:hover { background: #9eb6d5 !important; }
+.si-sort .si-sort-ico {
+    display: inline-block;
+    margin-left: 0.2rem;
+    font-size: 0.62rem;
+    opacity: 0.55;
+    color: #334155;
+    vertical-align: middle;
+}
+.si-name-head .si-sort-ico { font-size: 0.75rem; }
+.si-sort.is-asc .si-sort-ico,
+.si-sort.is-desc .si-sort-ico {
+    opacity: 1;
+    color: #c00000;
+}
+.si-table tbody tr {
+    height: 1.75cm;
+}
+.si-table td {
+    border: 1px solid #000;
+    padding: 0.45rem 0.5rem;
+    font-size: 0.88rem;
+    color: #000;
+    vertical-align: middle;
+    text-align: center;
+    white-space: nowrap;
+    background: #fff;
+    height: 1.75cm;
+    min-height: 1.75cm;
+    max-height: 1.75cm;
+    box-sizing: border-box;
+}
+.si-table tbody tr:nth-child(even) td { background: #fff; }
+.si-table tbody tr:nth-child(even) td:first-child { background: #fff; }
+.si-table tbody tr:hover td { background: #fff2cc !important; }
+.si-table tbody tr:hover td.si-cell-yes,
+.si-table tbody tr:hover td.si-cell-no,
+.si-table tbody tr:hover td.si-cell-sev,
+.si-table tbody tr:hover td.si-cell-dept { filter: brightness(0.97); }
+.si-table tbody td:first-child {
+    font-weight: 500;
+    color: #000;
+    z-index: 8;
+    background: #fff;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-align: left;
+    padding-left: 0.55rem;
+}
+/* Fake Name merge (same consecutive names) — no rowspan so sticky stays intact */
+.si-table tbody td.si-name-merge-cont {
+    color: transparent !important;
+    border-top-color: transparent !important;
+    text-shadow: none;
+}
+.si-table tbody td.si-name-merge-cont > * {
+    visibility: hidden;
+}
+.si-table tbody td.si-name-merge-start.si-name-has-more {
+    border-bottom-color: transparent !important;
+}
+.si-table tbody tr:hover td.si-name-merge-cont,
+.si-table tbody tr:hover td.si-name-merge-start.si-name-has-more {
+    background: #fff !important;
+}
+.si-table tbody tr.is-hidden,
+.si-table tbody tr.is-hidden td {
+    display: none !important;
+    position: static !important;
+    visibility: collapse;
+}
+.si-filter-input {
+    width: 100%;
+    min-width: 72px;
+    font-size: 0.8rem;
+    padding: 0.2rem 0.3rem;
+    border: 1px solid #7f7f7f;
+    border-radius: 0;
+    text-align: center;
+    background: #fff;
+}
+/* Excel-like Yes / No — full cell fill */
+.si-table td.si-cell-yes {
+    background: #c6efce !important;
+    color: #006100;
+}
+.si-table td.si-cell-no {
+    background: #ffc7ce !important;
+    color: #9c0006;
+}
+.si-pill {
+    display: inline;
+    border-radius: 0;
+    padding: 0;
+    font-size: inherit;
+    font-weight: 600;
+    background: transparent !important;
+    color: inherit !important;
+}
+.si-pill-yes,
+.si-pill-no { background: transparent; }
+/* Severity — full cell fill (Excel style) */
+.si-table td.si-cell-sev { font-weight: 600; }
+.si-table td.si-cell-sev .si-sev {
+    display: inline;
+    border-radius: 0;
+    padding: 0;
+    font-size: inherit;
+    font-weight: 600;
+    background: transparent !important;
+    color: inherit !important;
+}
+.si-table td.si-sev-low { background: #f8cbad !important; color: #000 !important; }
+.si-table td.si-sev-medium { background: #fdb97d !important; color: #000 !important; }
+.si-table td.si-sev-high { background: #ed7d31 !important; color: #000 !important; }
+.si-table td.si-sev-critical { background: #c00000 !important; color: #fff !important; }
+/* Dept categorical fills */
+.si-table td.si-cell-dept { font-weight: 600; }
+.si-table td.si-dept-bss { background: #8ea9db !important; color: #000 !important; }
+.si-table td.si-dept-oss { background: #a6a6a6 !important; color: #000 !important; }
+.si-table td.si-dept-arc { background: #c6e0b4 !important; color: #000 !important; }
+.si-table td.si-dept-other { background: #ddebf7 !important; color: #000 !important; }
+/* Infra numeric columns — bold centered like Excel */
+.si-table td[data-col="8"],
+.si-table td[data-col="9"],
+.si-table td[data-col="10"] {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    font-family: 'Segoe UI', Calibri, Arial, sans-serif;
+}
+.si-table td[data-col="4"],
+.si-table td[data-col="5"],
+.si-table td[data-col="6"] {
+    white-space: normal;
+}
+.si-table td[data-col="5"],
+.si-table td[data-col="6"] {
+    text-align: left;
+    padding-left: 0.5rem;
+}
+.si-table td.si-cell-docs,
+.si-table td.si-cell-flags {
+    text-align: left;
+    white-space: normal;
+    vertical-align: middle;
+    padding: 0.35rem 0.45rem;
+}
+.si-doc-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.28rem;
+    align-items: center;
+}
+.si-doc-tag {
+    display: inline-block;
+    padding: 0.12rem 0.4rem;
+    font-size: 0.72rem;
+    font-weight: 700;
+    line-height: 1.25;
+    color: #1e293b;
+    background: #e2e8f0;
+    border: 1px solid #94a3b8;
+    border-radius: 0.2rem;
+    white-space: nowrap;
+}
+.si-empty { padding: 2.5rem 1rem; text-align: center; color: #64748b; }
+</style>
+{% endblock %}
+
+{% block content %}
+{% if workbook.sheets %}{{ workbook.sheets.0.col_map|json_script:"si-col-map" }}{% endif %}
+<div class="si-page">
+    <div class="page-header-strip d-flex justify-content-between align-items-center p-3">
+        <div>
+            <a href="{% url 'executive_dashboard_hub' %}" class="text-decoration-none text-muted small d-inline-block mb-1">
+                <i class="fas fa-arrow-left me-1"></i> Dashboard
+            </a>
+            <h3 class="d-flex align-items-baseline gap-2 m-0">
+                <i class="fas fa-chart-bar" style="color:#263367;"></i>
+                <span>Service Info</span>
+            </h3>
+            <div class="small text-muted mt-1">Live from ServiceName and Catalog · {{ workbook.file_name }}</div>
+        </div>
+        <a class="si-btn" href="{% url 'service_info_workbook_download' %}">
+            <i class="fas fa-file-excel"></i> Download Excel
+        </a>
+    </div>
+
+    <div class="si-kpis">
+        <div class="si-kpi">
+            <span class="si-kpi__icon"><i class="fas fa-layer-group"></i></span>
+            <div class="si-kpi__meta">
+                <div class="si-kpi__label">Services</div>
+                <div class="si-kpi__value" id="kpiTotal" lang="en">—</div>
+                <div class="si-kpi__hint">Visible after filters</div>
+            </div>
+        </div>
+        <div class="si-kpi">
+            <span class="si-kpi__icon"><i class="fas fa-sync-alt"></i></span>
+            <div class="si-kpi__meta">
+                <div class="si-kpi__label">Active-Active</div>
+                <div class="si-kpi__value" id="kpiAA" lang="en">—</div>
+                <div class="si-kpi__hint">A-A = Yes</div>
+            </div>
+        </div>
+        <div class="si-kpi">
+            <span class="si-kpi__icon"><i class="fas fa-shield-alt"></i></span>
+            <div class="si-kpi__meta">
+                <div class="si-kpi__label">Disaster Recovery</div>
+                <div class="si-kpi__value" id="kpiDR" lang="en">—</div>
+                <div class="si-kpi__hint">DR = Yes</div>
+            </div>
+        </div>
+        <div class="si-kpi">
+            <span class="si-kpi__icon"><i class="fas fa-globe"></i></span>
+            <div class="si-kpi__meta">
+                <div class="si-kpi__label">Geo DR</div>
+                <div class="si-kpi__value" id="kpiGDR" lang="en">—</div>
+                <div class="si-kpi__hint">GDR = Yes</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="si-charts">
+        <div class="si-chart-card">
+            <div class="si-chart-card__head">Services by department<span>Click a bar to filter the table</span></div>
+            <div class="si-chart" id="siChartDept"></div>
+        </div>
+        <div class="si-chart-card">
+            <div class="si-chart-card__head">Availability posture<span>Click Yes / No for A-A, A-S, DR, or GDR</span></div>
+            <div class="si-chart" id="siChartHA"></div>
+        </div>
+        <div class="si-chart-card">
+            <div class="si-chart-card__head">Severity mix<span>Click a ring segment to filter</span></div>
+            <div class="si-chart" id="siChartSev"></div>
+        </div>
+    </div>
+
+    <div class="si-chips" id="siChartChips"></div>
+
+    <div class="si-toolbar">
+        <div class="si-search-wrap">
+            <i class="fas fa-search"></i>
+            <input type="text" class="form-control" id="siSearch" autocomplete="off" placeholder="Search name, owner, site, contractor…">
+        </div>
+        <button type="button" class="si-btn si-btn-light" id="siClear">Clear filters</button>
+        <span class="si-count" id="siCount"></span>
+    </div>
+
+    {% if workbook.error %}
+    <div class="si-empty">{{ workbook.error }}</div>
+    {% endif %}
+
+    {% for sheet in workbook.sheets %}
+    <div class="si-sheet is-active" data-sheet="{{ forloop.counter0 }}">
+        {% if not sheet.rows %}
+        <div class="si-empty">This sheet has no data rows in the workbook.</div>
+        {% else %}
+        <div class="si-grid-wrap">
+            <table class="si-table" data-total="{{ sheet.data_row_count }}">
+                <colgroup>
+                    <col class="si-col-name">
+                    {% for col in sheet.columns %}
+                    {% if col.group %}
+                    <col class="{% if col.label == 'Service Availability' or col.label == 'ServiceMode' or col.label == 'Document' %}si-col-docs{% elif col.label == 'Dept' or col.label == 'Owner' or col.label == 'Contractor' %}si-col-wide{% else %}si-col-svc{% endif %}">
+                    {% endif %}
+                    {% endfor %}
+                </colgroup>
+                <thead>
+                    <tr class="si-group-row">
+                        <th class="si-name-head si-sort" data-col="0" title="Sort by Name">Name <span class="si-sort-ico">↕</span></th>
+                        {% for col in sheet.columns %}
+                        {% if col.group %}
+                        <th class="{{ col.css }} si-group-piece{% if col.group_start %} is-start{% endif %}{% if col.group_end %} is-end{% endif %}">
+                            {% if col.group_start %}<span class="si-group-caption">{{ col.group }}</span>{% endif %}
+                        </th>
+                        {% endif %}
+                        {% endfor %}
+                    </tr>
+                    <tr class="si-head-row">
+                        <th class="si-name-corner" aria-hidden="true"></th>
+                        {% for col in sheet.columns %}
+                        {% if col.group %}
+                        <th class="si-sort" data-col="{{ col.index }}" title="Sort by {{ col.label }}">
+                            <span class="si-col-label">{{ col.label }}</span><span class="si-sort-ico">↕</span>
+                        </th>
+                        {% endif %}
+                        {% endfor %}
+                    </tr>
+                    <tr class="si-filter-row">
+                        {% for col in sheet.columns %}
+                        <th>
+                            <input type="text" class="si-filter-input" data-col="{{ col.index }}" placeholder="Filter" autocomplete="off">
+                        </th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in sheet.rows %}
+                    <tr data-search="{{ row.search|escape }}"
+                        data-dept="{{ row.dept|escape }}"
+                        data-severity="{{ row.severity|escape }}"
+                        data-aa="{{ row.aa|escape }}"
+                        data-as="{{ row.as_flag|escape }}"
+                        data-dr="{{ row.dr|escape }}"
+                        data-gdr="{{ row.gdr|escape }}">
+                        {% for value in row.values %}
+                        <td data-col="{{ forloop.counter0 }}" data-val="{{ value|escape }}"{% if forloop.counter0 == sheet.doc_col_index or forloop.counter0 == sheet.avail_col_index or forloop.counter0 == sheet.mode_col_index %} class="{% if forloop.counter0 == sheet.doc_col_index %}si-cell-docs{% else %}si-cell-flags{% endif %}"{% endif %}>
+                            {% if forloop.counter0 == sheet.doc_col_index %}
+                                {% if row.doc_types %}
+                                <div class="si-doc-tags">
+                                    {% for t in row.doc_types %}<span class="si-doc-tag">{{ t }}</span>{% endfor %}
+                                </div>
+                                {% endif %}
+                            {% elif forloop.counter0 == sheet.avail_col_index %}
+                                {% if row.availability_labels %}
+                                <div class="si-doc-tags">
+                                    {% for t in row.availability_labels %}<span class="si-doc-tag">{{ t }}</span>{% endfor %}
+                                </div>
+                                {% endif %}
+                            {% elif forloop.counter0 == sheet.mode_col_index %}
+                                {% if row.mode_labels %}
+                                <div class="si-doc-tags">
+                                    {% for t in row.mode_labels %}<span class="si-doc-tag">{{ t }}</span>{% endfor %}
+                                </div>
+                                {% endif %}
+                            {% elif forloop.counter0 == sheet.sev_col_index %}
+                                {% if value %}<span class="si-sev si-sev-{{ value|lower }}">{{ value }}</span>{% endif %}
+                            {% elif value|lower == 'yes' %}
+                            <span class="si-pill si-pill-yes">Yes</span>
+                            {% elif value|lower == 'no' %}
+                            <span class="si-pill si-pill-no">No</span>
+                            {% else %}
+                            {{ value }}
+                            {% endif %}
+                        </td>
+                        {% endfor %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'services/js/echarts.min.js' %}"></script>
+<script>
+(function () {
+    function ready(fn) {
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn);
+        else fn();
+    }
+
+    ready(function () {
+        var search = document.getElementById('siSearch');
+        var countEl = document.getElementById('siCount');
+        var colMap = {};
+        try {
+            var mapEl = document.getElementById('si-col-map');
+            if (mapEl) colMap = JSON.parse(mapEl.textContent) || {};
+        } catch (e) { colMap = {}; }
+
+        var chartDept = null, chartHA = null, chartSev = null;
+        var chartsBound = false;
+        var colors = ['#263367', '#f97316', '#0d9488', '#364685', '#64748b', '#ea580c', '#7195c2'];
+        var sevColors = {
+            low: '#94a3b8',
+            medium: '#fbbf24',
+            high: '#f97316',
+            critical: '#ef4444',
+            'n/a': '#cbd5e1'
+        };
+        var sevLabel = { low: 'Low', medium: 'Medium', high: 'High', critical: 'Critical', 'n/a': 'N/A' };
+        var chartSel = { dept: null, severity: null, haFlag: null, haYes: null };
+        var haCol = { 'A-A': 'aa', 'A-S': 'as', DR: 'dr', GDR: 'gdr' };
+        var sortState = { col: null, dir: 'asc' };
+        var sevRank = { low: 1, medium: 2, high: 3, critical: 4 };
+
+        function paintExcelCells() {
+            document.querySelectorAll('.si-table tbody tr').forEach(function (tr) {
+                tr.querySelectorAll('td').forEach(function (td) {
+                    var col = parseInt(td.getAttribute('data-col'), 10);
+                    var val = norm(td.getAttribute('data-val'));
+                    var low = val.toLowerCase();
+                    td.classList.remove(
+                        'si-cell-yes', 'si-cell-no', 'si-cell-sev', 'si-cell-dept',
+                        'si-sev-low', 'si-sev-medium', 'si-sev-high', 'si-sev-critical',
+                        'si-dept-bss', 'si-dept-oss', 'si-dept-arc', 'si-dept-other'
+                    );
+                    if (low === 'yes') {
+                        td.classList.add('si-cell-yes');
+                    } else if (low === 'no') {
+                        td.classList.add('si-cell-no');
+                    }
+                    if (col === (colMap.severity != null ? colMap.severity : 3) && val) {
+                        td.classList.add('si-cell-sev', 'si-sev-' + low);
+                    }
+                    if (col === (colMap.dept != null ? colMap.dept : 4) && val) {
+                        td.classList.add('si-cell-dept');
+                        if (low === 'bss') td.classList.add('si-dept-bss');
+                        else if (low === 'oss') td.classList.add('si-dept-oss');
+                        else if (low === 'arc') td.classList.add('si-dept-arc');
+                        else td.classList.add('si-dept-other');
+                    }
+                });
+            });
+        }
+
+        function applyNameMerge(table) {
+            if (!table) return;
+            var rows = Array.prototype.slice.call(table.querySelectorAll('tbody tr'));
+            rows.forEach(function (tr) {
+                var td = tr.querySelector('td[data-col="0"]');
+                if (!td) return;
+                td.classList.remove('si-name-merge-start', 'si-name-merge-cont', 'si-name-has-more');
+            });
+            var visible = rows.filter(function (tr) { return !tr.classList.contains('is-hidden'); });
+            var i = 0;
+            while (i < visible.length) {
+                var start = visible[i];
+                var startTd = start.querySelector('td[data-col="0"]');
+                var name = norm(startTd && startTd.getAttribute('data-val')).toLowerCase();
+                var j = i + 1;
+                while (j < visible.length) {
+                    var tdj = visible[j].querySelector('td[data-col="0"]');
+                    var nj = norm(tdj && tdj.getAttribute('data-val')).toLowerCase();
+                    if (!name || nj !== name) break;
+                    j += 1;
+                }
+                if (startTd) {
+                    startTd.classList.add('si-name-merge-start');
+                    if (j - i > 1) startTd.classList.add('si-name-has-more');
+                }
+                for (var k = i + 1; k < j; k += 1) {
+                    var tdk = visible[k].querySelector('td[data-col="0"]');
+                    if (tdk) tdk.classList.add('si-name-merge-cont');
+                }
+                i = j;
+            }
+        }
+
+        function cellVal(tr, idx) {
+            if (idx === null || idx === undefined) return '';
+            var cell = tr.querySelector('td[data-col="' + idx + '"]');
+            return ((cell && cell.getAttribute('data-val')) || '').trim();
+        }
+        function rowAttr(tr, key) {
+            return (tr.getAttribute('data-' + key) || '').trim();
+        }
+        function isYes(v) { return String(v).toLowerCase() === 'yes'; }
+        function norm(v) { return String(v == null ? '' : v).trim(); }
+
+        function rowPassesChart(tr, skip) {
+            if (skip !== 'dept' && chartSel.dept) {
+                var dept = rowAttr(tr, 'dept') || 'Unknown';
+                if (norm(dept).toLowerCase() !== norm(chartSel.dept).toLowerCase()) return false;
+            }
+            if (skip !== 'sev' && chartSel.severity !== null && chartSel.severity !== undefined && chartSel.severity !== '') {
+                if (norm(rowAttr(tr, 'severity') || 'n/a') !== norm(chartSel.severity)) return false;
+            }
+            if (skip !== 'ha' && chartSel.haFlag) {
+                var key = { 'A-A': 'aa', 'A-S': 'as', DR: 'dr', GDR: 'gdr' }[chartSel.haFlag];
+                var yes = isYes(rowAttr(tr, key));
+                if (chartSel.haYes && !yes) return false;
+                if (!chartSel.haYes && yes) return false;
+            }
+            return true;
+        }
+
+        function renderChips() {
+            var host = document.getElementById('siChartChips');
+            if (!host) return;
+            host.innerHTML = '';
+            function add(key, label) {
+                var b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'si-chip';
+                b.setAttribute('data-clear', key);
+                b.innerHTML = label + ' <i class="fas fa-times"></i>';
+                host.appendChild(b);
+            }
+            if (chartSel.dept) add('dept', 'Dept: ' + chartSel.dept);
+            if (chartSel.haFlag) add('ha', chartSel.haFlag + ' = ' + (chartSel.haYes ? 'Yes' : 'No'));
+            if (chartSel.severity !== null && chartSel.severity !== undefined && chartSel.severity !== '') {
+                add('sev', 'Severity: ' + chartSel.severity);
+            }
+            host.querySelectorAll('.si-chip').forEach(function (chip) {
+                chip.addEventListener('click', function () {
+                    var k = chip.getAttribute('data-clear');
+                    if (k === 'dept') chartSel.dept = null;
+                    if (k === 'ha') { chartSel.haFlag = null; chartSel.haYes = null; }
+                    if (k === 'sev') chartSel.severity = null;
+                    applyFilters();
+                });
+            });
+        }
+
+        function initCharts() {
+            if (typeof echarts === 'undefined') return;
+            var d = document.getElementById('siChartDept');
+            var h = document.getElementById('siChartHA');
+            var s = document.getElementById('siChartSev');
+            if (d && !chartDept) chartDept = echarts.init(d);
+            if (h && !chartHA) chartHA = echarts.init(h);
+            if (s && !chartSev) chartSev = echarts.init(s);
+            if (chartsBound) return;
+            chartsBound = true;
+            if (chartDept) {
+                chartDept.on('click', function (params) {
+                    var name = params && (params.name || params.axisValue);
+                    if (name == null || name === '') return;
+                    chartSel.dept = chartSel.dept === name ? null : name;
+                    applyFilters();
+                });
+            }
+            if (chartHA) {
+                chartHA.on('click', function (params) {
+                    if (!params || !params.name) return;
+                    var yes = String(params.seriesName).toLowerCase() === 'yes';
+                    if (chartSel.haFlag === params.name && chartSel.haYes === yes) {
+                        chartSel.haFlag = null;
+                        chartSel.haYes = null;
+                    } else {
+                        chartSel.haFlag = params.name;
+                        chartSel.haYes = yes;
+                    }
+                    applyFilters();
+                });
+            }
+            if (chartSev) {
+                chartSev.on('click', function (params) {
+                    if (!params || params.name == null) return;
+                    var raw = params.data && params.data.sev != null ? params.data.sev : params.name;
+                    chartSel.severity = chartSel.severity === raw ? null : raw;
+                    applyFilters();
+                });
+            }
+        }
+
+        function renderCharts(baseRows) {
+            initCharts();
+            function countDept(rows) {
+                var deptCounts = {};
+                rows.forEach(function (tr) {
+                    if (!rowPassesChart(tr, 'dept')) return;
+                    var dept = rowAttr(tr, 'dept') || 'Unknown';
+                    deptCounts[dept] = (deptCounts[dept] || 0) + 1;
+                });
+                return Object.keys(deptCounts).map(function (k) { return { name: k, value: deptCounts[k] }; })
+                    .sort(function (a, b) { return b.value - a.value; });
+            }
+            function countHA(rows) {
+                var flags = { 'A-A': {yes:0, no:0}, 'A-S': {yes:0, no:0}, DR: {yes:0, no:0}, GDR: {yes:0, no:0} };
+                rows.forEach(function (tr) {
+                    if (!rowPassesChart(tr, 'ha')) return;
+                    [['A-A', 'aa'], ['A-S', 'as'], ['DR', 'dr'], ['GDR', 'gdr']].forEach(function (pair) {
+                        var v = rowAttr(tr, pair[1]);
+                        if (isYes(v)) flags[pair[0]].yes += 1;
+                        else flags[pair[0]].no += 1;
+                    });
+                });
+                return flags;
+            }
+            function countSev(rows) {
+                var sevCounts = {};
+                rows.forEach(function (tr) {
+                    if (!rowPassesChart(tr, 'sev')) return;
+                    var sev = rowAttr(tr, 'severity') || 'n/a';
+                    sevCounts[sev] = (sevCounts[sev] || 0) + 1;
+                });
+                return Object.keys(sevCounts).map(function (k) {
+                    var key = String(k).toLowerCase();
+                    return {
+                        name: sevLabel[key] || ('Severity ' + k),
+                        value: sevCounts[k],
+                        sev: k
+                    };
+                });
+            }
+
+            var deptItems = countDept(baseRows);
+            if (chartDept) {
+                chartDept.setOption({
+                    color: colors,
+                    animationDuration: 450,
+                    tooltip: {
+                        trigger: 'axis',
+                        axisPointer: { type: 'shadow' },
+                        backgroundColor: 'rgba(15,23,42,0.92)',
+                        borderWidth: 0,
+                        textStyle: { color: '#fff', fontSize: 12 }
+                    },
+                    grid: { left: 10, right: 14, top: 18, bottom: 8, containLabel: true },
+                    xAxis: {
+                        type: 'category',
+                        data: deptItems.map(function (i) { return i.name; }),
+                        axisTick: { show: false },
+                        axisLine: { lineStyle: { color: '#e2e8f0' } },
+                        axisLabel: {
+                            rotate: deptItems.length > 5 ? 28 : 0,
+                            fontSize: 11,
+                            color: '#64748b',
+                            interval: 0
+                        }
+                    },
+                    yAxis: {
+                        type: 'value',
+                        minInterval: 1,
+                        splitLine: { lineStyle: { color: '#f1f5f9', type: 'dashed' } },
+                        axisLabel: { color: '#94a3b8', fontSize: 11 }
+                    },
+                    series: [{
+                        type: 'bar',
+                        barMaxWidth: 34,
+                        data: deptItems.map(function (i, idx) {
+                            var dim = chartSel.dept && i.name !== chartSel.dept;
+                            return {
+                                value: i.value,
+                                itemStyle: {
+                                    color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                        { offset: 0, color: colors[idx % colors.length] },
+                                        { offset: 1, color: '#263367' }
+                                    ]),
+                                    opacity: dim ? 0.25 : 1,
+                                    borderRadius: [6, 6, 0, 0]
+                                }
+                            };
+                        })
+                    }]
+                }, true);
+            }
+            if (chartHA) {
+                var flags = countHA(baseRows);
+                var cats = Object.keys(flags);
+                chartHA.setOption({
+                    animationDuration: 450,
+                    tooltip: {
+                        trigger: 'axis',
+                        axisPointer: { type: 'shadow' },
+                        backgroundColor: 'rgba(15,23,42,0.92)',
+                        borderWidth: 0,
+                        textStyle: { color: '#fff', fontSize: 12 }
+                    },
+                    legend: {
+                        top: 2,
+                        right: 8,
+                        itemWidth: 10,
+                        itemHeight: 10,
+                        textStyle: { fontSize: 11, color: '#64748b' }
+                    },
+                    grid: { left: 8, right: 12, top: 32, bottom: 4, containLabel: true },
+                    xAxis: {
+                        type: 'value',
+                        minInterval: 1,
+                        splitLine: { lineStyle: { color: '#f1f5f9', type: 'dashed' } },
+                        axisLabel: { color: '#94a3b8', fontSize: 11 }
+                    },
+                    yAxis: {
+                        type: 'category',
+                        data: cats,
+                        axisTick: { show: false },
+                        axisLine: { show: false },
+                        axisLabel: { color: '#334155', fontSize: 12, fontWeight: 600 }
+                    },
+                    series: [
+                        {
+                            name: 'Yes', type: 'bar', stack: 'ha', barMaxWidth: 22,
+                            data: cats.map(function (c) {
+                                var dim = chartSel.haFlag && !(chartSel.haFlag === c && chartSel.haYes === true);
+                                return {
+                                    value: flags[c].yes,
+                                    itemStyle: {
+                                        color: '#0d9488',
+                                        opacity: dim ? 0.25 : 1,
+                                        borderRadius: [0, 4, 4, 0]
+                                    }
+                                };
+                            })
+                        },
+                        {
+                            name: 'No', type: 'bar', stack: 'ha', barMaxWidth: 22,
+                            data: cats.map(function (c) {
+                                var dim = chartSel.haFlag && !(chartSel.haFlag === c && chartSel.haYes === false);
+                                return {
+                                    value: flags[c].no,
+                                    itemStyle: {
+                                        color: '#e2e8f0',
+                                        opacity: dim ? 0.25 : 1,
+                                        borderRadius: [0, 4, 4, 0]
+                                    }
+                                };
+                            })
+                        }
+                    ]
+                }, true);
+            }
+            if (chartSev) {
+                var sevItems = countSev(baseRows);
+                var sevTotal = sevItems.reduce(function (s, i) { return s + (i.value || 0); }, 0);
+                chartSev.setOption({
+                    animationDuration: 500,
+                    tooltip: {
+                        trigger: 'item',
+                        backgroundColor: 'rgba(15,23,42,0.92)',
+                        borderWidth: 0,
+                        textStyle: { color: '#fff', fontSize: 12 },
+                        formatter: function (p) {
+                            var pct = sevTotal ? Math.round((p.value / sevTotal) * 100) : 0;
+                            return p.name + '<br/><b>' + p.value + '</b> services · ' + pct + '%';
+                        }
+                    },
+                    legend: {
+                        orient: 'vertical',
+                        right: 6,
+                        top: 'middle',
+                        itemWidth: 10,
+                        itemHeight: 10,
+                        itemGap: 10,
+                        textStyle: { fontSize: 11, color: '#475569' },
+                        formatter: function (name) {
+                            var hit = sevItems.find(function (i) { return i.name === name; });
+                            return hit ? (name + '  ' + hit.value) : name;
+                        }
+                    },
+                    series: [{
+                        type: 'pie',
+                        radius: ['46%', '70%'],
+                        center: ['37%', '52%'],
+                        avoidLabelOverlap: true,
+                        padAngle: 3,
+                        itemStyle: {
+                            borderRadius: 6,
+                            borderColor: '#fff',
+                            borderWidth: 3
+                        },
+                        label: {
+                            show: true,
+                            position: 'center',
+                            formatter: function () {
+                                return '{v|' + sevTotal + '}\n{t|total}';
+                            },
+                            rich: {
+                                v: {
+                                    fontSize: 20,
+                                    fontWeight: 500,
+                                    color: '#475569',
+                                    lineHeight: 24,
+                                    fontFamily: 'Segoe UI, Tahoma, Arial, sans-serif'
+                                },
+                                t: {
+                                    fontSize: 10,
+                                    color: '#94a3b8',
+                                    fontWeight: 500,
+                                    lineHeight: 14
+                                }
+                            }
+                        },
+                        labelLine: { show: false },
+                        emphasis: {
+                            scale: true,
+                            scaleSize: 6,
+                            itemStyle: {
+                                shadowBlur: 18,
+                                shadowColor: 'rgba(38, 51, 103, 0.35)'
+                            },
+                            label: { show: true }
+                        },
+                        data: sevItems.map(function (i) {
+                            var dim = chartSel.severity && i.sev !== chartSel.severity;
+                            var key = String(i.sev || '').toLowerCase();
+                            return {
+                                name: i.name,
+                                value: i.value,
+                                sev: i.sev,
+                                itemStyle: {
+                                    color: sevColors[key] || '#94a3b8',
+                                    opacity: dim ? 0.22 : 1
+                                }
+                            };
+                        })
+                    }]
+                }, true);
+            }
+        }
+
+        function sortKey(tr, col) {
+            var raw = cellVal(tr, col);
+            if (col === 5) return sevRank[String(raw).toLowerCase()] || 0;
+            if (col >= 1 && col <= 4) {
+                if (!raw) return -1;
+                return isYes(raw) ? 1 : 0;
+            }
+            if (col === 10 || col === 11) {
+                var n = parseFloat(raw);
+                return isNaN(n) ? -1 : n;
+            }
+            return String(raw || '').toLowerCase();
+        }
+
+        function sortTable(table) {
+            var tbody = table.tBodies[0];
+            if (!tbody) return;
+            var rows = Array.prototype.slice.call(tbody.rows);
+            var col = sortState.col;
+            var mul = sortState.dir === 'desc' ? -1 : 1;
+            rows.sort(function (a, b) {
+                if (col == null) {
+                    return (parseInt(a.getAttribute('data-ord'), 10) || 0) - (parseInt(b.getAttribute('data-ord'), 10) || 0);
+                }
+                var va = cellVal(a, col);
+                var vb = cellVal(b, col);
+                if (!va && !vb) return 0;
+                if (!va) return 1;
+                if (!vb) return -1;
+                var ka = sortKey(a, col);
+                var kb = sortKey(b, col);
+                if (typeof ka === 'number' && typeof kb === 'number') return (ka - kb) * mul;
+                return String(ka).localeCompare(String(kb), undefined, { numeric: true, sensitivity: 'base' }) * mul;
+            });
+            rows.forEach(function (tr) { tbody.appendChild(tr); });
+        }
+
+        function updateSortIndicators() {
+            document.querySelectorAll('.si-sort').forEach(function (th) {
+                var col = parseInt(th.getAttribute('data-col'), 10);
+                var on = sortState.col === col;
+                th.classList.toggle('is-asc', on && sortState.dir === 'asc');
+                th.classList.toggle('is-desc', on && sortState.dir === 'desc');
+                th.setAttribute('aria-sort', on ? (sortState.dir === 'asc' ? 'ascending' : 'descending') : 'none');
+                var ico = th.querySelector('.si-sort-ico');
+                if (ico) ico.textContent = !on ? '↕' : (sortState.dir === 'asc' ? '▲' : '▼');
+            });
+        }
+
+        function activeSheet() {
+            return document.querySelector('.si-sheet.is-active') || document.querySelector('.si-sheet');
+        }
+
+        function syncHeaderHeight() {
+            var sheet = activeSheet();
+            if (!sheet) return;
+            var group = sheet.querySelector('.si-group-row');
+            var head = sheet.querySelector('.si-head-row');
+            var gh = group ? Math.ceil(group.getBoundingClientRect().height) : 0;
+            var hh = head ? Math.ceil(head.getBoundingClientRect().height) : 0;
+            sheet.querySelectorAll('.si-table').forEach(function (table) {
+                table.style.setProperty('--si-group-h', gh + 'px');
+                table.style.setProperty('--si-head-h', hh + 'px');
+                table.style.setProperty('--si-filter-top', (gh + hh) + 'px');
+            });
+        }
+
+        function syncGridHeight(shown) {
+            var sheet = activeSheet();
+            if (!sheet) return;
+            var wrap = sheet.querySelector('.si-grid-wrap');
+            var table = sheet.querySelector('.si-table');
+            if (!wrap || !table) return;
+            var thead = table.tHead;
+            var headH = thead ? Math.ceil(thead.getBoundingClientRect().height) : 96;
+            var count = shown == null
+                ? table.querySelectorAll('tbody tr:not(.is-hidden)').length
+                : shown;
+
+            // ~1.75cm per data row (matches CSS height: 1.75cm)
+            var sample = table.querySelector('tbody tr:not(.is-hidden) td') || table.querySelector('tbody td');
+            var rowH = sample ? Math.ceil(sample.getBoundingClientRect().height) : Math.round(1.75 * 37.795);
+            if (!rowH || rowH < 40) rowH = Math.round(1.75 * 37.795);
+
+            // Filtered count drives height; never more than 6 rows visible.
+            // With 5+ records always reserve at least 5 rows of body height.
+            var rowsForHeight;
+            if (count <= 0) {
+                rowsForHeight = 0;
+            } else if (count < 5) {
+                rowsForHeight = count;
+            } else if (count === 5) {
+                rowsForHeight = 5;
+            } else {
+                rowsForHeight = 6; // 6 or more → max 6 visible
+            }
+
+            wrap.style.height = (headH + rowH * rowsForHeight + 2) + 'px';
+        }
+
+        function applyFilters() {
+            var sheet = activeSheet();
+            if (!sheet) return;
+            var table = sheet.querySelector('.si-table');
+            if (!table) {
+                if (countEl) countEl.textContent = '0 rows';
+                return;
+            }
+            sortTable(table);
+            var q = ((search && search.value) || '').trim().toLowerCase();
+            var colFilters = {};
+            sheet.querySelectorAll('.si-filter-input').forEach(function (input) {
+                var val = (input.value || '').trim().toLowerCase();
+                if (val) colFilters[input.getAttribute('data-col')] = val;
+            });
+            var total = 0;
+            var shown = 0;
+            var baseRows = [];
+            var visible = [];
+            var aa = 0, dr = 0, gdr = 0;
+            table.querySelectorAll('tbody tr').forEach(function (tr) {
+                total += 1;
+                var hay = (tr.getAttribute('data-search') || '').toLowerCase();
+                var ok = !q || hay.indexOf(q) !== -1;
+                if (ok) {
+                    Object.keys(colFilters).forEach(function (col) {
+                        var cell = tr.querySelector('td[data-col="' + col + '"]');
+                        var cv = ((cell && cell.getAttribute('data-val')) || '').toLowerCase();
+                        if (cv.indexOf(colFilters[col]) === -1) ok = false;
+                    });
+                }
+                if (!ok) {
+                    tr.classList.add('is-hidden');
+                    return;
+                }
+                baseRows.push(tr);
+                var chartOk = rowPassesChart(tr);
+                tr.classList.toggle('is-hidden', !chartOk);
+                if (chartOk) {
+                    shown += 1;
+                    visible.push(tr);
+                    if (isYes(rowAttr(tr, 'aa'))) aa += 1;
+                    if (isYes(rowAttr(tr, 'dr'))) dr += 1;
+                    if (isYes(rowAttr(tr, 'gdr'))) gdr += 1;
+                }
+            });
+            if (countEl) countEl.textContent = shown + ' of ' + total + ' rows';
+            var elT = document.getElementById('kpiTotal');
+            var elA = document.getElementById('kpiAA');
+            var elD = document.getElementById('kpiDR');
+            var elG = document.getElementById('kpiGDR');
+            if (elT) elT.textContent = shown;
+            if (elA) elA.textContent = aa;
+            if (elD) elD.textContent = dr;
+            if (elG) elG.textContent = gdr;
+            renderCharts(baseRows);
+            renderChips();
+            applyNameMerge(table);
+            syncHeaderHeight();
+            syncGridHeight(shown);
+            var wrap = sheet.querySelector('.si-grid-wrap');
+            if (wrap) wrap.scrollTop = 0;
+        }
+
+        document.querySelectorAll('.si-sort').forEach(function (th) {
+            th.addEventListener('click', function () {
+                var col = parseInt(th.getAttribute('data-col'), 10);
+                if (sortState.col === col) {
+                    if (sortState.dir === 'asc') sortState.dir = 'desc';
+                    else { sortState.col = null; sortState.dir = 'asc'; }
+                } else {
+                    sortState.col = col;
+                    sortState.dir = 'asc';
+                }
+                updateSortIndicators();
+                applyFilters();
+            });
+        });
+        document.querySelectorAll('.si-table tbody tr').forEach(function (tr, i) {
+            tr.setAttribute('data-ord', String(i));
+        });
+        if (search) {
+            search.addEventListener('input', applyFilters);
+            search.addEventListener('keyup', applyFilters);
+        }
+        document.querySelectorAll('.si-filter-input').forEach(function (input) {
+            input.addEventListener('input', applyFilters);
+        });
+        var clearBtn = document.getElementById('siClear');
+        if (clearBtn) {
+            clearBtn.addEventListener('click', function () {
+                if (search) search.value = '';
+                document.querySelectorAll('.si-filter-input').forEach(function (input) { input.value = ''; });
+                chartSel.dept = null;
+                chartSel.severity = null;
+                chartSel.haFlag = null;
+                chartSel.haYes = null;
+                applyFilters();
+            });
+        }
+
+        window.addEventListener('resize', function () {
+            syncHeaderHeight();
+            syncGridHeight();
+            if (chartDept) chartDept.resize();
+            if (chartHA) chartHA.resize();
+            if (chartSev) chartSev.resize();
+        });
+        initCharts();
+        syncHeaderHeight();
+        paintExcelCells();
+        applyFilters();
+    });
+})();
+</script>
+{% endblock %}

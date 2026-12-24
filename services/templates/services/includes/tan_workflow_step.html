@@ -1,0 +1,14 @@
+{% if step.enabled %}
+<a href="{{ step.url }}"
+   class="tan-rail-step{% if step.active %} is-current{% endif %}"
+   {% if step.active %}aria-current="step"{% endif %}>
+    <span class="tan-rail-marker" aria-hidden="true">{{ step.number }}</span>
+    <span class="tan-rail-label">{{ step.label }}</span>
+</a>
+{% else %}
+<span class="tan-rail-step is-disabled{% if step.active %} is-current{% endif %}"
+      aria-disabled="true">
+    <span class="tan-rail-marker" aria-hidden="true">{{ step.number }}</span>
+    <span class="tan-rail-label">{{ step.label }}</span>
+</span>
+{% endif %}

@@ -1,0 +1,145 @@
+:root {
+    /* Primitive: primary blue scale (base: #0095da) */
+    --aura-blue-50:  #e6f6fd;
+    --aura-blue-100: #cceefb;
+    --aura-blue-200: #99ddf7;
+    --aura-blue-300: #66ccf3;
+    --aura-blue-400: #33baef;
+    --aura-blue-500: #0095da;
+    --aura-blue-600: #0077ae;
+    --aura-blue-700: #005983;
+    --aura-blue-800: #003b57;
+    --aura-blue-900: #001e2c;
+
+    /* Primitive: secondary orange scale */
+    --aura-orange-50:  #fff7ed;
+    --aura-orange-100: #ffedd5;
+    --aura-orange-200: #fed7aa;
+    --aura-orange-300: #fdba74;
+    --aura-orange-400: #fb923c;
+    --aura-orange-500: #f97316;
+    --aura-orange-600: #ea580c;
+    --aura-orange-700: #c2410c;
+    --aura-orange-800: #9a3412;
+    --aura-orange-900: #7c2d12;
+
+    /* Primitive: surface (slate) scale */
+    --aura-surface-0:   #ffffff;
+    --aura-surface-50:  #f8fafc;
+    --aura-surface-100: #f1f5f9;
+    --aura-surface-200: #e2e8f0;
+    --aura-surface-300: #cbd5e1;
+    --aura-surface-600: #475569;
+    --aura-surface-700: #334155;
+    --aura-surface-900: #0f172a;
+
+    /* Semantic layer: primary = blue */
+    --aura-primary-color: #263367;
+    --aura-primary-hover-color: var(--aura-blue-600);
+    --aura-primary-active-color: var(--aura-blue-700);
+    --aura-primary-contrast-color: var(--aura-surface-0);
+    --aura-primary-tint-bg: var(--aura-blue-50);
+
+    /* Semantic layer: secondary = orange (accent, not a background color) */
+    --aura-secondary-color: var(--aura-orange-500);
+    --aura-secondary-hover-color: var(--aura-orange-600);
+    --aura-secondary-contrast-color: var(--aura-surface-0);
+    --aura-secondary-tint-bg: var(--aura-orange-50);
+
+    --aura-focus-ring: 0 0 0 2px var(--aura-surface-0), 0 0 0 4px var(--aura-blue-200);
+    --aura-border-radius: 6px;
+    --aura-text-color: var(--aura-surface-700);
+    --aura-text-muted: var(--aura-surface-600);
+
+    /* Bootstrap overrides -> Aura primary/secondary */
+    --bs-primary: #263367;
+    --bs-primary-rgb: 0, 149, 218;
+    --bs-secondary: var(--aura-secondary-color);
+    --bs-secondary-rgb: 249, 115, 22;
+    --bs-border-radius: var(--aura-border-radius);
+    --bs-body-color: var(--aura-text-color);
+}
+
+/* Navbar: solid primary (blue) background, secondary (orange) as accent */
+.navbar-aura {
+    /* background: var(--aura-primary-color); */
+    background: #364685 !important;
+    border-bottom: 1px solid var(--aura-primary-active-color);
+}
+
+.navbar-aura .navbar-brand {
+    color: var(--aura-primary-contrast-color);
+    font-weight: 500;
+}
+
+.navbar-aura .navbar-brand i {
+    color: var(--aura-secondary-color);
+}
+
+.navbar-aura .nav-link,
+.navbar-aura .dropdown-toggle {
+    color: var(--aura-primary-contrast-color);
+    border-radius: var(--aura-border-radius);
+    padding: 0.5rem 0.75rem;
+    border: 1px solid transparent;
+    transition: background-color 0.15s, border-color 0.15s;
+}
+
+.navbar-aura .nav-link:hover,
+.navbar-aura .dropdown-toggle:hover {
+    background: rgba(255, 255, 255, 0.15);
+}
+
+.navbar-aura .nav-link.active {
+    background: rgba(255, 255, 255, 0.12);
+    /* border-color: var(--aura-secondary-color); */
+    font-weight: 500;
+}
+
+/* Dropdown panels stay on a light surface for readability */
+.navbar-aura .dropdown-item {
+    color: var(--aura-text-muted);
+    border-radius: var(--aura-border-radius);
+    padding: 0.5rem 0.75rem;
+    transition: background-color 0.15s, color 0.15s;
+}
+
+.navbar-aura .dropdown-item:hover {
+    background: var(--aura-primary-tint-bg);
+    color: var(--aura-primary-hover-color);
+}
+
+.navbar-aura .nav-link:focus-visible,
+.navbar-aura .dropdown-toggle:focus-visible,
+.navbar-aura .dropdown-item:focus-visible {
+    outline: none;
+    box-shadow: var(--aura-focus-ring);
+}
+
+.navbar-aura .navbar-toggler {
+    border-color: rgba(255, 255, 255, 0.4);
+}
+
+.navbar-aura .navbar-toggler-icon {
+    filter: brightness(0) invert(1);
+}
+
+.navbar-aura .dropdown-menu {
+    border: 1px solid var(--aura-surface-200);
+    border-radius: var(--aura-border-radius);
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+}
+
+.navbar-aura .dropdown-divider {
+    border-color: var(--aura-surface-200);
+}
+
+/* Admin badge uses the secondary color so it pops against the primary bar */
+.navbar-aura .badge.bg-danger {
+    background: var(--aura-secondary-color) !important;
+}
+
+.navbar-aura .badge.bg-warning {
+    background: rgba(255, 255, 255, 0.2) !important;
+    color: var(--aura-primary-contrast-color) !important;
+}

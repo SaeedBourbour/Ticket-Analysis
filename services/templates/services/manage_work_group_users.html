@@ -1,0 +1,188 @@
+{% extends 'services/base.html' %}
+
+{% block title %}مدیریت کاربران گروه کاری - {{ work_group.group_name }}{% endblock %}
+
+{% block content %}
+{% csrf_token %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2><i class="fas fa-users me-2"></i>مدیریت کاربران گروه کاری: {{ work_group.group_name }}</h2>
+            <a href="{% url 'manage_work_groups' %}" class="btn btn-secondary">
+                <i class="fas fa-arrow-right me-2"></i>بازگشت به لیست گروه‌ها
+            </a>
+        </div>
+        
+        <div class="row">
+            <!-- کاربران گروه -->
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0"><i class="fas fa-users me-2"></i>کاربران گروه</h5>
+                    </div>
+                    <div class="card-body">
+                        {% if group_users %}
+                        <div class="list-group">
+                            {% for group_user in group_users %}
+                            <div class="list-group-item d-flex justify-content-between align-items-center">
+                                <div>
+                                    <strong>{{ group_user.user.username }}</strong>
+                                    {% if group_user.user.get_full_name %}
+                                        <br><small class="text-muted">{{ group_user.user.get_full_name }}</small>
+                                    {% endif %}
+                                    {% if group_user.user.email %}
+                                        <br><small class="text-muted">{{ group_user.user.email }}</small>
+                                    {% endif %}
+                                </div>
+                                <button class="btn btn-sm btn-outline-danger remove-user-btn" 
+                                        data-user-id="{{ group_user.user.id }}"
+                                        data-username="{{ group_user.user.username }}">
+                                    <i class="fas fa-times"></i> حذف
+                                </button>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% else %}
+                        <p class="text-muted text-center">هیچ کاربری در این گروه نیست</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            
+            <!-- کاربران موجود -->
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header bg-success text-white">
+                        <h5 class="mb-0"><i class="fas fa-user-plus me-2"></i>افزودن کاربر</h5>
+                    </div>
+                    <div class="card-body">
+                        {% if available_users %}
+                        <div class="list-group">
+                            {% for user in available_users %}
+                            <div class="list-group-item d-flex justify-content-between align-items-center">
+                                <div>
+                                    <strong>{{ user.username }}</strong>
+                                    {% if user.get_full_name %}
+                                        <br><small class="text-muted">{{ user.get_full_name }}</small>
+                                    {% endif %}
+                                    {% if user.email %}
+                                        <br><small class="text-muted">{{ user.email }}</small>
+                                    {% endif %}
+                                </div>
+                                <button class="btn btn-sm btn-outline-success add-user-btn" 
+                                        data-user-id="{{ user.id }}"
+                                        data-username="{{ user.username }}">
+                                    <i class="fas fa-plus"></i> افزودن
+                                </button>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% else %}
+                        <p class="text-muted text-center">همه کاربران در این گروه هستند</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// تابع helper برای دریافت CSRF token از cookie
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+$(document).ready(function() {
+    // افزودن کاربر به گروه
+    $('.add-user-btn').on('click', function() {
+        const userId = $(this).data('user-id');
+        const username = $(this).data('username');
+        const btn = $(this);
+        const csrfToken = $('[name=csrfmiddlewaretoken]').val() || getCookie('csrftoken');
+        
+        $.ajax({
+            url: '{% url "add_user_to_work_group_ajax" %}',
+            method: 'POST',
+            data: {
+                group_id: {{ work_group.group_id }},
+                user_id: userId,
+                csrfmiddlewaretoken: csrfToken
+            },
+            beforeSend: function(xhr) {
+                if (csrfToken) {
+                    xhr.setRequestHeader('X-CSRFToken', csrfToken);
+                }
+            },
+            success: function(response) {
+                if (response.success) {
+                    location.reload();
+                } else {
+                    alert('خطا: ' + response.message);
+                }
+            },
+            error: function(xhr) {
+                if (xhr.status === 403) {
+                    alert('خطا: دسترسی غیرمجاز. لطفاً صفحه را رفرش کنید و دوباره تلاش کنید.');
+                } else {
+                    alert('خطا در ارتباط با سرور');
+                }
+            }
+        });
+    });
+    
+    // حذف کاربر از گروه
+    $('.remove-user-btn').on('click', function() {
+        const userId = $(this).data('user-id');
+        const username = $(this).data('username');
+        const csrfToken = $('[name=csrfmiddlewaretoken]').val() || getCookie('csrftoken');
+        
+        if (confirm('آیا از حذف کاربر "' + username + '" از این گروه اطمینان دارید؟')) {
+            $.ajax({
+                url: '{% url "remove_user_from_work_group_ajax" %}',
+                method: 'POST',
+                data: {
+                    group_id: {{ work_group.group_id }},
+                    user_id: userId,
+                    csrfmiddlewaretoken: csrfToken
+                },
+                beforeSend: function(xhr) {
+                    if (csrfToken) {
+                        xhr.setRequestHeader('X-CSRFToken', csrfToken);
+                    }
+                },
+                success: function(response) {
+                    if (response.success) {
+                        location.reload();
+                    } else {
+                        alert('خطا: ' + response.message);
+                    }
+                },
+                error: function(xhr) {
+                    if (xhr.status === 403) {
+                        alert('خطا: دسترسی غیرمجاز. لطفاً صفحه را رفرش کنید و دوباره تلاش کنید.');
+                    } else {
+                        alert('خطا در ارتباط با سرور');
+                    }
+                }
+            });
+        }
+    });
+});
+</script>
+{% endblock %}
+
